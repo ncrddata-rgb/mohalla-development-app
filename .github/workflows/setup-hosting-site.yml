@@ -9,12 +9,14 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     steps:
-      - id: auth
-        uses: google-github-actions/auth@v2
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/firebase
+      - uses: google-github-actions/setup-gcloud@v2
+      - id: auth
+        name: Get a short-lived access token
+        run: echo "::add-mask::$(gcloud auth print-access-token)"; echo "access_token=$(gcloud auth print-access-token)" >> "$GITHUB_OUTPUT"
       - name: Check the address is live already
         run: curl -s -o /dev/null -w "mohalla-development.web.app answers HTTP %{http_code}\n" https://mohalla-development.web.app/ || true
       - name: Create the Hosting site
