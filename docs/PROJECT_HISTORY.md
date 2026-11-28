@@ -44,3 +44,5 @@ Dated log of what was built and decided, oldest first.
 - Role Assignment under User Role and Management: custom roles with Module Access (Custom, Full access, View only) and a module tree of permission ticks (view, add, edit, delete, upload, download, print) with Select All and Reset, matching the owner's old software as far as this app has the features. Enforced in the app and in `firestore.rules` (needs publishing by hand). Admin, Engineer and Viewer stay as built-in roles.
 - Beneficiary Data Master: Classification, Technical Skill, Other Question Category, Other Questions, Area Code, Division, Sub-Division (by Division), MP Constituency, Assembly Constituency, Ward No and Eligibility Template. Family and beneficiary fields now use them; beneficiaries gained Technical Skills and Other Questions; families gained Area Code.
 - Email, SMS & Payment Gateway split into Email Template, Email Setting, SMS Template, SMS Setting, Payment Gateway, WhatsApp SecretKey (public IDs only) and WhatsApp Campaign (click-to-send through WhatsApp).
+
+- Settings removed from the left menu at the owner's request; they open only from the gear beside the profile picture.

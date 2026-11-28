@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261128133941">
+<meta name="app-build" content="20261128134914">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -588,7 +588,6 @@ function render() {
       <nav class="side" id="side" aria-label="Sections">
         ${can.view('dashboard') ? nav('dashboard', 'Dashboard', '#dashboard') : ''}
         ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<div class="grp">${esc(S.menu[i].label)}</div>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}` : '').join('')}
-        ${can.anySettings() ? `<div class="grp">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => nav('settings/' + x.id, x.label, '#settings/' + x.id)).join('')}` : ''}
       </nav>
       <main id="main"></main>
     </div>`;
