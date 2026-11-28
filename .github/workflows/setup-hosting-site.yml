@@ -1,6 +1,7 @@
-name: Set up the mohalla-development web address
-# One-off helper, started by hand from the Actions tab. Creates the Firebase Hosting site
-# "mohalla-development" (https://mohalla-development.web.app) and allows it for Google sign-in.
+name: Web address helper
+# One-off helper, started by hand from the Actions tab.
+# Undoes the sign-in permission added for mohalla-development.web.app (that address belongs to
+# another Firebase project) and checks which other short addresses are still free.
 on:
   workflow_dispatch:
 permissions:
@@ -16,26 +17,20 @@ jobs:
       - uses: google-github-actions/setup-gcloud@v2
       - id: auth
         name: Get a short-lived access token
-        run: echo "::add-mask::$(gcloud auth print-access-token)"; echo "access_token=$(gcloud auth print-access-token)" >> "$GITHUB_OUTPUT"
-      - name: Check the address is live already
-        run: curl -s -o /dev/null -w "mohalla-development.web.app answers HTTP %{http_code}\n" https://mohalla-development.web.app/ || true
-      - name: Create the Hosting site
-        env:
-          TOKEN: ${{ steps.auth.outputs.access_token }}
-        run: |
-          P=mohalla-development-app
-          curl -s -H "Authorization: Bearer $TOKEN" "https://firebasehosting.googleapis.com/v1beta1/projects/$P/sites" | grep -o '"name": *"[^"]*"' || true
-          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}' \
-            "https://firebasehosting.googleapis.com/v1beta1/projects/$P/sites?siteId=mohalla-development"
-          echo
-      - name: Allow the new address for Google sign-in
+        run: T=$(gcloud auth print-access-token); echo "::add-mask::$T"; echo "access_token=$T" >> "$GITHUB_OUTPUT"
+      - name: Remove mohalla-development.web.app from sign-in domains
         env:
           TOKEN: ${{ steps.auth.outputs.access_token }}
         run: |
           P=mohalla-development-app
           CUR=$(curl -s -H "Authorization: Bearer $TOKEN" -H "X-Goog-User-Project: $P" "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config")
-          echo "$CUR" | python3 -c "import sys,json; print('Current domains:', json.load(sys.stdin).get('authorizedDomains'))"
-          BODY=$(echo "$CUR" | python3 -c "import sys,json; d=json.load(sys.stdin).get('authorizedDomains',[]); n='mohalla-development.web.app'; d=d+[n] if n not in d else d; print(json.dumps({'authorizedDomains':d}))")
+          BODY=$(echo "$CUR" | python3 -c "import sys,json; d=[x for x in json.load(sys.stdin).get('authorizedDomains',[]) if x!='mohalla-development.web.app']; print(json.dumps({'authorizedDomains':d}))")
           curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H "X-Goog-User-Project: $P" -H "Content-Type: application/json" -d "$BODY" \
             "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config?updateMask=authorizedDomains" \
             | python3 -c "import sys,json; r=json.load(sys.stdin); print('Now:', r.get('authorizedDomains', r))"
+      - name: Check which addresses are free
+        run: |
+          for n in mohalla-development mohalladevelopment mohalla-dev mohalla-development-tg mohalla-development-telangana mohallaapp mohalla-app mohalla-tracker mohalla-works; do
+            body=$(curl -s "https://$n.web.app/" | head -c 3000)
+            if echo "$body" | grep -q "Site Not Found"; then echo "FREE?  $n.web.app"; else echo "TAKEN  $n.web.app"; fi
+          done
