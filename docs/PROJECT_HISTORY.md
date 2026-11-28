@@ -14,3 +14,9 @@ Dated log of what was built and decided, oldest first.
 ## 28 Nov 2026: connected to Firebase
 
 - `config.js` now points at the Firebase project `mohalla-development-app` (Google sign-in, Firestore in asia-south1). Hosting address: https://mohalla-development-app.web.app once the deploy secret is added. GitHub Pages serves the same app.
+
+## 28 Nov 2026: live address
+
+- Renamed to "Mohalla Development App".
+- Live at https://mohalla-development-app.web.app (Firebase Hosting, auto-deploy on push to `main`). GitHub Pages mirror: https://ncrddata-rgb.github.io/mohalla-development-app/.
+- `mohalla-development.web.app` is held by another of the owner's Firebase projects (it shows a copy of the House Renovation App), so it was not used. The owner chose to stay on mohalla-development-app.web.app for now.
