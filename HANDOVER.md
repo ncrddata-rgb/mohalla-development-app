@@ -35,7 +35,8 @@ Other collections:
 | Collection | Document ID | Contents |
 |---|---|---|
 | `members` | lower-case email | `name`, `role` (`admin`, `engineer`, `viewer`), `designation`, `district`, `phone`, `disabled` |
-| `settings` | `main` | `projectName`, `subtitle`, `choices` (edited dropdown lists, keyed `module.field`; a list here replaces the default in `schema.js`), `gateways` (public EmailJS IDs, SMS and payment placeholders; never secrets), `masters` (Settings → Master lists keyed by the ids in `SCHEMA.masters`; State and District/City are keyed `state:<country>` and `district:<state>`; `null` means the default), `logo` (a data URL under 300 KB, shown in the top bar, tab icon and sign-in page) |
+| `settings` | `main` | `projectName`, `subtitle`, `choices` (edited dropdown lists, keyed `module.field`; a list here replaces the default in `schema.js`), `gateways` (public EmailJS IDs, SMS and payment placeholders; never secrets), `masters` (Settings → Master lists keyed by the ids in `SCHEMA.masters`; State and District/City are keyed `state:<country>` and `district:<state>`; `null` means the default), `logo` (a data URL under 300 KB, shown in the top bar, tab icon and sign-in page), `benMasters` (Beneficiary Data Master lists, same shape as `masters`, plus `eligibility`: templates `{ id, name, mod, match: all/any, rules: [{ key, op, value }] }`), `templates` (`{ email: [], sms: [] }`, each `{ id, name, subject, body }` with `{{placeholders}}`), `campaigns` (WhatsApp campaigns `{ id, name, audience, body, status, sent: [record ids] }`) |
+| `roles` | role id (`role-…`) | `name`, `access` (custom, full, view), `perms` `{ module or set_<page>: [view, add, edit, delete, upload, download, print] }`. Saved whole. Members' `role` is admin, engineer, viewer or one of these ids. |
 | `files` | auto | `mod`, `recId`, `field`, `name`, `type`, `data` (data URL under 900 KB; photos are downscaled), `by`, `at` |
 
 ### Roles
@@ -81,3 +82,11 @@ Team and settings → **Import from file** takes a JSON file shaped `{ "works": 
 ## Master lists
 
 `SCHEMA.masters` in `schema.js` defines the Settings → Master lists. A field uses one by naming it, e.g. `sel('fund', 'Fund', [], { master: 'fund' })`; `parentKey` makes a select depend on another field in the same form (Families: Country → State → District or City). Where there is no parent field (Mohallas, Users), District shows every state's districts together. Fields that use a master list are left out of "Other lists". Never change a master `id` once live data uses it.
+
+## Roles and permissions
+
+Admin, Engineer and Viewer are built in. Admins add custom roles under Settings → User Role and Management → Role Assignment (the `roles` collection). `PERM_TREE` and `presetPerms()` in `src/app.html` define the module tree and the built-in roles' permissions; `can.*` reads them. `firestore.rules` mirrors this with `perm()`, `canView/canAdd/canEdit/canDelete/canUpload`, and `settingKeys()` (which parts of settings/main a custom role may change, by the Settings pages it may edit). People and roles always stay Admin-only. The live app only subscribes to modules the user may view. If roles can't be read (rules not yet published), the app carries on with the built-in roles.
+
+## Beneficiary Data Master and gateways
+
+`SCHEMA.benMasters` works like `SCHEMA.masters` but is stored in `benMasters`. Other Questions (by category) are answered in the beneficiary field `otherAnswers` (type `questions`). Eligibility templates show on family and beneficiary pages. A master-backed select whose list is empty shows as a text box. Email, SMS & Payment Gateway has seven pages (`GW_ITEMS`); only public IDs are saved and anything that looks like a secret is refused. WhatsApp Campaign opens each message with wa.me; automatic sending needs the paid API and a server function.

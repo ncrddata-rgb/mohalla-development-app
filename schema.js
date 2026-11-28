@@ -3,7 +3,8 @@
 // page from this file, so adding a field here is usually all a change needs.
 //
 // Field types: text, long, select, multi (several choices), num, money, pct, date, phone, email,
-// url, check, link (to a record in another module), auto (number given on create), files (photos/PDFs).
+// url, check, link (to a record in another module), auto (number given on create), files (photos/PDFs),
+// questions (answers to the Other Questions from Beneficiary Data Master, kept as { question: answer }).
 // Never rename a field `key` or a stored choice once live data uses it. Labels are safe to change.
 (() => {
 const DISTRICTS = ['Adilabad', 'Bhadradri Kothagudem', 'Hanumakonda', 'Hyderabad', 'Jagtial', 'Jangaon', 'Jayashankar Bhupalpally', 'Jogulamba Gadwal', 'Kamareddy', 'Karimnagar', 'Khammam', 'Kumuram Bheem Asifabad', 'Mahabubabad', 'Mahabubnagar', 'Mancherial', 'Medak', 'Medchal-Malkajgiri', 'Mulugu', 'Nagarkurnool', 'Nalgonda', 'Narayanpet', 'Nirmal', 'Nizamabad', 'Peddapalli', 'Rajanna Sircilla', 'Ranga Reddy', 'Sangareddy', 'Siddipet', 'Suryapet', 'Vikarabad', 'Wanaparthy', 'Warangal', 'Yadadri Bhuvanagiri'];
@@ -46,7 +47,7 @@ window.SCHEMA = {
       filters: ['district', 'type'],
       fields: [
         f('name', 'Name', 'text', { req: true }), f('wardNo', 'Ward No'), f('ulbOrMandal', 'ULB or Mandal'),
-        sel('district', 'District', DISTRICTS, { master: 'district' }), sel('zone', 'Zone', [], { master: 'zone' }), f('assemblyConstituency', 'Assembly Constituency'),
+        sel('district', 'District', DISTRICTS, { master: 'district' }), sel('zone', 'Zone', [], { master: 'zone' }), sel('assemblyConstituency', 'Assembly Constituency', [], { master: 'assemblyConstituency' }),
         sel('type', 'Type', ['Urban Slum', 'Colony', 'Basti', 'Village Habitation']),
         f('population', 'Population', 'num'), f('households', 'Households', 'num'), f('location', 'Location', 'text', { full: true })
       ]
@@ -129,8 +130,9 @@ window.SCHEMA = {
         sel('category', 'Category', ['Widow-headed', 'Person with Disability', 'Elderly', 'Orphan Care', 'Daily Wage / BPL']),
         sel('status', 'Status', ['Active', 'Under Verification', 'Inactive']), link('surveyedBy', 'Surveyed By', 'employees'),
         sec('Address'),
-        f('houseNo', 'House No'), f('address', 'Address', 'long', { full: true }), f('wardNo', 'Ward No'), f('division', 'Division'), f('subDivision', 'Sub-Division'),
-        f('assemblyConstituency', 'Assembly Constituency'), sel('mpConstituency', 'MP Constituency', MP),
+        f('houseNo', 'House No'), f('address', 'Address', 'long', { full: true }), sel('wardNo', 'Ward No', [], { master: 'wardNo' }), sel('areaCode', 'Area Code', [], { master: 'areaCode' }),
+        sel('division', 'Division', [], { master: 'division' }), sel('subDivision', 'Sub-Division', [], { master: 'subDivision', parentKey: 'division' }),
+        sel('assemblyConstituency', 'Assembly Constituency', [], { master: 'assemblyConstituency' }), sel('mpConstituency', 'MP Constituency', MP, { master: 'mpConstituency' }),
         sel('districtOrCity', 'District or City', DISTRICTS, { master: 'district', parentKey: 'state' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }), sel('country', 'Country', [], { master: 'country', def: 'India' }), f('pinCode', 'Pin Code'),
         f('googleMapLocation', 'Google Map Location', 'url', { full: true }),
         sec('House and amenities'),
@@ -151,7 +153,7 @@ window.SCHEMA = {
         f('mobileNo', 'Mobile No', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
         f('age', 'Age', 'num'), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
         sel('maritalStatus', 'Marital Status', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']),
-        f('languagesKnown', 'Languages Known'), f('classification', 'Classification'),
+        f('languagesKnown', 'Languages Known'), sel('classification', 'Classification', [], { master: 'classification' }),
         sel('religion', 'Religion', ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Other']),
         sel('bloodGroup', 'Blood Group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not Known']), f('bloodDonor', 'Blood Donor', 'check'),
         f('nearestPlaceOfWorship', 'Nearest Place of Worship', 'long', { full: true }), f('profilePicture', 'Profile Picture', 'files', { full: true, one: true }),
@@ -160,7 +162,7 @@ window.SCHEMA = {
         sel('educationStatus', 'Education Status', ['Illiterate', 'Primary (1-5)', 'Upper Primary (6-8)', 'SSC (10th)', 'Intermediate (12th)', 'Diploma / ITI', 'Graduate', 'Post Graduate']),
         sel('schoolClassLevel', 'School Class Level', ['Not in School', 'Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Intermediate 1st Year', 'Intermediate 2nd Year', 'Degree', 'Other']),
         f('illiterateReason', 'Illiterate Reason', 'long', { full: true }),
-        f('profession', 'Profession'), f('designation', 'Designation'), f('skills', 'Skills'), f('searchingForAJob', 'Searching for a Job', 'check'),
+        f('profession', 'Profession'), f('designation', 'Designation'), f('skills', 'Skills'), multi('technicalSkills', 'Technical Skills', [], { master: 'technicalSkill', full: true }), f('searchingForAJob', 'Searching for a Job', 'check'),
         sel('workType', 'Work Type', ['Self Employed', 'Employed', 'Unemployed', 'Home Maker', 'Student', 'Retired Govt. Employee', 'NA']),
         sec('Documents'),
         sel('voterId', 'Voter ID', YNA), multi('voterIdCorrections', 'Voter ID Corrections', ['Name', 'Father / Husband Name', 'Date of Birth', 'Change of Address', 'Gender']),
@@ -187,6 +189,8 @@ window.SCHEMA = {
         sel('disabled', 'Disabled', YN), sel('disabilityType', 'Disability Type', ['Locomotor', 'Visual', 'Hearing and Speech', 'Intellectual', 'Mental Illness', 'Multiple', 'Other']),
         f('disabilityPercentage', 'Disability Percentage', 'num'), sel('disabledCertificate', 'Disabled Certificate', YN), sel('disabilityPension', 'Disability Pension', YN),
         f('disabilityRemarks', 'Disability Remarks', 'long', { full: true }),
+        sec('Other questions'),
+        f('otherAnswers', 'Other Questions', 'questions', { full: true }),
         sec('Volunteering and remarks'),
         sel('interestedToVolunteer', 'Interested to Volunteer', YN), f('aboutActivity', 'About Activity', 'long', { full: true }), f('remarks', 'Remarks', 'long', { full: true })
       ]
@@ -307,11 +311,30 @@ window.SCHEMA = {
     { id: 'financialYear', label: 'Financial Year', defaults: FIN_YEARS }
   ],
 
+  // Settings → Beneficiary Data Master: lists for family and beneficiary forms, kept in settings/main
+  // `benMasters` (so a role can be given this page without the main Master). Same shape as `masters`.
+  // Other Questions belong to a category; Sub-Division belongs to a Division. Eligibility Template
+  // is a set of criteria, kept under `benMasters.eligibility`.
+  benMasters: [
+    { id: 'classification', label: 'Classification', defaults: ['General', 'BC', 'SC', 'ST', 'Minority'] },
+    { id: 'technicalSkill', label: 'Technical Skill', defaults: ['Tailoring', 'Electrician', 'Plumbing', 'Driving', 'Computer Operator', 'Mobile Repair', 'Carpentry', 'Beautician', 'Welding', 'Masonry'] },
+    { id: 'otherQuestionCategory', label: 'Other Question Category', defaults: ['Household', 'Livelihood', 'Health'] },
+    { id: 'otherQuestions', label: 'Other Questions', parent: 'otherQuestionCategory', about: 'Extra questions asked about each beneficiary, grouped by category. They appear in the beneficiary form under Other questions.',
+      defaults: { Household: ['How many children go to school?'], Livelihood: ['Main source of family income?'], Health: ['Any family member needing regular treatment?'] } },
+    { id: 'areaCode', label: 'Area Code', defaults: [] },
+    { id: 'division', label: 'Division', defaults: [] },
+    { id: 'subDivision', label: 'Sub-Division', parent: 'division', defaults: {} },
+    { id: 'mpConstituency', label: 'MP Constituency', defaults: MP },
+    { id: 'assemblyConstituency', label: 'Assembly Constituency', defaults: ['Amberpet', 'Bahadurpura', 'Chandrayangutta', 'Charminar', 'Goshamahal', 'Jubilee Hills', 'Karwan', 'Khairatabad', 'Malakpet', 'Musheerabad', 'Nampally', 'Sanathnagar', 'Secunderabad', 'Secunderabad Cantonment', 'Yakutpura'] },
+    { id: 'wardNo', label: 'Ward No', defaults: [] },
+    { id: 'eligibilityTemplate', label: 'Eligibility Template', kind: 'eligibility' }
+  ],
+
   // App users (sign-in accounts). Stored in `members`, one document per lower-case email.
   roles: [
     { id: 'admin', label: 'Admin', about: 'Everything, including adding people, deleting records, finance and settings.' },
     { id: 'engineer', label: 'Engineer', about: 'Add and edit records in every module except Receipts and Vouchers, which they can view. Cannot delete.' },
-    { id: 'viewer', label: 'Viewer', about: 'View everything. Cannot change anything.' }
+    { id: 'viewer', label: 'Viewer', about: 'View everything, download Excel and print. Cannot change anything.' }
   ],
   memberFields: [
     f('name', 'Name', 'text', { req: true }), f('email', 'Gmail address', 'email', { req: true }),

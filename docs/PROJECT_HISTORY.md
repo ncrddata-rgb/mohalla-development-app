@@ -38,3 +38,9 @@ Dated log of what was built and decided, oldest first.
 - State belongs to a Country and District/City to a State; the family form filters them as you choose.
 - New fields using these lists: Zone (Mohallas, Donors), Fund, Bank Branch and Financial Year (Receipts, Vouchers), Qurbani Area (Receipts), Verification Category (Applications), Date Change Reason and Reject Reason (Donor Visits). Families' State and Country became dropdowns (same keys, old text kept).
 - The logo is stored in the settings document as a small image, because Firebase Storage needs the paid plan.
+
+## 28 Nov 2026: Role Assignment, Beneficiary Data Master, gateway pages
+
+- Role Assignment under User Role and Management: custom roles with Module Access (Custom, Full access, View only) and a module tree of permission ticks (view, add, edit, delete, upload, download, print) with Select All and Reset, matching the owner's old software as far as this app has the features. Enforced in the app and in `firestore.rules` (needs publishing by hand). Admin, Engineer and Viewer stay as built-in roles.
+- Beneficiary Data Master: Classification, Technical Skill, Other Question Category, Other Questions, Area Code, Division, Sub-Division (by Division), MP Constituency, Assembly Constituency, Ward No and Eligibility Template. Family and beneficiary fields now use them; beneficiaries gained Technical Skills and Other Questions; families gained Area Code.
+- Email, SMS & Payment Gateway split into Email Template, Email Setting, SMS Template, SMS Setting, Payment Gateway, WhatsApp SecretKey (public IDs only) and WhatsApp Campaign (click-to-send through WhatsApp).

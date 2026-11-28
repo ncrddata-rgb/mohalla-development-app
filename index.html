@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261128133132">
+<meta name="app-build" content="20261128133941">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -85,6 +85,9 @@ a { color: var(--accent); }
 .pt-mod { font-weight: 600; display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
 .pt-acts { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 0 0 24px; }
 .pt-acts label { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; }
+.q-cat { font-weight: 600; color: var(--accent); margin-top: 4px; }
+.elig-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+@media (max-width: 560px) { .elig-row { grid-template-columns: 1fr 1fr; } }
 .mst { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
 .mst-nav { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
 .mst-nav a { padding: 8px 12px; text-decoration: none; color: var(--fg); font-size: 14px; border-left: 3px solid transparent; }
@@ -304,15 +307,17 @@ const choicesOf = (mod, fld, under) => {
   const c = state.settings?.choices?.[`${mod}.${fld.key}`]; return Array.isArray(c) && c.length ? c : fld.choices || [];
 };
 const MASTERS = S.masters || [];
-const masterDef = id => MASTERS.find(m => m.id === id);
+const BEN_MASTERS = (S.benMasters || []).map(d => ({ ...d, store: 'benMasters' }));
+const masterDef = id => MASTERS.find(m => m.id === id) || BEN_MASTERS.find(m => m.id === id);
 // Every field that uses a master list, as { mod, fld }
 const masterUses = id => [...MOD_IDS.flatMap(m => MODS[m].fields.filter(x => x.master === id).map(x => ({ mod: m, fld: x }))), ...S.memberFields.filter(x => x.master === id).map(x => ({ mod: 'members', fld: x }))];
 const masterKey = (id, under) => masterDef(id).parent ? `${id}:${under}` : id;
 // One master list. For State and District/City, `under` is the country or state it belongs to;
 // without it, the lists for every country or state are joined (used where there is no parent field).
 function masterList(id, under) {
-  const d = masterDef(id), saved = state.settings?.masters || {};
+  const d = masterDef(id);
   if (!d) return [];
+  const saved = state.settings?.[d.store || 'masters'] || {};
   if (d.parent) {
     if (under) { const v = saved[masterKey(id, under)]; return Array.isArray(v) ? v : d.defaults?.[under] || []; }
     return [...new Set(masterList(d.parent).flatMap(p => masterList(id, p)))];
@@ -612,7 +617,7 @@ function render() {
   side.onclick = e => { if (e.target.closest('a')) { side.classList.remove('open'); $('.scrim')?.remove(); } };
 }
 const roleLabel = id => (ROLES.find(r => r.id === id) || {}).label || roleDef(id)?.name || (id ? 'Removed role' : '');
-const gearSubs = id => id === 'master' ? [...MASTERS.map(m => [`#settings/master/${m.id}`, m.label]), ['#settings/master/other', 'Other lists']] : id === 'users' ? [['#settings/users', 'Users'], ['#settings/users/roles', 'Role Assignment']] : null;
+const gearSubs = id => id === 'master' || id === 'beneficiary' ? [...(id === 'master' ? MASTERS : BEN_MASTERS).map(m => [`#settings/${id}/${m.id}`, m.label]), [`#settings/${id}/other`, 'Other lists']] : id === 'gateways' ? GW_ITEMS.map(x => [`#settings/gateways/${x.id}`, x.label]) : id === 'users' ? [['#settings/users', 'Users'], ['#settings/users/roles', 'Role Assignment']] : null;
 
 /* ---------- Hide/Show sections: every section starts hidden on each page open ---------- */
 const openSecs = new Set();
@@ -637,6 +642,7 @@ function show(mod, fld, v, opts = {}) {
     case 'pct': return opts.text ? `${Math.round(num(v))}%` : progBar(v);
     case 'date': return esc(fmtDate(v));
     case 'check': return v ? 'Yes' : 'No';
+    case 'questions': return questionsShow(v) || (opts.blank ?? '');
     case 'auto': return `<span class="num">${esc(v)}</span>`;
     case 'phone': return opts.plain ? esc(v) : `<a href="tel:${esc(String(v).replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${esc(v)}</a>`;
     case 'email': return opts.plain ? esc(v) : `<a href="mailto:${esc(v)}" onclick="event.stopPropagation()">${esc(v)}</a>`;
@@ -652,6 +658,7 @@ function plainVal(fld, v) {
   if (fld.type === 'link') return linkTitle(fld.to, v);
   if (fld.type === 'multi') return (Array.isArray(v) ? v : [v]).join(', ');
   if (fld.type === 'check') return v ? 'Yes' : 'No';
+  if (fld.type === 'questions') return typeof v === 'object' ? Object.entries(v).map(([q, a]) => `${q} ${a}`).join('; ') : String(v);
   if (fld.type === 'money' || fld.type === 'num' || fld.type === 'pct') return Number(v);
   return String(v);
 }
@@ -731,6 +738,7 @@ function viewRecord(main, mod, id) {
     <div class="section-head"><div><h1>${esc(titleOf(mod, r))}</h1><p class="small">${esc(m.one)}${r.updatedAt ? ` · last changed ${esc(fmtWhen(r.updatedAt))}${r.updatedBy ? ' by ' + esc(memberName(r.updatedBy)) : ''}` : ''}</p></div>
       <div class="row-actions no-print">${can.edit(mod) ? '<button class="btn primary" id="edit">Edit</button>' : ''}${can.del(mod) ? '<button class="btn danger" id="del">Delete</button>' : ''}${can.print(mod) ? '<button class="btn" onclick="print()">Print</button>' : ''}</div></div>
     ${groups.map((gr, i) => gr.label && groups.length > 1 ? `<div class="dsec-head"><h2>${esc(gr.label)}</h2></div>${dl(gr.fields)}` : dl(gr.fields)).join('')}
+    ${eligSection(mod, r)}
     ${fileFields.map(x => `<div class="dsec-head"><h2>${esc(x.label)}</h2></div><div class="files" data-files="${x.key}" style="margin-bottom:18px"><span class="muted small">Loading…</span></div>`).join('')}
     ${related.map(relTable).join('')}`;
   wireHide(main);
@@ -810,7 +818,9 @@ function inputFor(mod, x, v) {
   const full = x.full || x.type === 'long' ? ' full' : '';
   switch (x.type) {
     case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
-    case 'select': return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...choicesOf(mod, x), ...(v && !choicesOf(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
+    case 'questions': return questionsInput(x, v);
+    case 'select': if (x.master && !choicesOf(mod, x).length && !x.parentKey) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+      return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...choicesOf(mod, x), ...(v && !choicesOf(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
     case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...choicesOf(mod, x), ...vs.filter(c => !choicesOf(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
     case 'link': {
@@ -848,6 +858,7 @@ function readForm(form, fields) {
   fields.forEach(x => {
     if (['auto', 'files'].includes(x.type)) return;
     if (x.type === 'multi') { out[x.key] = $$(`input[name="${x.key}"]:checked`, form).map(i => i.value); return; }
+    if (x.type === 'questions') { const a = {}; $$('[data-q]', form).forEach(i => { if (i.value.trim()) a[i.dataset.q] = i.value.trim(); }); out[x.key] = a; return; }
     const el = form.elements[x.key]; if (!el) return;
     if (x.type === 'check') out[x.key] = el.checked;
     else if (['num', 'money', 'pct'].includes(x.type)) out[x.key] = el.value === '' ? '' : Number(el.value);
@@ -968,7 +979,7 @@ function viewSettings(main, sub, item, more) {
     <nav class="set-tabs">${SETTINGS.filter(x => can.set(x.id)).map(x => `<a href="#settings/${x.id}" ${x.id === sub ? 'aria-current="page"' : ''}>${esc(x.label)}</a>`).join('')}</nav>
     <div id="setBody" class="${ro ? 'ro' : ''}"></div>`;
   const body = $('#setBody', main);
-  ({ plan: setPlan, users: b => setUsers(b, item, more), master: b => setMasterPage(b, item), beneficiary: b => setLists(b, BEN_MODS, 'Options used in beneficiary and family forms, such as educational status and school class level.'), gateways: setGateways })[page.id](body);
+  ({ plan: setPlan, users: b => setUsers(b, item, more), master: b => setMasterPage(b, item), beneficiary: b => setMasterPage(b, item, true), gateways: b => setGatewayPage(b, item) })[page.id](body);
 }
 
 function setPlan(body) {
@@ -1031,19 +1042,130 @@ function setUsers(body, item, more) {
   $$('[data-em]', body).forEach(b => b.onclick = () => openMember(b.dataset.em));
 }
 
+// Settings → Beneficiary Data Master → Eligibility Template. Each template is a set of criteria on
+// family or beneficiary fields; record pages show whether the record meets each one.
+const ELIG_OPS = [['eq', 'is'], ['ne', 'is not'], ['lt', 'is less than'], ['gt', 'is more than'], ['has', 'contains'], ['filled', 'is filled in'], ['empty', 'is empty']];
+const eligTemplates = () => (Array.isArray(state.settings?.benMasters?.eligibility) ? state.settings.benMasters.eligibility : []);
+const eligFields = mod => fieldsOf(mod).filter(x => !['files', 'questions', 'auto', 'long'].includes(x.type));
+function eligCheck(mod, r, rule) {
+  const fld = fieldOf(mod, rule.key); if (!fld) return true;
+  const raw = r[rule.key], txt = String(plainVal(fld, raw) ?? '').toLowerCase(), want = String(rule.value ?? '').toLowerCase().trim();
+  const isNum = ['num', 'money', 'pct'].includes(fld.type), n = Number(raw), w = Number(rule.value);
+  const vals = Array.isArray(raw) ? raw.map(x => String(x).toLowerCase()) : [txt];
+  switch (rule.op) {
+    case 'eq': return isNum ? raw !== '' && raw != null && n === w : vals.includes(want);
+    case 'ne': return isNum ? n !== w : !vals.includes(want);
+    case 'lt': return raw !== '' && raw != null && (isNum ? n < w : txt < want);
+    case 'gt': return raw !== '' && raw != null && (isNum ? n > w : txt > want);
+    case 'has': return txt.includes(want);
+    case 'filled': return !(raw === '' || raw == null || raw === false || (Array.isArray(raw) && !raw.length));
+    case 'empty': return raw === '' || raw == null || raw === false || (Array.isArray(raw) && !raw.length);
+  }
+  return true;
+}
+const eligText = (mod, rule) => `${fieldOf(mod, rule.key)?.label || rule.key} ${(ELIG_OPS.find(o => o[0] === rule.op) || [])[1] || ''}${['filled', 'empty'].includes(rule.op) ? '' : ' ' + rule.value}`;
+function eligSection(mod, r) {
+  const ts = eligTemplates().filter(t => t.mod === mod && (t.rules || []).length);
+  if (!ts.length) return '';
+  const rows = ts.map(t => {
+    const res = t.rules.map(x => ({ x, ok: eligCheck(mod, r, x) }));
+    const ok = t.match === 'any' ? res.some(y => y.ok) : res.every(y => y.ok);
+    const miss = res.filter(y => !y.ok).map(y => eligText(mod, y.x));
+    return `<div class="opt-row" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(t.name)}</b><br><span class="small muted">${ok ? 'All criteria met' + (t.match === 'any' ? ' (any one is enough)' : '') : 'Not met: ' + esc(miss.join('; '))}</span></span>${ok ? '<span class="pill t-done">Eligible</span>' : '<span class="pill t-late">Not eligible</span>'}</div>`;
+  }).join('');
+  return secBlock('elig', `Eligibility <span class="muted small num">${ts.length}</span>`, rows);
+}
+function setEligibility(body) {
+  const list = eligTemplates();
+  body.innerHTML = `
+    <p class="note">An eligibility template is a set of criteria, for example "Monthly Income is less than 10000" and "Ration Card is Food Security Card". Each family or beneficiary page then shows whether it meets the template.</p>
+    <div class="section-head"><h2 style="margin:0">Eligibility templates</h2><button class="btn primary" id="eAdd">+ Add template</button></div>
+    ${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Template</th><th>For</th><th>Criteria</th><th></th></tr></thead><tbody>${list.map((t, i) => `<tr><td><b>${esc(t.name)}</b></td><td>${esc(MODS[t.mod]?.label || '')}</td><td>${esc((t.rules || []).map(x => eligText(t.mod, x)).join(t.match === 'any' ? ' OR ' : ' AND '))}</td>
+      <td class="acts"><button class="btn sm ghost" data-eed="${i}">Edit</button><button class="btn sm ghost danger" data-edel="${i}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No templates yet.</p>'}`;
+  const save = async next => { try { await store.saveSettings({ benMasters: { ...(state.settings?.benMasters || {}), eligibility: next } }); toast('Saved.'); } catch (e) { console.error(e); toast('Could not save. Your role cannot change this.'); } };
+  $('#eAdd').onclick = () => editElig(null, save);
+  body.onclick = e => {
+    const ed = e.target.closest('[data-eed]'), dl = e.target.closest('[data-edel]');
+    if (ed) editElig(+ed.dataset.eed, save);
+    if (dl && confirm(`Delete the template "${list[+dl.dataset.edel].name}"?`)) save(list.filter((_, i) => i !== +dl.dataset.edel));
+  };
+}
+function editElig(i, save) {
+  const list = eligTemplates();
+  const t = i == null ? { name: '', mod: 'families', match: 'all', rules: [{ key: 'monthlyIncome', op: 'lt', value: '' }] } : JSON.parse(JSON.stringify(list[i]));
+  const draw = () => {
+    const fs = eligFields(t.mod);
+    openDialog(`<form id="ef" novalidate><div class="dlg-head"><h2>${i == null ? 'Add' : 'Edit'} eligibility template</h2><button type="button" class="btn sm" data-close>Cancel</button></div>
+      <div class="dlg-body"><div class="form">
+        <label><span>Template name <span class="req">*</span></span><input class="field" name="name" value="${esc(t.name)}" required></label>
+        <label>For<select class="field" name="mod">${BEN_MODS.map(m => `<option value="${m}" ${t.mod === m ? 'selected' : ''}>${esc(MODS[m].label)}</option>`).join('')}</select></label>
+        <label class="full">Eligible when<select class="field" name="match"><option value="all" ${t.match !== 'any' ? 'selected' : ''}>all of these are true</option><option value="any" ${t.match === 'any' ? 'selected' : ''}>any one of these is true</option></select></label>
+      </div>
+      <div id="eRules">${t.rules.map((x, k) => `<div class="elig-row" data-k="${k}">
+        <select class="field" data-p="key">${fs.map(f => `<option value="${f.key}" ${f.key === x.key ? 'selected' : ''}>${esc(f.label)}</option>`).join('')}</select>
+        <select class="field" data-p="op">${ELIG_OPS.map(([v, l]) => `<option value="${v}" ${v === x.op ? 'selected' : ''}>${l}</option>`).join('')}</select>
+        ${['filled', 'empty'].includes(x.op) ? '<span></span>' : eligValInput(t.mod, x)}
+        <button type="button" class="btn sm ghost danger" data-rmr="${k}" title="Remove">✕</button></div>`).join('')}</div>
+      <button type="button" class="btn sm" id="eRule">+ Add criterion</button></div>
+      <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+    const f = $('#ef');
+    const pull = () => { t.name = f.name.value; t.match = f.match.value; $$('.elig-row', f).forEach(row => { const x = t.rules[+row.dataset.k]; $$('[data-p]', row).forEach(el => { x[el.dataset.p] = el.value; }); }); };
+    f.mod.onchange = () => { pull(); t.mod = f.mod.value; t.rules = [{ key: eligFields(t.mod)[0].key, op: 'eq', value: '' }]; draw(); };
+    $$('[data-p="key"],[data-p="op"]', f).forEach(el => el.onchange = () => { pull(); if (el.dataset.p === 'key') t.rules[+el.closest('.elig-row').dataset.k].value = ''; draw(); });
+    $('#eRule').onclick = () => { pull(); t.rules.push({ key: eligFields(t.mod)[0].key, op: 'eq', value: '' }); draw(); };
+    $('#eRules').onclick = e => { const b = e.target.closest('[data-rmr]'); if (b) { pull(); t.rules.splice(+b.dataset.rmr, 1); draw(); } };
+    f.onsubmit = async e => {
+      e.preventDefault(); pull();
+      t.name = t.name.trim();
+      if (!t.name) return toast('Please fill in Template name.');
+      if (!t.rules.length) return toast('Add at least one criterion.');
+      if (t.rules.some(x => !['filled', 'empty'].includes(x.op) && String(x.value).trim() === '')) return toast('Please fill in a value for every criterion.');
+      const next = [...list]; if (i == null) next.push({ id: 'el' + uid(), ...t }); else next[i] = t;
+      await save(next); dlg.close();
+    };
+  };
+  draw();
+}
+function eligValInput(mod, x) {
+  const fld = fieldOf(mod, x.key);
+  const cs = fld?.type === 'select' || fld?.type === 'multi' ? choicesOf(mod, fld) : fld?.type === 'check' ? ['Yes', 'No'] : null;
+  if (cs && cs.length) return `<select class="field" data-p="value"><option value=""></option>${[...cs, ...(x.value && !cs.includes(x.value) ? [x.value] : [])].map(c => `<option ${c === x.value ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`;
+  if (fld?.type === 'link') { const opts = recs(fld.to).map(r => titleOf(fld.to, r)).sort(); return `<select class="field" data-p="value"><option value=""></option>${opts.map(c => `<option ${c === x.value ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>`; }
+  return `<input class="field" data-p="value" ${['num', 'money', 'pct'].includes(fld?.type) ? 'type="number" step="any"' : ''} value="${esc(x.value)}" placeholder="Value">`;
+}
+
+// Answers to Other Questions (Beneficiary Data Master), grouped by category
+function questionsInput(x, v) {
+  const ans = v && typeof v === 'object' ? v : {};
+  const cats = masterList('otherQuestionCategory');
+  const groups = cats.map(c => ({ c, qs: masterList('otherQuestions', c) })).filter(g => g.qs.length);
+  const asked = new Set(groups.flatMap(g => g.qs));
+  const extra = Object.keys(ans).filter(q => !asked.has(q) && ans[q] !== '');
+  if (extra.length) groups.push({ c: 'Earlier questions', qs: extra });
+  if (!groups.length) return `<p class="full small muted">No other questions yet. An Admin adds them under Settings → Beneficiary Data Master → Other Questions.</p>`;
+  return groups.map(g => `<div class="full q-cat">${esc(g.c)}</div>${g.qs.map(q => `<label class="full"><span>${esc(q)}</span><input class="field" data-q="${esc(q)}" value="${esc(ans[q] ?? '')}"></label>`).join('')}`).join('');
+}
+function questionsShow(v) {
+  const ans = v && typeof v === 'object' ? Object.entries(v).filter(([, a]) => a !== '' && a != null) : [];
+  return ans.length ? ans.map(([q, a]) => `<div><b>${esc(q)}</b> ${esc(a)}</div>`).join('') : '';
+}
+
+// Beneficiary Data Master page: the old software's lists plus "Other lists". #settings/beneficiary/<list id>
 // Settings → Master: the lists from the old software, one page each, plus "Other lists" for the
 // remaining dropdowns. #settings/master/<list id>
-function setMasterPage(body, item) {
-  const items = [...MASTERS.map(m => ({ id: m.id, label: m.label })), { id: 'other', label: 'Other lists' }];
+function setMasterPage(body, item, ben) {
+  const page = ben ? 'beneficiary' : 'master';
+  const items = [...(ben ? BEN_MASTERS : MASTERS).map(m => ({ id: m.id, label: m.label })), { id: 'other', label: 'Other lists' }];
   const cur = items.find(x => x.id === item) || items[0];
   body.innerHTML = `<div class="mst">
-    <nav class="mst-nav" aria-label="Master lists">${items.map(x => `<a href="#settings/master/${x.id}" class="${x.id === 'other' ? 'mst-sep' : ''}" ${x.id === cur.id ? 'aria-current="page"' : ''}>${esc(x.label)}</a>`).join('')}</nav>
+    <nav class="mst-nav" aria-label="Master lists">${items.map(x => `<a href="#settings/${page}/${x.id}" class="${x.id === 'other' ? 'mst-sep' : ''}" ${x.id === cur.id ? 'aria-current="page"' : ''}>${esc(x.label)}</a>`).join('')}</nav>
     <div><label class="small muted mst-jump">Master list <select class="field" id="mstJump">${items.map(x => `<option value="${x.id}" ${x.id === cur.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
       <div id="mstBody"></div></div></div>`;
-  $('#mstJump').onchange = e => { location.hash = '#settings/master/' + e.target.value; };
+  $('#mstJump').onchange = e => { location.hash = `#settings/${page}/` + e.target.value; };
   const b = $('#mstBody', body);
-  if (cur.id === 'other') setLists(b, MOD_IDS.filter(m => !BEN_MODS.includes(m)), 'Other dropdown lists used across the app.');
+  if (cur.id === 'other') setLists(b, ben ? BEN_MODS : MOD_IDS.filter(m => !BEN_MODS.includes(m)), ben ? 'Other options used in beneficiary and family forms, such as educational status and school class level.' : 'Other dropdown lists used across the app.');
   else if (masterDef(cur.id).kind === 'logo') setLogo(b);
+  else if (masterDef(cur.id).kind === 'eligibility') setEligibility(b);
   else setMaster(b, masterDef(cur.id));
 }
 
@@ -1059,7 +1181,8 @@ function setMaster(body, d) {
   const list = d.parent && !under ? [] : [...masterList(d.id, under)];
   const rowsOf = mod => mod === 'members' ? state.members : recs(mod);
   const used = c => uses.reduce((s, u) => s + rowsOf(u.mod).filter(r => r[u.fld.key] === c && (!u.fld.parentKey || !r[u.fld.parentKey] || r[u.fld.parentKey] === under)).length, 0);
-  const edited = Array.isArray(state.settings?.masters?.[k]);
+  const bag = d.store || 'masters';
+  const edited = Array.isArray(state.settings?.[bag]?.[k]);
   const where = uses.map(u => `${u.mod === 'members' ? 'Users' : MODS[u.mod].label} → ${u.fld.label}`);
   body.innerHTML = `
     <p class="note">${d.about ? esc(d.about) + ' ' : ''}${where.length ? `Used in ${esc(where.join(', '))}.` : ''}${d.parent ? ` Each ${esc(parentDef.label.toLowerCase())} has its own list, so choose the ${esc(parentDef.label.toLowerCase())} first.` : ''} To change an option's wording, add the new wording and remove the old one. Records that already use the old option keep it.</p>
@@ -1074,7 +1197,7 @@ function setMaster(body, d) {
       ${edited && (d.parent ? d.defaults?.[under] : d.defaults)?.length ? '<button class="btn sm ghost" id="resetList">Go back to the default list</button>' : ''}`}
     </section>`;
   const save = async next => {
-    try { await store.saveSettings({ masters: { ...(state.settings?.masters || {}), [k]: next } }); toast('List saved.'); }
+    try { await store.saveSettings({ [bag]: { ...(state.settings?.[bag] || {}), [k]: next } }); toast('List saved.'); }
     catch (e) { console.error(e); toast('Could not save. Only Admins can change lists.'); }
   };
   $('#under')?.addEventListener('change', e => { masterUnder[d.id] = e.target.value; setMaster(body, d); });
@@ -1088,7 +1211,7 @@ function setMaster(body, d) {
     save(next);
   };
   $('#addOpt').onsubmit = e => { e.preventDefault(); const v = e.target.v.value.trim(); if (!v) return; if (list.some(c => c.toLowerCase() === v.toLowerCase())) return toast('That option is already in the list.'); save([...list, v]); };
-  $('#resetList')?.addEventListener('click', async () => { await store.saveSettings({ masters: { ...(state.settings?.masters || {}), [k]: null } }); toast('Back to the default list.'); });
+  $('#resetList')?.addEventListener('click', async () => { await store.saveSettings({ [bag]: { ...(state.settings?.[bag] || {}), [k]: null } }); toast('Back to the default list.'); });
 }
 
 // The logo is shrunk in the browser and kept in the settings document (Firebase Storage needs the
@@ -1264,38 +1387,148 @@ function setLists(body, mods, intro) {
   $('#resetList')?.addEventListener('click', async () => { const ch = { ...(state.settings?.choices || {}) }; ch[cur.k] = null; await store.saveSettings({ choices: ch }); toast('Back to the default list.'); });
 }
 
-// Only public settings are kept here: the app's settings can be read by every signed-in user,
-// so passwords, API secrets and private keys must never be typed into these forms.
-function setGateways(body) {
-  const g = state.settings?.gateways || {};
-  const inp = (sec, k, label, ph = '') => `<label>${esc(label)}<input class="field" name="${sec}.${k}" value="${esc(g[sec]?.[k] || '')}" placeholder="${esc(ph)}"></label>`;
-  const status = on => on ? pill('Set up') : '<span class="pill">Not set up</span>';
-  body.innerHTML = `
-    <p class="note">Do not type passwords, secret keys or private keys here. Every signed-in user can read these settings. Secrets belong in a server function, which needs Firebase's paid Blaze plan.</p>
-    <form id="gwf"><div class="grid2">
-      <section><div class="dsec-head"><h2>Email (EmailJS)</h2>${status(g.email?.serviceId && g.email?.templateId && g.email?.publicKey)}</div>
-        <p class="small muted">Free for up to 200 emails a month. Create an account at emailjs.com, add your Gmail as a service and make a template, then copy the three IDs here. These IDs are public, so they are safe to save.</p>
-        <div class="form" style="grid-template-columns:1fr">${inp('email', 'serviceId', 'Service ID', 'service_xxxxxxx')}${inp('email', 'templateId', 'Template ID', 'template_xxxxxxx')}${inp('email', 'publicKey', 'Public key')}${inp('email', 'fromName', 'Sender name', appName())}</div></section>
-      <section><div class="dsec-head"><h2>SMS</h2>${status(false)}</div>
-        <p class="small muted">Placeholder. Sending SMS in India needs a paid provider (such as MSG91 or Fast2SMS), DLT registration and a server function. Save your provider details here for when it's switched on. The API key goes in the server function, not here.</p>
-        <div class="form" style="grid-template-columns:1fr">
-          <label>Provider<select class="field" name="sms.provider">${['', 'MSG91', 'Fast2SMS', 'Twilio', 'Other'].map(o => `<option ${g.sms?.provider === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
-          ${inp('sms', 'senderId', 'Sender ID (6 letters)', 'MOHDEV')}${inp('sms', 'dltEntityId', 'DLT entity ID')}${inp('sms', 'dltTemplateId', 'DLT template ID')}</div></section>
-      <section><div class="dsec-head"><h2>Payment gateway</h2>${status(false)}</div>
-        <p class="small muted">Placeholder. Taking online donations needs a gateway account (such as Razorpay), KYC and a server function to confirm payments. Only the public key ID belongs here. The key secret goes in the server function.</p>
-        <div class="form" style="grid-template-columns:1fr">
-          <label>Gateway<select class="field" name="payment.provider">${['', 'Razorpay', 'Cashfree', 'PayU', 'Other'].map(o => `<option ${g.payment?.provider === o ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
-          ${inp('payment', 'keyId', 'Public key ID', 'rzp_live_xxxxxxxx')}${inp('payment', 'upiId', 'UPI ID for receipts', 'name@bank')}</div></section>
-    </div><div class="row-actions" style="margin-top:8px"><button class="btn primary">Save</button></div></form>`;
+// Settings → Email, SMS & Payment Gateway, one page per item. Only public settings are kept here:
+// every signed-in user can read the app's settings, so passwords, API secrets, access tokens and
+// private keys must never be typed into these forms.
+const GW_ITEMS = [
+  { id: 'emailTemplate', label: 'Email Template' }, { id: 'emailSetting', label: 'Email Setting' },
+  { id: 'smsTemplate', label: 'SMS Template' }, { id: 'smsSetting', label: 'SMS Setting' },
+  { id: 'payment', label: 'Payment Gateway' }, { id: 'whatsappKey', label: 'WhatsApp SecretKey' }, { id: 'whatsappCampaign', label: 'WhatsApp Campaign' }
+];
+const PLACEHOLDERS = [['{{name}}', 'Name'], ['{{amount}}', 'Amount'], ['{{receiptNo}}', 'Receipt No'], ['{{date}}', 'Date'], ['{{mohalla}}', 'Mohalla'], ['{{appName}}', 'App name']];
+const SAMPLE = { name: 'Example Donor', amount: '₹5,000', receiptNo: 'R-101', date: fmtDate(todayISO()), mohalla: 'Example Nagar', appName: appName() };
+const fillTpl = (s, vals) => String(s || '').replace(/\{\{(\w+)\}\}/g, (m, k) => vals[k] ?? m);
+const looksSecret = v => /secret|-----BEGIN|^sk_|password|^EAA[A-Za-z0-9]{20,}/i.test(v);
+const SECRET_NOTE = '<p class="note">Do not type passwords, secret keys, access tokens or private keys here. Every signed-in user can read these settings. Secrets belong in a server function, which needs Firebase\'s paid Blaze plan.</p>';
+
+function setGatewayPage(body, item) {
+  const items = GW_ITEMS;
+  const cur = items.find(x => x.id === item) || items[0];
+  body.innerHTML = `<div class="mst">
+    <nav class="mst-nav" aria-label="Gateway pages">${items.map(x => `<a href="#settings/gateways/${x.id}" ${x.id === cur.id ? 'aria-current="page"' : ''}>${esc(x.label)}</a>`).join('')}</nav>
+    <div><label class="small muted mst-jump">Page <select class="field" id="mstJump">${items.map(x => `<option value="${x.id}" ${x.id === cur.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+      <div id="mstBody"></div></div></div>`;
+  $('#mstJump').onchange = e => { location.hash = '#settings/gateways/' + e.target.value; };
+  const b = $('#mstBody', body);
+  ({ emailTemplate: x => setTemplates(x, 'email'), smsTemplate: x => setTemplates(x, 'sms'), emailSetting: x => setGwForm(x, 'email'), smsSetting: x => setGwForm(x, 'sms'), payment: x => setGwForm(x, 'payment'), whatsappKey: x => setGwForm(x, 'whatsapp'), whatsappCampaign: setCampaigns })[cur.id](b);
+}
+
+const GW_FORMS = {
+  email: { title: 'Email Setting (EmailJS)', done: g => g.serviceId && g.templateId && g.publicKey,
+    help: 'Free for up to 200 emails a month. Create an account at emailjs.com, add your Gmail as a service and make a template, then copy the three IDs here. These IDs are public, so they are safe to save.',
+    fields: [['serviceId', 'Service ID', 'service_xxxxxxx'], ['templateId', 'Template ID', 'template_xxxxxxx'], ['publicKey', 'Public key'], ['fromName', 'Sender name'], ['replyTo', 'Reply-to email']] },
+  sms: { title: 'SMS Setting', done: () => false,
+    help: 'Placeholder. Sending SMS in India needs a paid provider (such as MSG91 or Fast2SMS), DLT registration and a server function. Save your provider details here for when it is switched on. The API key goes in the server function, not here.',
+    fields: [['provider', 'Provider', '', ['', 'MSG91', 'Fast2SMS', 'Twilio', 'Other']], ['senderId', 'Sender ID (6 letters)', 'MOHDEV'], ['dltEntityId', 'DLT entity ID'], ['dltTemplateId', 'DLT template ID']] },
+  payment: { title: 'Payment Gateway', done: () => false,
+    help: 'Placeholder. Taking online donations needs a gateway account (such as Razorpay), KYC and a server function to confirm payments. Only the public key ID belongs here. The key secret goes in the server function.',
+    fields: [['provider', 'Gateway', '', ['', 'Razorpay', 'Cashfree', 'PayU', 'Other']], ['keyId', 'Public key ID', 'rzp_live_xxxxxxxx'], ['upiId', 'UPI ID for receipts', 'name@bank']] },
+  whatsapp: { title: 'WhatsApp SecretKey', done: () => false,
+    help: 'Sending WhatsApp messages automatically needs the WhatsApp Business (Cloud) API, an approved business number and a server function. Its access token is a secret: keep it in the server function, never here. Only the public IDs below are saved. Until then, WhatsApp Campaign opens each message in WhatsApp for you to send.',
+    fields: [['provider', 'Provider', '', ['', 'Meta WhatsApp Cloud API', 'Interakt', 'WATI', 'Gupshup', 'Other']], ['businessNumber', 'Business WhatsApp number', '+91 90000 00000'], ['phoneNumberId', 'Phone number ID'], ['businessAccountId', 'Business account ID']] }
+};
+function setGwForm(body, sec) {
+  const d = GW_FORMS[sec], all = state.settings?.gateways || {}, g = all[sec] || {};
+  body.innerHTML = `${SECRET_NOTE}<section><div class="dsec-head"><h2>${esc(d.title)}</h2>${d.done(g) ? pill('Set up') : '<span class="pill">Not set up</span>'}</div>
+    <p class="small muted">${esc(d.help)}</p>
+    <form id="gwf" class="form" style="grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))">${d.fields.map(([k, label, ph, opts]) => opts
+      ? `<label>${esc(label)}<select class="field" name="${k}">${opts.map(o => `<option ${g[k] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`
+      : `<label>${esc(label)}<input class="field" name="${k}" value="${esc(g[k] || '')}" placeholder="${esc(ph || '')}"></label>`).join('')}
+      <div class="full"><button class="btn primary">Save</button></div></form></section>`;
   $('#gwf').onsubmit = async e => {
     e.preventDefault();
-    const out = { email: {}, sms: {}, payment: {} };
-    $$('[name]', e.target).forEach(el => { const [sec, k] = el.name.split('.'); out[sec][k] = el.value.trim(); });
-    const bad = Object.values(out).flatMap(Object.values).find(v => /secret|-----BEGIN|^sk_|password/i.test(v));
-    if (bad) return toast('That looks like a secret. Please don\'t save secrets here.');
-    try { await store.saveSettings({ gateways: out }); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Only Admins can change settings.'); }
+    const out = {}; $$('[name]', e.target).forEach(el => { out[el.name] = el.value.trim(); });
+    if (Object.values(out).some(looksSecret)) return toast('That looks like a secret. Please don\'t save secrets here.');
+    try { await store.saveSettings({ gateways: { ...all, [sec]: out } }); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Your role cannot change these settings.'); }
   };
 }
+
+// Email and SMS templates with {{placeholders}}, kept in settings/main `templates` { email: [], sms: [] }
+function setTemplates(body, kind) {
+  const all = state.settings?.templates || {}, list = Array.isArray(all[kind]) ? all[kind] : [];
+  body.innerHTML = `<p class="note">Templates are ready-made messages. Words in double curly brackets, such as {{name}}, are filled in for each person when the message is used.</p>
+    <div class="section-head"><h2 style="margin:0">${kind === 'email' ? 'Email' : 'SMS'} templates</h2><button class="btn primary" id="tAdd">+ Add template</button></div>
+    ${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Template</th>${kind === 'email' ? '<th>Subject</th>' : ''}<th>Message</th><th></th></tr></thead><tbody>${list.map((t, i) => `<tr><td><b>${esc(t.name)}</b></td>${kind === 'email' ? `<td>${esc(t.subject)}</td>` : ''}<td><span class="ell">${esc(t.body)}</span></td>
+      <td class="acts"><button class="btn sm ghost" data-ted="${i}">Edit</button><button class="btn sm ghost danger" data-tdel="${i}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No templates yet.</p>'}`;
+  const save = async next => { try { await store.saveSettings({ templates: { ...all, [kind]: next } }); toast('Saved.'); return true; } catch (e) { console.error(e); toast('Could not save. Your role cannot change this.'); return false; } };
+  $('#tAdd').onclick = () => editTemplate(kind, list, null, save);
+  body.onclick = e => {
+    const ed = e.target.closest('[data-ted]'), dl = e.target.closest('[data-tdel]');
+    if (ed) editTemplate(kind, list, +ed.dataset.ted, save);
+    if (dl && confirm(`Delete the template "${list[+dl.dataset.tdel].name}"?`)) save(list.filter((_, i) => i !== +dl.dataset.tdel));
+  };
+}
+function editTemplate(kind, list, i, save, extra) {
+  const t = i == null ? { name: '', subject: '', body: '' } : list[i];
+  openDialog(`<form id="tf" novalidate><div class="dlg-head"><h2>${i == null ? 'Add' : 'Edit'} ${extra?.title || (kind === 'email' ? 'email' : 'SMS') + ' template'}</h2><button type="button" class="btn sm" data-close>Cancel</button></div>
+    <div class="dlg-body"><div class="form" style="grid-template-columns:1fr">
+      <label><span>Name <span class="req">*</span></span><input class="field" name="name" value="${esc(t.name)}" required></label>
+      ${extra?.fields ? extra.fields(t) : ''}
+      ${kind === 'email' ? `<label>Subject<input class="field" name="subject" value="${esc(t.subject)}"></label>` : ''}
+      <label><span>Message <span class="req">*</span></span><textarea class="field" name="body" rows="6">${esc(t.body)}</textarea></label>
+      <div class="small muted">Insert: ${PLACEHOLDERS.map(([p, l]) => `<button type="button" class="btn sm ghost" data-ph="${p}" title="${esc(l)}">${p}</button>`).join(' ')}</div>
+      ${kind === 'sms' ? '<div class="small muted" id="tLen"></div>' : ''}
+      <div><div class="small muted">Preview with sample values</div><div class="note" id="tPrev" style="white-space:pre-wrap;margin:4px 0 0"></div></div>
+    </div></div>
+    <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+  const f = $('#tf'), prev = () => { $('#tPrev').textContent = (kind === 'email' && f.subject.value ? 'Subject: ' + fillTpl(f.subject.value, SAMPLE) + '\n\n' : '') + fillTpl(f.body.value, SAMPLE); const l = $('#tLen'); if (l) l.textContent = `${f.body.value.length} characters (one SMS holds 160)`; };
+  prev(); f.oninput = prev;
+  let last = f.body;
+  f.addEventListener('focusin', e => { if (e.target.name === 'body' || e.target.name === 'subject') last = e.target; });
+  f.onclick = e => { const b = e.target.closest('[data-ph]'); if (!b) return; const el = last, s = el.selectionStart ?? el.value.length; el.value = el.value.slice(0, s) + b.dataset.ph + el.value.slice(el.selectionEnd ?? s); el.focus(); el.selectionStart = el.selectionEnd = s + b.dataset.ph.length; prev(); };
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const out = { name: f.name.value.trim(), body: f.body.value.trim(), ...(kind === 'email' ? { subject: f.subject.value.trim() } : {}), ...(extra?.read ? extra.read(f) : {}) };
+    if (!out.name) return toast('Please fill in Name.');
+    if (!out.body) return toast('Please write the message.');
+    const next = [...list]; if (i == null) next.push({ id: 't' + uid(), ...(extra?.base || {}), ...out }); else next[i] = { ...list[i], ...out };
+    if (await save(next)) dlg.close();
+  };
+}
+
+// WhatsApp Campaign: a saved message and a list of people. Without the paid API, each message opens
+// in WhatsApp (wa.me) ready to send, one person at a time. Kept in settings/main `campaigns`.
+const CAMP_AUDIENCE = { families: ['phone', 'headOfFamily'], beneficiaries: ['mobileNo', 'name'], donors: ['phone', 'donorName'], employees: ['phone', 'name'] };
+let campOpen = null;
+function setCampaigns(body) {
+  const list = Array.isArray(state.settings?.campaigns) ? state.settings.campaigns : [];
+  const save = async next => { try { await store.saveSettings({ campaigns: next }); toast('Saved.'); return true; } catch (e) { console.error(e); toast('Could not save. Your role cannot change this.'); return false; } };
+  const c = list.find(x => x.id === campOpen);
+  if (c) return campaignPage(body, c, list, save);
+  body.innerHTML = `<p class="note">A campaign is a WhatsApp message for a group of people, such as all donors. Open a campaign to send it: each "Send" opens WhatsApp with the message filled in. Sending to everyone automatically needs the paid WhatsApp Business API (see WhatsApp SecretKey).</p>
+    <div class="section-head"><h2 style="margin:0">Campaigns</h2><button class="btn primary" id="cAdd">+ New campaign</button></div>
+    ${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Campaign</th><th>To</th><th>Status</th><th class="r">Sent</th><th></th></tr></thead><tbody>${list.map((x, i) => `<tr class="click" data-copen="${esc(x.id)}"><td><b>${esc(x.name)}</b></td><td>${esc(MODS[x.audience]?.label || '')}</td><td>${pill(x.status || 'Draft')}</td><td class="r num">${(x.sent || []).length}</td>
+      <td class="acts"><button class="btn sm ghost" data-copen="${esc(x.id)}">Open</button><button class="btn sm ghost" data-ced="${i}">Edit</button><button class="btn sm ghost danger" data-cdel="${i}">Delete</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No campaigns yet.</p>'}`;
+  const extra = { title: 'WhatsApp campaign', base: { status: 'Draft', sent: [] },
+    fields: t => `<label>Send to<select class="field" name="audience">${Object.keys(CAMP_AUDIENCE).map(m => `<option value="${m}" ${(t.audience || 'donors') === m ? 'selected' : ''}>${esc(MODS[m].label)}</option>`).join('')}</select></label>
+      <label>Status<select class="field" name="status">${['Draft', 'Sending', 'Done'].map(s => `<option ${(t.status || 'Draft') === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>`,
+    read: f => ({ audience: f.audience.value, status: f.status.value }) };
+  $('#cAdd').onclick = () => editTemplate('whatsapp', list, null, save, extra);
+  body.onclick = e => {
+    const ed = e.target.closest('[data-ced]'), dl = e.target.closest('[data-cdel]'), op = e.target.closest('[data-copen]');
+    if (ed) return editTemplate('whatsapp', list, +ed.dataset.ced, save, extra);
+    if (dl) { if (confirm(`Delete the campaign "${list[+dl.dataset.cdel].name}"?`)) save(list.filter((_, i) => i !== +dl.dataset.cdel)); return; }
+    if (op) { campOpen = op.dataset.copen; setCampaigns(body); }
+  };
+}
+function campaignPage(body, c, list, save) {
+  const [phoneKey, nameKey] = CAMP_AUDIENCE[c.audience] || CAMP_AUDIENCE.donors;
+  const people = recs(c.audience).filter(r => String(r[phoneKey] || '').replace(/\D/g, '').length >= 10);
+  const sent = new Set(c.sent || []);
+  const wa = r => { let d = String(r[phoneKey]).replace(/\D/g, ''); if (d.length === 10) d = '91' + d; return `https://wa.me/${d}?text=${encodeURIComponent(fillTpl(c.body, { name: r[nameKey] || '', mohalla: linkTitle('mohallas', r.mohalla) || '', date: fmtDate(todayISO()), appName: appName() }))}`; };
+  body.innerHTML = `<p class="crumbs"><a href="#" id="cBack">← Campaigns</a></p>
+    <div class="section-head"><div><h2 style="margin:0">${esc(c.name)}</h2><p class="small muted">To ${esc(MODS[c.audience].label)} with a phone number · ${sent.size} of ${people.length} sent</p></div></div>
+    <div class="note" style="white-space:pre-wrap">${esc(c.body)}</div>
+    ${people.length ? `<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Phone</th><th></th></tr></thead><tbody>${people.map(r => `<tr><td>${esc(r[nameKey] || '')}</td><td>${esc(r[phoneKey])}</td>
+      <td class="acts">${sent.has(r.id) ? '<span class="pill t-done">Sent</span> ' : ''}<a class="btn sm" href="${esc(wa(r))}" target="_blank" rel="noopener" data-sent="${esc(r.id)}">Send</a></td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">Nobody in this group has a phone number yet.</p>'}`;
+  $('#cBack').onclick = e => { e.preventDefault(); campOpen = null; setCampaigns(body); };
+  body.onclick = async e => {
+    const s = e.target.closest('[data-sent]'); if (!s || sent.has(s.dataset.sent)) return;
+    const next = list.map(x => x.id === c.id ? { ...x, status: x.status === 'Draft' ? 'Sending' : x.status, sent: [...(x.sent || []), s.dataset.sent] } : x);
+    if (await save(next)) setTimeout(() => setCampaigns(body), 300);
+  };
+}
+
 function openMember(email) {
   const p = email ? state.members.find(m => m.email === email) : null;
   const self = p && p.email === state.user.email;
