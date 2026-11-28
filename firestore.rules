@@ -20,8 +20,25 @@ service cloud.firestore {
                      'families', 'beneficiaries', 'applications', 'referrals', 'donors', 'donorVisits',
                      'tasks', 'employees', 'receipts', 'vouchers'];
     }
-    function editable(mod) { return known(mod) && (isAdmin() || (isEngineer() && !(mod in ['receipts', 'vouchers']))); }
+    function finance(mod) { return mod in ['receipts', 'vouchers']; }
+    // Custom roles (Settings → Role Assignment) are documents in `roles`: perms { module: [actions] }.
+    function builtin() { return role() in ['admin', 'engineer', 'viewer']; }
+    function roleDoc() { return /databases/$(database)/documents/roles/$(role()); }
+    function perm(key, act) { return isMember() && !builtin() && exists(roleDoc()) && act in get(roleDoc()).data.perms.get(key, []); }
+    function canView(mod) { return known(mod) && ((isMember() && builtin()) || perm(mod, 'view')); }
+    function canAdd(mod) { return known(mod) && (isAdmin() || (isEngineer() && !finance(mod)) || perm(mod, 'add')); }
+    function canEdit(mod) { return known(mod) && (isAdmin() || (isEngineer() && !finance(mod)) || perm(mod, 'edit')); }
+    function canDelete(mod) { return known(mod) && (isAdmin() || perm(mod, 'delete')); }
+    function canUpload(mod) { return known(mod) && (isAdmin() || (isEngineer() && !finance(mod)) || perm(mod, 'upload')); }
     function stamped() { return request.resource.data.updatedBy == email(); }
+    // Settings parts a custom role may change, by the Settings pages it was given "edit" on.
+    function settingKeys() {
+      return (perm('set_plan', 'edit') ? ['projectName', 'subtitle'] : [])
+        .concat(perm('set_master', 'edit') ? ['masters', 'logo', 'choices'] : [])
+        .concat(perm('set_beneficiary', 'edit') ? ['choices', 'benMasters'] : [])
+        .concat(perm('set_gateways', 'edit') ? ['gateways', 'templates', 'campaigns'] : []);
+    }
+    function changedKeys() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
 
     match /members/{memberId} {
       allow read: if isMember();
@@ -29,20 +46,26 @@ service cloud.firestore {
       // The first Admin creates their own record on first sign-in.
       allow create: if isFirstAdmin() && memberId == email();
     }
-    match /settings/{id} {
+    // Only Admins manage roles, so nobody can give themselves more access.
+    match /roles/{id} {
       allow read: if isMember();
       allow write: if isAdmin();
     }
-    match /files/{id} {
+    match /settings/{id} {
       allow read: if isMember();
-      allow create: if editable(request.resource.data.mod) && request.resource.data.by == email()
+      allow write: if isAdmin() || (isMember() && changedKeys().size() > 0 && changedKeys().hasOnly(settingKeys()));
+    }
+    match /files/{id} {
+      allow read: if (isMember() && builtin()) || canView(resource.data.mod);
+      allow create: if canUpload(request.resource.data.mod) && request.resource.data.by == email()
                     && request.resource.data.data.size() < 900000;
-      allow delete: if editable(resource.data.mod);
+      allow delete: if canUpload(resource.data.mod);
     }
     match /{mod}/{id} {
-      allow read: if isMember() && known(mod);
-      allow create, update: if editable(mod) && stamped();
-      allow delete: if isAdmin() && known(mod);
+      allow read: if canView(mod);
+      allow create: if canAdd(mod) && stamped();
+      allow update: if canEdit(mod) && stamped();
+      allow delete: if canDelete(mod);
     }
   }
 }

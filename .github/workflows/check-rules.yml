@@ -1,0 +1,27 @@
+name: Check database rules
+# Compiles firestore.rules with Google's rules checker, without publishing them.
+# Rules are still published by hand in the Firebase console.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [firestore.rules]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Compile the rules
+        run: |
+          PROJECT=$(sed -n 's/.*"default": *"\([^"]*\)".*/\1/p' .firebaserc)
+          TOKEN=$(gcloud auth print-access-token)
+          python3 -c 'import json,sys; print(json.dumps({"source":{"files":[{"name":"firestore.rules","content":open("firestore.rules").read()}]}}))' > body.json
+          curl -sS -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            "https://firebaserules.googleapis.com/v1/projects/$PROJECT:test" -d @body.json | tee out.json
+          python3 -c 'import json; o=json.load(open("out.json")); bad=[i for i in o.get("issues",[]) if i.get("severity")=="ERROR"]; print("\nErrors:", len(bad)); exit(1 if bad or "error" in o else 0)'
