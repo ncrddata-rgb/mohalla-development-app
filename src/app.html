@@ -280,6 +280,16 @@ dialog::backdrop { background: rgba(10,15,12,.45); }
 .dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 18px; position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); flex-wrap: wrap; }
 .dlg-foot .left { margin-right: auto; }
 .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 14px; }
+/* full-page add and edit form */
+.page-form { max-width: 1400px; }
+.pf-box { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 6px 22px 18px; margin: 0; min-width: 0; box-shadow: var(--shadow); }
+.pf-box > legend { font-family: var(--font-display); font-size: 26px; font-weight: 700; padding: 0 8px; margin-left: -8px; color: var(--fg); }
+.pf-sec { font-family: inherit; font-size: 15px; font-weight: 600; color: var(--accent); margin: 18px 0 12px; padding: 7px 12px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; }
+.form.pf-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px 22px; }
+.form.pf-grid label, .form.pf-grid fieldset { font-size: 13px; color: var(--fg); font-weight: 600; }
+.form.pf-grid .full { grid-column: 1 / -1; }
+.pf-foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line); }
+.pf-foot .spacer { flex: 1; }
 .form label, .form fieldset { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; min-width: 0; }
 .form .full { grid-column: 1 / -1; }
 .form .field { width: 100%; color: var(--fg); font-size: 14px; }
@@ -580,7 +590,8 @@ async function boot() {
       showLogo(logoUrl());
       const fresh = state.members.find(m => m.email === user.email);
       if (fresh) state.me = fresh;
-      if (!$('#dlg').open) render();
+      // Live updates redraw the page, except over a dialog or a form being filled in.
+      if (!$('#dlg').open && !$('#rf, #mf, #rolef')) render();
     });
   });
 }
@@ -611,7 +622,12 @@ function renderGate(kind, msg) {
 // #dashboard, #m/<module>, #m/<module>/<record id>, #settings/<page> (Admin only)
 function route() {
   const [a, mod, id, more] = location.hash.slice(1).split('/');
-  if (a === 'm' && MODS[mod]) return can.view(mod) ? { view: id ? 'record' : 'list', mod, id: id && decodeURIComponent(id) } : { view: 'noaccess' };
+  if (a === 'm' && MODS[mod]) {
+    if (!can.view(mod)) return { view: 'noaccess' };
+    if (id === 'new') return { view: 'form', mod };
+    if (id && more === 'edit') return { view: 'form', mod, id: decodeURIComponent(id) };
+    return { view: id ? 'record' : 'list', mod, id: id && decodeURIComponent(id) };
+  }
   if ((a === 'settings' || a === 'team') && can.anySettings()) {
     const want = a === 'team' ? 'users' : mod;
     const sub = SETTINGS.some(x => x.id === want) && can.set(want) ? want : SETTINGS.find(x => can.set(x.id)).id;
@@ -621,7 +637,8 @@ function route() {
   const first = MOD_IDS.find(m => can.view(m));
   return first ? { view: 'list', mod: first } : { view: 'noaccess' };
 }
-window.addEventListener('hashchange', () => { openSecs.clear(); listUi = {}; if (state.ready) render(); window.scrollTo(0, 0); });
+let prevHash = '';
+window.addEventListener('hashchange', e => { try { prevHash = new URL(e.oldURL).hash; } catch { prevHash = ''; } openSecs.clear(); listUi = {}; if (state.ready) render(); window.scrollTo(0, 0); });
 
 // Line icons for the left menu
 const NAV_ICONS = {
@@ -648,7 +665,7 @@ const navIcon = id => NAV_ICONS[id] ? `<svg width="18" height="18" viewBox="0 0 
 const closedGrps = new Set();
 function render() {
   const rt = route(), u = state.user;
-  const cur = rt.view === 'list' || rt.view === 'record' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
+  const cur = rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
   const nav = (id, label, href, n) => `<a href="${href}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
   const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
       <label class="small">View as <select class="field" id="demoAs" style="padding:3px 6px">${state.members.map(m => `<option value="${esc(m.email)}" ${m.email === u.email ? 'selected' : ''}>${esc(m.name)} (${esc(roleLabel(m.role))})</option>`).join('')}</select></label>
@@ -673,6 +690,7 @@ function render() {
   const main = $('#main');
   if (rt.view === 'list') viewList(main, rt.mod);
   else if (rt.view === 'record') viewRecord(main, rt.mod, rt.id);
+  else if (rt.view === 'form') viewForm(main, rt.mod, rt.id);
   else if (rt.view === 'settings') viewSettings(main, rt.sub, rt.item, rt.more);
   else if (rt.view === 'noaccess') main.innerHTML = '<div class="section-head"><div><h1>No access</h1><p>Your role does not include this page. Ask an Admin if you need it.</p></div></div>';
   else viewDashboard(main);
@@ -947,32 +965,53 @@ function readForm(form, fields) {
   });
   return out;
 }
+// Add and edit open as a full page in the main area: #m/<module>/new and #m/<module>/<id>/edit.
+const formPreset = {};
 function openForm(mod, id, preset = {}) {
   if (id ? !can.edit(mod) : !can.add(mod)) return toast(id ? 'Your role can view this but not change it.' : 'Your role cannot add records here.');
+  formPreset[mod] = preset;
+  location.hash = id ? `${recHref(mod, id)}/edit` : `#m/${mod}/new`;
+}
+function viewForm(main, mod, id) {
   const m = MODS[mod], r = id ? byId(mod, id) : null;
+  const back = prevHash && !/\/(new|edit)$/.test(prevHash) && !prevHash.startsWith('#settings') ? prevHash : id ? recHref(mod, id) : '#m/' + mod;
+  if (id && !r) { main.innerHTML = `<p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p><p class="empty">This ${esc(m.one.toLowerCase())} was not found. It may have been deleted.</p>`; return; }
+  if (id ? !can.edit(mod) : !can.add(mod)) { main.innerHTML = `<p class="crumbs"><a href="${back}">← Back</a></p><p class="empty">Your role cannot ${id ? 'change' : 'add'} ${esc(m.label.toLowerCase())}.</p>`; return; }
+  const preset = formPreset[mod] || {};
   const val = x => r ? r[x.key] : preset[x.key] ?? (x.today ? todayISO() : x.me ? state.user.email : x.type === 'check' ? false : x.def && choicesOf(mod, x).includes(x.def) ? x.def : '');
-  const body = m.fields.map(x => x.section ? `<div class="form-sec">${esc(x.section)}</div>` : x.type === 'files' ? '' : inputFor(mod, x, val(x))).join('');
+  // Fields grouped by their section headings, each section in a wide grid
+  const groups = []; let g = { label: '', html: [] };
+  m.fields.forEach(x => { if (x.section) { if (g.html.length) groups.push(g); g = { label: x.section, html: [] }; } else if (x.type !== 'files') g.html.push(inputFor(mod, x, val(x))); });
+  if (g.html.length) groups.push(g);
   const hasFiles = m.fields.some(x => x.type === 'files');
-  openDialog(`<form id="rf" novalidate>
-    <div class="dlg-head"><h2>${r ? 'Edit' : 'Add'} ${esc(m.one.toLowerCase())}</h2><button type="button" class="btn sm" data-close>Cancel</button></div>
-    <div class="dlg-body"><div class="form">${body}</div>${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}</div>
-    <div class="dlg-foot">${r && can.del(mod) ? '<button type="button" class="btn danger left" id="fdel">Delete</button>' : ''}<button type="button" class="btn" data-close>Cancel</button><button class="btn primary" id="fsave">Save</button></div></form>`);
+  main.innerHTML = `
+    <p class="crumbs"><a href="${back}">← ${r ? esc(titleOf(mod, r)) : esc(m.label)}</a></p>
+    <form id="rf" class="page-form" novalidate>
+      <fieldset class="pf-box"><legend>${r ? 'Edit' : 'Add'} ${esc(m.one)} Details</legend>
+        ${groups.map(gr => `${gr.label ? `<h2 class="pf-sec">${esc(gr.label)}</h2>` : ''}<div class="form pf-grid">${gr.html.join('')}</div>`).join('')}
+        ${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}
+      </fieldset>
+      <div class="pf-foot">${r && can.del(mod) ? '<button type="button" class="btn danger" id="fdel">Delete</button>' : ''}<span class="spacer"></span>
+        <button type="button" class="btn" id="freset">Reset</button><button class="btn primary" id="fsave">${r ? 'Update' : 'Submit'}</button><a class="btn" href="${back}" id="fcancel">Cancel</a></div>
+    </form>`;
   const form = $('#rf');
   linkDeps(form, mod, m.fields);
   $('#fdel')?.addEventListener('click', () => confirmDelete(mod, id));
+  $('#freset').onclick = () => { if (confirm('Clear your changes and start this form again?')) viewForm(main, mod, id); };
   form.onsubmit = async e => {
     e.preventDefault();
     const miss = m.fields.find(x => x.req && !String(form.elements[x.key]?.value || '').trim());
     if (miss) { form.elements[miss.key].focus(); return toast(`Please fill in ${miss.label}.`); }
     const data = readForm(form, m.fields);
     if (!r) m.fields.filter(x => x.type === 'auto').forEach(x => { data[x.key] = recs(mod).reduce((mx, y) => Math.max(mx, num(y[x.key])), 0) + 1; });
-    const btn = $('#fsave'); btn.disabled = true; btn.textContent = 'Saving…';
+    const btn = $('#fsave'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
     try {
       const newId = await store.save(mod, id, data);
       await afterSave(mod, newId, data);
-      dlg.close(); toast(`${m.one} saved.`);
-      if (!id && hasFiles) location.hash = recHref(mod, newId);
-    } catch (err) { console.error(err); btn.disabled = false; btn.textContent = 'Save'; toast(err.code === 'permission-denied' ? 'The database did not allow this change for your role.' : 'Could not save. Check your connection and try again.'); }
+      delete formPreset[mod];
+      toast(`${m.one} saved.`);
+      location.replace(recHref(mod, newId));
+    } catch (err) { console.error(err); btn.disabled = false; btn.textContent = label; toast(err.code === 'permission-denied' ? 'The database did not allow this change for your role.' : 'Could not save. Check your connection and try again.'); }
   };
 }
 // A new progress update moves its work's progress to the newest reported figure.
@@ -1178,6 +1217,7 @@ function setPlan(body) {
 function setUsers(body, item, more) {
   const tabs = `<nav class="sub-tabs"><a href="#settings/users" ${item === 'roles' ? '' : 'aria-current="page"'}>Users</a><a href="#settings/users/roles" ${item === 'roles' ? 'aria-current="page"' : ''}>Role Assignment</a></nav>`;
   if (item === 'roles') { body.innerHTML = tabs + '<div id="roleBody"></div>'; return setRoles($('#roleBody', body), more); }
+  if (item === 'person') return memberPage(body, more);
   const people = [...state.members].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
   body.innerHTML = tabs + `
     <div class="section-head"><p class="muted" style="margin:0">Only people listed here can sign in. Use their Gmail address.</p><button class="btn primary" id="addm">+ Add person</button></div>
@@ -1677,11 +1717,14 @@ function campaignPage(body, c, list, save) {
   };
 }
 
-function openMember(email) {
-  const p = email ? state.members.find(m => m.email === email) : null;
+// Adding or editing a person opens as a full page: #settings/users/person/<email or new>
+const openMember = email => { location.hash = `#settings/users/person/${encodeURIComponent(email || 'new')}`; };
+function memberPage(body, email) {
+  const p = email && email !== 'new' ? state.members.find(m => m.email === email) : null;
   const self = p && p.email === state.user.email;
-  openDialog(`<form id="mf" novalidate><div class="dlg-head"><h2>${p ? 'Edit person' : 'Add person'}</h2><button type="button" class="btn sm" data-close>Cancel</button></div>
-    <div class="dlg-body"><div class="form">
+  const done = () => { location.replace('#settings/users'); };
+  body.innerHTML = `<p class="crumbs"><a href="#settings/users">← Users</a></p><form id="mf" class="page-form" novalidate><fieldset class="pf-box"><legend>${p ? 'Edit person' : 'Add person'}</legend>
+    <div><div class="form pf-grid" style="margin-top:14px">
       <label><span>Name <span class="req">*</span></span><input class="field" name="name" value="${esc(p?.name)}" required></label>
       <label><span>Gmail address <span class="req">*</span></span><input class="field" type="email" name="email" value="${esc(p?.email)}" ${p ? 'disabled' : ''} required></label>
       <label>Role<select class="field" name="role" ${self ? 'disabled' : ''}><optgroup label="Built in">${ROLES.map(r => `<option value="${r.id}" ${(p?.role || 'viewer') === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</optgroup>${(state.roles || []).length ? `<optgroup label="Custom roles">${state.roles.map(r => `<option value="${esc(r.id)}" ${p?.role === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</optgroup>` : ''}</select></label>
@@ -1689,8 +1732,8 @@ function openMember(email) {
       ${inputFor('members', fieldOf('members', 'district'), p?.district || '')}
       <label>Phone<input class="field" type="tel" name="phone" value="${esc(p?.phone)}"></label>
       ${p && !self ? `<label class="chk"><input type="checkbox" name="disabled" ${p.disabled ? 'checked' : ''}>Turn off access</label>` : ''}
-    </div>${self ? '<p class="small muted">You cannot change your own role or turn off your own access.</p>' : ''}</div>
-    <div class="dlg-foot">${p && !self ? '<button type="button" class="btn danger left" id="mdel">Remove</button>' : ''}<button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+    </div>${self ? '<p class="small muted">You cannot change your own role or turn off your own access.</p>' : ''}</div></fieldset>
+    <div class="pf-foot">${p && !self ? '<button type="button" class="btn danger" id="mdel">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary">${p ? 'Update' : 'Submit'}</button><a class="btn" href="#settings/users">Cancel</a></div></form>`;
   const f = $('#mf');
   f.onsubmit = async e => {
     e.preventDefault();
@@ -1701,9 +1744,9 @@ function openMember(email) {
     const data = { name: f.name.value.trim(), designation: f.designation.value.trim(), district: f.district.value, phone: f.phone.value.trim() };
     if (!self) data.role = f.role.value;
     if (p && !self) data.disabled = f.disabled.checked;
-    try { await store.saveMember(em, data); dlg.close(); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Only Admins can change the team.'); }
+    try { await store.saveMember(em, data); toast('Saved.'); done(); } catch (err) { console.error(err); toast('Could not save. Only Admins can change the team.'); }
   };
-  $('#mdel')?.addEventListener('click', async () => { if (!confirm(`Remove ${p.name || p.email}? They will no longer be able to sign in.`)) return; await store.deleteMember(p.email); dlg.close(); toast('Removed.'); });
+  $('#mdel')?.addEventListener('click', async () => { if (!confirm(`Remove ${p.name || p.email}? They will no longer be able to sign in.`)) return; await store.deleteMember(p.email); toast('Removed.'); done(); });
 }
 
 /* ---------- Excel, backup and import ---------- */
