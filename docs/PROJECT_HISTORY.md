@@ -46,3 +46,4 @@ Dated log of what was built and decided, oldest first.
 - Email, SMS & Payment Gateway split into Email Template, Email Setting, SMS Template, SMS Setting, Payment Gateway, WhatsApp SecretKey (public IDs only) and WhatsApp Campaign (click-to-send through WhatsApp).
 
 - Settings removed from the left menu at the owner's request; they open only from the gear beside the profile picture.
+- Left-menu groups (Development, Welfare, Fundraising, Team) have Hide and Show buttons. They start shown and are not remembered after a reload, in line with the owner's no-remembered-state preference.

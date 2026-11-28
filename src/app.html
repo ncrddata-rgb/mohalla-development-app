@@ -107,7 +107,9 @@ a { color: var(--accent); }
 .side a:hover { background: var(--sunken); }
 .side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
 .side a .n { color: var(--muted); font-weight: 400; font-size: 12px; }
-.side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 16px 10px 4px; }
+.side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 16px 10px 4px; display: flex; justify-content: space-between; align-items: center; }
+.side .grp-tog { font: inherit; font-size: 11px; text-transform: none; letter-spacing: 0; color: var(--accent); background: none; border: 0; padding: 2px 4px; cursor: pointer; border-radius: 4px; }
+.side .grp-tog:hover { background: var(--sunken); }
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
   .menu-btn { display: inline-flex; }
@@ -559,6 +561,8 @@ function route() {
 }
 window.addEventListener('hashchange', () => { openSecs.clear(); listUi = {}; if (state.ready) render(); window.scrollTo(0, 0); });
 
+// Left-menu groups the person has hidden. Kept only until the page is reloaded.
+const closedGrps = new Set();
 function render() {
   const rt = route(), u = state.user;
   const cur = rt.view === 'list' || rt.view === 'record' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
@@ -579,7 +583,7 @@ function render() {
     <div class="shell">
       <nav class="side" id="side" aria-label="Sections">
         ${can.view('dashboard') ? nav('dashboard', 'Dashboard', '#dashboard') : ''}
-        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<div class="grp">${esc(S.menu[i].label)}</div>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}` : '').join('')}
+        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<div class="grp"><span>${esc(S.menu[i].label)}</span><button type="button" class="grp-tog" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}">${closedGrps.has(i) ? 'Show' : 'Hide'}</button></div><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
     </div>`;
@@ -605,7 +609,10 @@ function render() {
   $('#demoReset')?.addEventListener('click', () => { if (confirm('Start the demo again? Your demo changes in this browser are removed.')) store.reset(); });
   const side = $('#side');
   $('#menuBtn').onclick = () => { side.classList.add('open'); const s = document.createElement('div'); s.className = 'scrim'; s.onclick = () => { side.classList.remove('open'); s.remove(); }; document.body.appendChild(s); };
-  side.onclick = e => { if (e.target.closest('a')) { side.classList.remove('open'); $('.scrim')?.remove(); } };
+  side.onclick = e => {
+    const t = e.target.closest('[data-grp]');
+    if (t) { const i = +t.dataset.grp, box = t.parentElement.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.textContent = box.hidden ? 'Show' : 'Hide'; t.setAttribute('aria-expanded', String(!box.hidden)); return; }
+    if (e.target.closest('a')) { side.classList.remove('open'); $('.scrim')?.remove(); } };
 }
 const roleLabel = id => (ROLES.find(r => r.id === id) || {}).label || roleDef(id)?.name || (id ? 'Removed role' : '');
 const gearSubs = id => id === 'master' || id === 'beneficiary' ? [...(id === 'master' ? MASTERS : BEN_MASTERS).map(m => [`#settings/${id}/${m.id}`, m.label]), [`#settings/${id}/other`, 'Other lists']] : id === 'gateways' ? GW_ITEMS.map(x => [`#settings/gateways/${x.id}`, x.label]) : id === 'users' ? [['#settings/users', 'Users'], ['#settings/users/roles', 'Role Assignment']] : null;
