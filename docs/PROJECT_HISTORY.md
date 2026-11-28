@@ -10,3 +10,7 @@ Dated log of what was built and decided, oldest first.
 - Every record page lists the records that link to it, with "+ Add" pre-linked (for example a family's members, or Add Beneficiary from the family page).
 - Dashboard, Excel download per list, photos and PDFs per record, full backup, and JSON import.
 - Runs as a demo with made-up data until the Firebase settings are added.
+
+## 28 Nov 2026: connected to Firebase
+
+- `config.js` now points at the Firebase project `mohalla-development-app` (Google sign-in, Firestore in asia-south1). Hosting address: https://mohalla-development-app.web.app once the deploy secret is added. GitHub Pages serves the same app.
