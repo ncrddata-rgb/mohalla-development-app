@@ -1,0 +1,951 @@
+<title>Mohalla Development App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: sticky top bar, grouped side menu (a drawer on phones), one content column. Same look as the House Renovation App. */
+:root {
+  --bg: #f5f6f4; --surface: #ffffff; --sunken: #eceeea; --line: #d9ddd6; --fg: #1d2420; --muted: #5f6a63;
+  --accent: #1f5c7a; --accent-soft: #dbe8ef;
+  --planned: #6b7280; --planned-soft: #eceef1; --progress: #1d6fb8; --progress-soft: #dcebf8;
+  --hold: #a86208; --hold-soft: #fbeed9; --done: #2f7d3b; --done-soft: #def0e0; --late: #b42318; --late-soft: #fbe3e0;
+  --shadow: 0 1px 2px rgba(20,30,25,.06), 0 8px 24px rgba(20,30,25,.06);
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131715; --surface: #1b201d; --sunken: #232925; --line: #333b36; --fg: #e6ebe7; --muted: #9aa59e;
+    --accent: #7cb6d4; --accent-soft: #1d3441;
+    --planned: #a3aab4; --planned-soft: #2a2e33; --progress: #6fb0ea; --progress-soft: #17314a;
+    --hold: #e3a24a; --hold-soft: #3a2a12; --done: #74c483; --done-soft: #183320; --late: #f07a6c; --late-soft: #3d1a16;
+    --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--font-body); }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -.01em; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+.r { text-align: right; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+a { color: var(--accent); }
+
+/* top bar */
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.topbar .in { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
+.brand { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; min-width: 0; }
+.brand b { font-family: var(--font-display); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.brand span { font-size: 12px; color: var(--muted); }
+.menu-btn { display: none; }
+.who { display: flex; align-items: center; gap: 8px; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 12px; overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.banner { background: var(--hold-soft); border-bottom: 1px solid var(--line); font-size: 13px; padding: 8px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* side menu */
+.shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: calc(100dvh - 57px); }
+.side { border-right: 1px solid var(--line); background: var(--surface); padding: 14px 10px 40px; position: sticky; top: 57px; height: calc(100dvh - 57px); overflow: auto; }
+.side a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; color: var(--fg); text-decoration: none; font-weight: 500; }
+.side a:hover { background: var(--sunken); }
+.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.side a .n { color: var(--muted); font-weight: 400; font-size: 12px; }
+.side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 16px 10px 4px; }
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; }
+  .menu-btn { display: inline-flex; }
+  .side { position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; height: 100dvh; width: min(280px, 85vw); transform: translateX(-105%); transition: transform .2s; box-shadow: var(--shadow); padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
+  .side.open { transform: none; }
+  .scrim { position: fixed; inset: 0; background: rgba(10,15,12,.4); z-index: 35; }
+  .who .name { display: none; }
+}
+main { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); max-width: 1240px; width: 100%; }
+.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.section-head h1 { font-size: 26px; }
+.section-head p { margin: 4px 0 0; color: var(--muted); }
+.crumbs { font-size: 13px; margin-bottom: 6px; }
+.crumbs a { text-decoration: none; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface); padding: 7px 12px; border-radius: 8px; font-weight: 500; text-decoration: none; color: inherit; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.danger { color: var(--late); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.sm { padding: 4px 9px; font-size: 12.5px; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* pills */
+.pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; color: var(--planned); background: var(--planned-soft); }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.t-progress { color: var(--progress); background: var(--progress-soft); }
+.t-hold { color: var(--hold); background: var(--hold-soft); }
+.t-done { color: var(--done); background: var(--done-soft); }
+.t-late { color: var(--late); background: var(--late-soft); }
+.bar { height: 6px; border-radius: 3px; background: var(--sunken); overflow: hidden; min-width: 60px; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.prog { display: flex; align-items: center; gap: 8px; }
+.prog .bar { flex: 1; }
+
+/* dashboard */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 24px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; text-align: left; text-decoration: none; color: inherit; display: block; }
+a.kpi:hover { border-color: var(--muted); }
+.kpi .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.kpi .value { font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 4px; }
+.kpi .sub { font-size: 12.5px; color: var(--muted); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
+.grid2 > * { min-width: 0; }
+.list { border-top: 1px solid var(--line); }
+.list-row { display: flex; gap: 12px; align-items: center; padding: 10px 2px; border-bottom: 1px solid var(--line); text-decoration: none; color: inherit; }
+.list-row:hover { background: var(--sunken); }
+.list-row .t { flex: 1; min-width: 0; }
+.list-row .t b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty { padding: 16px 2px; color: var(--muted); }
+.stack { display: flex; height: 10px; border-radius: 5px; overflow: hidden; background: var(--sunken); margin: 6px 0; }
+.stack i { display: block; height: 100%; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 6px 0 10px; }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.legend i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.dsec-head { --head-tint: color-mix(in srgb, var(--accent) 7%, var(--surface)); display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 7px 8px 7px 12px; background: var(--head-tint); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; min-height: 40px; }
+.dsec-head h2 { font-family: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0; margin: 0; }
+.hide-btn { color: var(--accent); flex: none; }
+.dsec-body[hidden] { display: none; }
+.dsec { margin-bottom: 20px; }
+
+/* list pages */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.filters input[type=search] { flex: 1 1 220px; min-width: 0; }
+.field, .filters input, .filters select { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 10px; }
+.filters select { max-width: 200px; }
+.sums { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.sums > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.sums b { display: block; font-family: var(--font-display); font-size: 18px; }
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; white-space: nowrap; background: var(--surface); }
+th[data-sort] { cursor: pointer; user-select: none; }
+th[data-sort]:hover { color: var(--fg); }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover { background: var(--sunken); }
+td.acts { white-space: nowrap; text-align: right; width: 1%; }
+td .ell { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { color: var(--muted); font-size: 13px; margin: 8px 2px; }
+
+/* record page */
+.dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 2px 18px; margin-bottom: 18px; }
+.dl > div { padding: 7px 0; border-bottom: 1px solid var(--line); min-width: 0; }
+.dl > div.full { grid-column: 1 / -1; }
+.dl dt { font-size: 12px; color: var(--muted); font-weight: 500; }
+.dl dd { margin: 2px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.files { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.file { position: relative; border-radius: 8px; overflow: hidden; background: var(--sunken); border: 1px solid var(--line); aspect-ratio: 1; display: grid; place-items: center; text-align: center; font-size: 12px; padding: 0; }
+.file img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
+.file .doc { padding: 8px; overflow-wrap: anywhere; color: var(--fg); text-decoration: none; }
+.file button { position: absolute; top: 4px; right: 4px; padding: 0 6px; border-radius: 6px; border: 0; background: rgba(0,0,0,.55); color: #fff; font-size: 12px; }
+.upload { display: grid; place-items: center; aspect-ratio: 1; border: 1.5px dashed var(--line); border-radius: 8px; color: var(--muted); font-size: 12.5px; text-align: center; cursor: pointer; padding: 6px; }
+.upload input { display: none; }
+.big-img { display: block; max-width: 100%; max-height: 75dvh; margin: 0 auto; border-radius: 8px; }
+
+/* dialog + form */
+dialog { border: 0; border-radius: 14px; padding: 0; width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
+dialog.narrow { width: min(460px, calc(100vw - 24px)); }
+dialog::backdrop { background: rgba(10,15,12,.45); }
+.dlg-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 18px 20px 12px; position: sticky; top: 0; background: var(--surface); z-index: 1; border-bottom: 1px solid var(--line); }
+.dlg-head h2 { font-size: 20px; }
+.dlg-body { padding: 16px 20px 8px; }
+.dlg-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 18px; position: sticky; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); flex-wrap: wrap; }
+.dlg-foot .left { margin-right: auto; }
+.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; margin-bottom: 14px; }
+.form label, .form fieldset { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; min-width: 0; }
+.form .full { grid-column: 1 / -1; }
+.form .field { width: 100%; color: var(--fg); font-size: 14px; }
+.form textarea.field { min-height: 70px; resize: vertical; }
+.form label.chk { display: flex; align-items: center; gap: 8px; color: var(--fg); font-size: 14px; padding-top: 20px; }
+.form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0; }
+.form fieldset legend { padding: 0 4px; }
+.form fieldset .opts { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--fg); font-size: 13.5px; font-weight: 400; }
+.form fieldset .opts label { display: inline-flex; gap: 6px; align-items: center; color: inherit; font-size: inherit; font-weight: inherit; }
+.form-sec { grid-column: 1 / -1; font-family: var(--font-display); font-weight: 600; font-size: 14px; color: var(--fg); padding: 6px 0 2px 10px; border-left: 3px solid var(--accent); margin-top: 6px; }
+.req { color: var(--late); }
+@media (max-width: 560px) { .form { grid-template-columns: 1fr; } .form label.chk { padding-top: 0; } }
+
+/* sign-in */
+.gate { min-height: 80vh; display: grid; place-items: center; padding: 24px 16px; }
+.gate .box { max-width: 440px; text-align: center; display: grid; gap: 14px; justify-items: center; }
+.gate h1 { font-size: 28px; }
+.gbtn { display: inline-flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
+@media print {
+  .topbar, .side, .banner, .no-print, .hide-btn, .toast, td.acts { display: none !important; }
+  .shell { display: block; } body { background: #fff; }
+  .dsec-body[hidden] { display: block !important; }
+}
+</style>
+
+<div id="app"><div class="gate"><div class="box"><h1>Mohalla Development App</h1><p class="muted">Loading…</p></div></div></div>
+<dialog id="dlg"></dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script src="config.js"></script>
+<script src="schema.js"></script>
+<script>
+(() => {
+'use strict';
+const CFG = window.MOHALLA_CONFIG || { firebase: {} };
+const LIVE = !!(CFG.firebase && CFG.firebase.apiKey);
+const S = window.SCHEMA;
+const MODS = S.modules;
+const ROLES = S.roles;
+const MOD_IDS = Object.keys(MODS);
+
+/* ---------- small helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
+const addDays = (iso, n) => new Date(Date.parse(iso + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const initials = n => String(n || '?').split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const fmtDate = iso => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return d ? `${+d} ${MON[+m - 1]} ${y}` : iso; };
+const fmtMoney = v => (v === '' || v == null || isNaN(v)) ? '' : '₹' + Number(v).toLocaleString('en-IN', { maximumFractionDigits: 0 });
+const fmtNum = v => (v === '' || v == null || isNaN(v)) ? '' : Number(v).toLocaleString('en-IN');
+const num = v => Number(v) || 0;
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('This browser is out of storage space for the demo.'); } };
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3000); }
+const TONES = Object.fromEntries(Object.entries(S.tones).flatMap(([t, labels]) => labels.map(l => [l, t])));
+const pill = v => v ? `<span class="pill ${TONES[v] ? 't-' + TONES[v] : ''}">${esc(v)}</span>` : '';
+const progBar = p => `<span class="prog"><span class="bar"><i style="width:${Math.max(0, Math.min(100, num(p)))}%"></i></span><span class="num small">${Math.round(num(p))}%</span></span>`;
+
+/* ---------- state ---------- */
+const state = { user: null, me: null, data: {}, members: [], settings: {}, ready: false };
+let store;
+const recs = mod => state.data[mod] || [];
+const byId = (mod, id) => recs(mod).find(r => r.id === id);
+const fieldsOf = mod => (mod === 'members' ? S.memberFields : MODS[mod].fields).filter(x => x.key);
+const fieldOf = (mod, key) => fieldsOf(mod).find(x => x.key === key);
+function titleOf(mod, r) {
+  if (!r) return '';
+  if (mod === 'members') return r.name || r.email;
+  const m = MODS[mod], t = r[m.title];
+  return t || (m.fields.find(x => x.type === 'auto') ? `${m.one} #${r[m.fields.find(x => x.type === 'auto').key] || ''}` : `(untitled ${m.one.toLowerCase()})`);
+}
+const linkRec = (to, id) => to === 'members' ? state.members.find(m => m.email === id) : byId(to, id);
+const linkTitle = (to, id) => { const r = linkRec(to, id); return r ? titleOf(to, r) : ''; };
+const recHref = (mod, id) => `#m/${mod}/${encodeURIComponent(id)}`;
+
+/* ---------- permissions (keep in step with firestore.rules) ---------- */
+const role = () => state.me?.role || 'viewer';
+const can = {
+  edit: mod => role() === 'admin' || (role() === 'engineer' && !MODS[mod]?.finance),
+  del: () => role() === 'admin',
+  team: () => role() === 'admin'
+};
+
+/* ---------- demo store: everything in this browser's localStorage ---------- */
+function DemoStore() {
+  const KEY = 'mohalla-demo-v1';
+  let db = lsGet(KEY);
+  let listener = () => {};
+  const snapshot = () => ({ data: Object.fromEntries(MOD_IDS.map(m => [m, db.data[m] || []])), members: db.members, settings: db.settings });
+  const persist = () => { lsSet(KEY, db); listener(snapshot()); };
+  if (!db || !db.data) db = demoData();
+  const meEmail = () => db.meEmail || 'demo.admin@example.com';
+  return {
+    mode: 'demo',
+    async start(onUser) { onUser({ email: meEmail(), name: (db.members.find(m => m.email === meEmail()) || {}).name || 'Demo', photo: '' }); },
+    async member() { return db.members.find(m => m.email === meEmail()); },
+    setMe(email) { db.meEmail = email; lsSet(KEY, db); location.reload(); },
+    reset() { localStorage.removeItem(KEY); location.reload(); },
+    subscribe(cb) { listener = cb; cb(snapshot()); },
+    async save(mod, id, data) {
+      const list = db.data[mod] = db.data[mod] || [];
+      const meta = { updatedBy: state.user.email, updatedAt: Date.now() };
+      if (id) Object.assign(list.find(r => r.id === id), data, meta);
+      else { id = 'r' + uid(); list.push({ id, ...data, ...meta, createdBy: state.user.email, createdAt: Date.now() }); }
+      persist(); return id;
+    },
+    async remove(mod, id) { db.data[mod] = (db.data[mod] || []).filter(r => r.id !== id); db.files = (db.files || []).filter(f => !(f.mod === mod && f.recId === id)); persist(); },
+    async saveMember(email, data) { const m = db.members.find(x => x.email === email); if (m) Object.assign(m, data); else db.members.push({ email, ...data }); persist(); },
+    async deleteMember(email) { db.members = db.members.filter(m => m.email !== email); persist(); },
+    async saveSettings(data) { Object.assign(db.settings, data); persist(); },
+    async files(mod, recId) { return (db.files || []).filter(f => f.mod === mod && f.recId === recId); },
+    async addFile(f) { db.files = db.files || []; db.files.push({ id: 'f' + uid(), ...f, at: Date.now() }); persist(); },
+    async deleteFile(id) { db.files = (db.files || []).filter(f => f.id !== id); persist(); },
+    async fullExport() { return { data: db.data, members: db.members, settings: db.settings, files: db.files || [] }; },
+    async importData(data) { for (const [mod, list] of Object.entries(data)) { if (!MODS[mod]) continue; const have = new Map((db.data[mod] || []).map(r => [r.id, r])); list.forEach(r => have.set(r.id, { ...(have.get(r.id) || {}), ...r })); db.data[mod] = [...have.values()]; } persist(); }
+  };
+}
+
+/* ---------- live store: Firebase (Google sign-in + Firestore) ---------- */
+async function FirebaseStore() {
+  const V = '10.12.2', base = `https://www.gstatic.com/firebasejs/${V}/`;
+  const [appM, authM, fs] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+  const app = appM.initializeApp(CFG.firebase);
+  const auth = authM.getAuth(app);
+  let db;
+  try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+  catch { db = fs.getFirestore(app); }
+  const col = n => fs.collection(db, n);
+  const ms = v => v && v.toMillis ? v.toMillis() : v;
+  const plain = d => { const x = d.data(); return { id: d.id, ...x, updatedAt: ms(x.updatedAt), createdAt: ms(x.createdAt) }; };
+  const unsubs = [];
+  return {
+    mode: 'live',
+    start(onUser) { authM.onAuthStateChanged(auth, u => onUser(u ? { email: (u.email || '').toLowerCase(), name: u.displayName || u.email, photo: u.photoURL || '' } : null)); },
+    async signIn() {
+      const p = new authM.GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' });
+      try { await authM.signInWithPopup(auth, p); }
+      catch (e) { if (e.code === 'auth/popup-blocked') await authM.signInWithRedirect(auth, p); else throw e; }
+    },
+    async signOut() { unsubs.splice(0).forEach(u => u()); await authM.signOut(auth); },
+    async member(user) {
+      const ref = fs.doc(db, 'members', user.email);
+      try { const s = await fs.getDoc(ref); if (s.exists()) return s.data(); } catch {}
+      // First sign-in of the admin named in the security rules: create their own record.
+      try { const m = { email: user.email, name: user.name, role: 'admin', designation: '', phone: '', addedAt: fs.serverTimestamp() }; await fs.setDoc(ref, m); return m; }
+      catch { return null; }
+    },
+    subscribe(cb) {
+      const snap = { data: {}, members: null, settings: null };
+      const fire = () => { if (snap.members && snap.settings && MOD_IDS.every(m => snap.data[m])) cb({ data: { ...snap.data }, members: snap.members, settings: snap.settings }); };
+      const err = e => { console.error(e); toast('Lost connection to the database. Changes will sync when it is back.'); };
+      unsubs.push(fs.onSnapshot(col('members'), s => { snap.members = s.docs.map(d => ({ email: d.id, ...d.data() })); fire(); }, err));
+      unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'main'), s => { snap.settings = s.exists() ? s.data() : {}; fire(); }, err));
+      MOD_IDS.forEach(m => unsubs.push(fs.onSnapshot(col(m), s => { snap.data[m] = s.docs.map(plain); fire(); }, err)));
+    },
+    async save(mod, id, data) {
+      const meta = { updatedBy: state.user.email, updatedAt: fs.serverTimestamp() };
+      if (id) { await fs.updateDoc(fs.doc(db, mod, id), { ...data, ...meta }); return id; }
+      const r = await fs.addDoc(col(mod), { ...data, ...meta, createdBy: state.user.email, createdAt: fs.serverTimestamp() }); return r.id;
+    },
+    async remove(mod, id) {
+      const fl = await fs.getDocs(fs.query(col('files'), fs.where('mod', '==', mod), fs.where('recId', '==', id)));
+      for (const d of fl.docs) await fs.deleteDoc(d.ref);
+      await fs.deleteDoc(fs.doc(db, mod, id));
+    },
+    async saveMember(email, data) { await fs.setDoc(fs.doc(db, 'members', email), { email, ...data }, { merge: true }); },
+    async deleteMember(email) { await fs.deleteDoc(fs.doc(db, 'members', email)); },
+    async saveSettings(data) { await fs.setDoc(fs.doc(db, 'settings', 'main'), data, { merge: true }); },
+    async files(mod, recId) {
+      const s = await fs.getDocs(fs.query(col('files'), fs.where('mod', '==', mod), fs.where('recId', '==', recId)));
+      return s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, at: ms(x.at) }; });
+    },
+    async addFile(f) { await fs.addDoc(col('files'), { ...f, by: state.user.email, at: fs.serverTimestamp() }); },
+    async deleteFile(id) { await fs.deleteDoc(fs.doc(db, 'files', id)); },
+    async fullExport() {
+      const out = { data: {}, members: state.members, settings: state.settings };
+      for (const m of MOD_IDS) out.data[m] = (await fs.getDocs(col(m))).docs.map(plain);
+      out.files = (await fs.getDocs(col('files'))).docs.map(d => { const x = d.data(); return { id: d.id, ...x, at: ms(x.at) }; });
+      return out;
+    },
+    // Adds or updates records by id with field-level merges. Never deletes anything.
+    async importData(data) {
+      const ops = [];
+      for (const [mod, list] of Object.entries(data)) { if (!MODS[mod]) continue; list.forEach(({ id, ...r }) => ops.push(b => b.set(fs.doc(db, mod, id), { ...r, updatedBy: state.user.email, updatedAt: fs.serverTimestamp() }, { merge: true }))); }
+      for (let k = 0; k < ops.length; k += 400) { const b = fs.writeBatch(db); ops.slice(k, k + 400).forEach(f => f(b)); await b.commit(); }
+    }
+  };
+}
+
+/* ---------- start-up and sign-in ---------- */
+async function boot() {
+  try { store = LIVE ? await FirebaseStore() : DemoStore(); }
+  catch (e) { console.error(e); return renderGate('error', 'Could not reach Google services. Check your internet connection and reload.'); }
+  store.start(async user => {
+    state.user = user;
+    if (!user) return renderGate('signin');
+    renderGate('loading');
+    const me = await store.member(user);
+    if (!me) return renderGate('denied');
+    if (me.disabled) return renderGate('disabled');
+    state.me = me;
+    store.subscribe(snap => {
+      Object.assign(state, snap, { ready: true });
+      const fresh = state.members.find(m => m.email === user.email);
+      if (fresh) state.me = fresh;
+      if (!$('#dlg').open) render();
+    });
+  });
+}
+const appName = () => state.settings?.projectName || CFG.projectName || 'Mohalla Development App';
+function renderGate(kind, msg) {
+  const G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+  let body = '';
+  if (kind === 'signin') body = `<p class="muted">Sign in with the Google account an Admin added to the app.</p><button class="gbtn" id="gsign">${G} Sign in with Google</button><p class="small muted" id="gerr"></p>`;
+  else if (kind === 'denied') body = `<p><b>${esc(state.user.email)}</b> is not on the team list yet.</p><p class="muted">Ask an Admin to add this Gmail address under Team, then sign in again.</p><button class="btn" id="gout">Use a different account</button>`;
+  else if (kind === 'disabled') body = `<p>Access for <b>${esc(state.user.email)}</b> has been turned off.</p><p class="muted">Ask an Admin to turn it on again on the Team page.</p><button class="btn" id="gout">Use a different account</button>`;
+  else if (kind === 'error') body = `<p class="muted">${esc(msg)}</p>`;
+  else body = '<p class="muted">Loading…</p>';
+  $('#app').innerHTML = `<div class="gate"><div class="box"><h1>${esc(CFG.projectName || 'Mohalla Development App')}</h1>${body}</div></div>`;
+  $('#gsign')?.addEventListener('click', async () => {
+    try { await store.signIn(); } catch (e) { $('#gerr').textContent = e.code === 'auth/unauthorized-domain' ? 'This web address is not yet allowed in Firebase (Authentication > Settings > Authorized domains).' : 'Sign-in did not complete. Please try again.'; }
+  });
+  $('#gout')?.addEventListener('click', () => store.signOut());
+}
+
+/* ---------- routing and shell ---------- */
+// #dashboard, #m/<module>, #m/<module>/<record id>, #team
+function route() {
+  const [a, mod, id] = location.hash.slice(1).split('/');
+  if (a === 'm' && MODS[mod]) return { view: id ? 'record' : 'list', mod, id: id && decodeURIComponent(id) };
+  if (a === 'team' && can.team()) return { view: 'team' };
+  return { view: 'dashboard' };
+}
+window.addEventListener('hashchange', () => { openSecs.clear(); listUi = {}; if (state.ready) render(); window.scrollTo(0, 0); });
+
+function render() {
+  const rt = route(), u = state.user;
+  const cur = rt.view === 'list' || rt.view === 'record' ? rt.mod : rt.view;
+  const nav = (id, label, href, n) => `<a href="${href}" ${cur === id ? 'aria-current="page"' : ''}><span>${esc(label)}</span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
+  const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
+      <label class="small">View as <select class="field" id="demoAs" style="padding:3px 6px">${state.members.map(m => `<option value="${esc(m.email)}" ${m.email === u.email ? 'selected' : ''}>${esc(m.name)} (${esc(roleLabel(m.role))})</option>`).join('')}</select></label>
+      <button class="btn sm" id="demoReset">Start the demo again</button></div>` : '';
+  $('#app').innerHTML = `
+    <header class="topbar"><div class="in">
+      <button class="btn sm ghost menu-btn" id="menuBtn" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <div class="brand"><b>${esc(appName())}</b><span>${esc(state.settings?.subtitle || 'Telangana')}</span></div>
+      <div class="who"><div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
+        <span class="name small">${esc(u.name)}<br><span class="muted">${esc(roleLabel(role()))}</span></span>
+        ${store.mode === 'live' ? '<button class="btn sm ghost" id="signout">Sign out</button>' : ''}</div>
+    </div></header>
+    ${demo}
+    <div class="shell">
+      <nav class="side" id="side" aria-label="Sections">
+        ${nav('dashboard', 'Dashboard', '#dashboard')}
+        ${S.menu.map(g => `<div class="grp">${esc(g.label)}</div>${g.items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}`).join('')}
+        ${can.team() ? `<div class="grp">Admin</div>${nav('team', 'Team and settings', '#team')}` : ''}
+      </nav>
+      <main id="main"></main>
+    </div>`;
+  const main = $('#main');
+  if (rt.view === 'list') viewList(main, rt.mod);
+  else if (rt.view === 'record') viewRecord(main, rt.mod, rt.id);
+  else if (rt.view === 'team') viewTeam(main);
+  else viewDashboard(main);
+  $('#signout')?.addEventListener('click', () => store.signOut());
+  $('#demoAs')?.addEventListener('change', e => store.setMe(e.target.value));
+  $('#demoReset')?.addEventListener('click', () => { if (confirm('Start the demo again? Your demo changes in this browser are removed.')) store.reset(); });
+  const side = $('#side');
+  $('#menuBtn').onclick = () => { side.classList.add('open'); const s = document.createElement('div'); s.className = 'scrim'; s.onclick = () => { side.classList.remove('open'); s.remove(); }; document.body.appendChild(s); };
+  side.onclick = e => { if (e.target.closest('a')) { side.classList.remove('open'); $('.scrim')?.remove(); } };
+}
+const roleLabel = id => (ROLES.find(r => r.id === id) || {}).label || id || '';
+
+/* ---------- Hide/Show sections: every section starts hidden on each page open ---------- */
+const openSecs = new Set();
+const hideBtn = id => `<button type="button" class="btn sm ghost hide-btn" data-hide="${id}" aria-expanded="${openSecs.has(id)}">${openSecs.has(id) ? 'Hide' : 'Show'}</button>`;
+const secBlock = (id, title, body, extra = '') => `<section class="dsec"><div class="dsec-head"><h2>${title}</h2><span class="row-actions">${extra}${hideBtn(id)}</span></div><div class="dsec-body" ${openSecs.has(id) ? '' : 'hidden'}>${body}</div></section>`;
+function wireHide(root) {
+  $$('[data-hide]', root).forEach(b => b.onclick = () => {
+    const id = b.dataset.hide; if (openSecs.has(id)) openSecs.delete(id); else openSecs.add(id);
+    const open = openSecs.has(id); b.closest('.dsec-head').nextElementSibling.hidden = !open;
+    b.textContent = open ? 'Hide' : 'Show'; b.setAttribute('aria-expanded', String(open));
+  });
+}
+
+/* ---------- showing a value ---------- */
+function show(mod, fld, v, opts = {}) {
+  if (v === '' || v == null || (Array.isArray(v) && !v.length)) return opts.blank ?? '';
+  switch (fld.type) {
+    case 'select': return pill(v);
+    case 'multi': return (Array.isArray(v) ? v : [v]).map(x => `<span class="pill">${esc(x)}</span>`).join(' ');
+    case 'money': return `<span class="num">${fmtMoney(v)}</span>`;
+    case 'num': return `<span class="num">${fmtNum(v)}</span>`;
+    case 'pct': return opts.text ? `${Math.round(num(v))}%` : progBar(v);
+    case 'date': return esc(fmtDate(v));
+    case 'check': return v ? 'Yes' : 'No';
+    case 'auto': return `<span class="num">${esc(v)}</span>`;
+    case 'phone': return opts.plain ? esc(v) : `<a href="tel:${esc(String(v).replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${esc(v)}</a>`;
+    case 'email': return opts.plain ? esc(v) : `<a href="mailto:${esc(v)}" onclick="event.stopPropagation()">${esc(v)}</a>`;
+    case 'url': return /^https?:\/\//i.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open link</a>` : esc(v);
+    case 'link': { const t = linkTitle(fld.to, v); if (!t) return opts.blank ?? ''; return opts.plain || fld.to === 'members' ? esc(t) : `<a href="${recHref(fld.to, v)}" onclick="event.stopPropagation()">${esc(t)}</a>`; }
+    case 'long': return opts.plain ? `<span class="ell">${esc(v)}</span>` : esc(v);
+    default: return esc(v);
+  }
+}
+// Plain text for search and Excel
+function plainVal(fld, v) {
+  if (v === '' || v == null) return '';
+  if (fld.type === 'link') return linkTitle(fld.to, v);
+  if (fld.type === 'multi') return (Array.isArray(v) ? v : [v]).join(', ');
+  if (fld.type === 'check') return v ? 'Yes' : 'No';
+  if (fld.type === 'money' || fld.type === 'num' || fld.type === 'pct') return Number(v);
+  return String(v);
+}
+
+/* ---------- list page ---------- */
+let listUi = {};
+function viewList(main, mod) {
+  const m = MODS[mod];
+  const ui = listUi[mod] = listUi[mod] || { q: '', f: {}, sort: m.sort || [m.list[0], 'asc'] };
+  const cols = m.list.map(k => fieldOf(mod, k)).filter(Boolean);
+  const filters = (m.filters || []).map(k => fieldOf(mod, k)).filter(Boolean);
+  const optsFor = fl => {
+    if (fl.type === 'link') { const used = [...new Set(recs(mod).map(r => r[fl.key]).filter(Boolean))]; return used.map(id => [id, linkTitle(fl.to, id) || '(removed)']).sort((a, b) => a[1].localeCompare(b[1])); }
+    return fl.choices.map(c => [c, c]);
+  };
+  main.innerHTML = `
+    <div class="section-head"><div><h1>${esc(m.label)}</h1></div>
+      <div class="row-actions no-print">${can.edit(mod) ? `<button class="btn primary" id="add">+ Add ${esc(m.one)}</button>` : ''}<button class="btn" id="xls">Download Excel</button></div></div>
+    <div class="filters no-print"><input type="search" id="q" placeholder="Search ${esc(m.label.toLowerCase())}" value="${esc(ui.q)}" aria-label="Search">
+      ${filters.map(fl => `<select data-f="${fl.key}" aria-label="${esc(fl.label)}"><option value="">${esc(fl.label)}: all</option>${optsFor(fl).map(([v, t]) => `<option value="${esc(v)}" ${ui.f[fl.key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`).join('')}
+      ${Object.values(ui.f).some(Boolean) || ui.q ? '<button class="btn sm ghost" id="clr">Clear</button>' : ''}</div>
+    <div id="sums"></div>
+    <div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th data-sort="${c.key}" class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${esc(c.label)}${ui.sort[0] === c.key ? (ui.sort[1] === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('')}<th class="no-print"></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="count" id="count"></div>`;
+  const draw = () => {
+    const rows = filtered(mod, ui);
+    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr class="click" data-id="${esc(r.id)}">${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}
+      <td class="acts no-print"><a class="btn sm ghost" href="${recHref(mod, r.id)}" onclick="event.stopPropagation()">View</a>${can.edit(mod) ? `<button class="btn sm ghost" data-edit="${esc(r.id)}">Edit</button>` : ''}</td></tr>`).join('')
+      : `<tr><td colspan="${cols.length + 1}" class="empty">${recs(mod).length ? 'Nothing matches these filters.' : `No ${esc(m.label.toLowerCase())} yet.`}</td></tr>`;
+    $('#count', main).textContent = `${rows.length} of ${recs(mod).length}`;
+    $('#sums', main).innerHTML = (m.sum || []).length ? `<div class="sums">${m.sum.map(k => `<div><span class="small muted">${esc(fieldOf(mod, k).label)}${rows.length < recs(mod).length ? ' (shown)' : ''}</span><b class="num">${fmtMoney(rows.reduce((s, r) => s + num(r[k]), 0))}</b></div>`).join('')}</div>` : '';
+  };
+  draw();
+  $('#q', main).oninput = e => { ui.q = e.target.value; draw(); };
+  $$('[data-f]', main).forEach(s => s.onchange = () => { ui.f[s.dataset.f] = s.value; viewList(main, mod); });
+  $('#clr', main)?.addEventListener('click', () => { ui.q = ''; ui.f = {}; viewList(main, mod); });
+  $$('th[data-sort]', main).forEach(th => th.onclick = () => { const k = th.dataset.sort; ui.sort = [k, ui.sort[0] === k && ui.sort[1] === 'asc' ? 'desc' : 'asc']; viewList(main, mod); });
+  $('#rows', main).onclick = e => {
+    const ed = e.target.closest('[data-edit]'); if (ed) return openForm(mod, ed.dataset.edit);
+    const tr = e.target.closest('tr[data-id]'); if (tr) location.hash = recHref(mod, tr.dataset.id);
+  };
+  $('#add', main)?.addEventListener('click', () => openForm(mod));
+  $('#xls', main).onclick = () => downloadExcel(mod, filtered(mod, ui));
+}
+function filtered(mod, ui) {
+  const fl = fieldsOf(mod).filter(x => x.type !== 'files');
+  const q = ui.q.trim().toLowerCase();
+  let rows = recs(mod).filter(r => Object.entries(ui.f).every(([k, v]) => !v || r[k] === v));
+  if (q) rows = rows.filter(r => fl.some(x => String(plainVal(x, r[x.key])).toLowerCase().includes(q)));
+  const [k, dir] = ui.sort, sf = fieldOf(mod, k);
+  const key = r => { const v = sf ? plainVal(sf, r[k]) : r[k]; return v === '' || v == null ? null : v; };
+  return rows.sort((a, b) => { const x = key(a), y = key(b); if (x === y) return 0; if (x == null) return 1; if (y == null) return -1; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true }); return dir === 'asc' ? c : -c; });
+}
+
+/* ---------- record page ---------- */
+function viewRecord(main, mod, id) {
+  const m = MODS[mod], r = byId(mod, id);
+  if (!r) { main.innerHTML = `<p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p><p class="empty">This ${esc(m.one.toLowerCase())} was not found. It may have been deleted.</p>`; return; }
+  // Sections of fields, as in the form
+  const groups = []; let g = { label: '', fields: [] };
+  m.fields.forEach(x => { if (x.section) { if (g.fields.length) groups.push(g); g = { label: x.section, fields: [] }; } else if (x.type !== 'files') g.fields.push(x); });
+  if (g.fields.length) groups.push(g);
+  const fileFields = m.fields.filter(x => x.type === 'files');
+  // Other modules that link to this one, such as a family's members
+  const related = MOD_IDS.flatMap(om => MODS[om].fields.filter(x => x.type === 'link' && x.to === mod).map(x => ({ mod: om, fld: x })));
+  const dl = fs => `<dl class="dl">${fs.map(x => `<div class="${x.full || x.type === 'long' ? 'full' : ''}"><dt>${esc(x.label)}</dt><dd>${show(mod, x, r[x.key], { blank: '<span class="muted">-</span>' })}</dd></div>`).join('')}</dl>`;
+  const relTable = ({ mod: om, fld }) => {
+    const list = recs(om).filter(x => x[fld.key] === id);
+    const cols = MODS[om].list.filter(k => k !== fld.key).slice(0, 5).map(k => fieldOf(om, k)).filter(Boolean);
+    const add = can.edit(om) ? `<button class="btn sm" data-addrel="${om}|${fld.key}">+ Add ${esc(MODS[om].one)}</button>` : '';
+    const body = list.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr></thead><tbody>${list.map(x => `<tr class="click" data-go="${recHref(om, x.id)}">${cols.map(c => `<td>${show(om, c, x[c.key], { plain: true })}</td>`).join('')}<td class="acts"><a class="btn sm ghost" href="${recHref(om, x.id)}" onclick="event.stopPropagation()">View</a>${can.edit(om) ? `<button class="btn sm ghost" data-editrel="${om}|${esc(x.id)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">None yet.</p>`;
+    const label = MODS[om].fields.filter(x => x.type === 'link' && x.to === mod).length > 1 ? `${MODS[om].label} (${fld.label})` : MODS[om].label;
+    return secBlock(`rel-${om}-${fld.key}`, `${esc(label)} <span class="muted small num">${list.length}</span>`, body, add);
+  };
+  main.innerHTML = `
+    <p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p>
+    <div class="section-head"><div><h1>${esc(titleOf(mod, r))}</h1><p class="small">${esc(m.one)}${r.updatedAt ? ` · last changed ${esc(fmtWhen(r.updatedAt))}${r.updatedBy ? ' by ' + esc(memberName(r.updatedBy)) : ''}` : ''}</p></div>
+      <div class="row-actions no-print">${can.edit(mod) ? '<button class="btn primary" id="edit">Edit</button>' : ''}${can.del() ? '<button class="btn danger" id="del">Delete</button>' : ''}<button class="btn" onclick="print()">Print</button></div></div>
+    ${groups.map((gr, i) => gr.label && groups.length > 1 ? `<div class="dsec-head"><h2>${esc(gr.label)}</h2></div>${dl(gr.fields)}` : dl(gr.fields)).join('')}
+    ${fileFields.map(x => `<div class="dsec-head"><h2>${esc(x.label)}</h2></div><div class="files" data-files="${x.key}" style="margin-bottom:18px"><span class="muted small">Loading…</span></div>`).join('')}
+    ${related.map(relTable).join('')}`;
+  wireHide(main);
+  $('#edit', main)?.addEventListener('click', () => openForm(mod, id));
+  $('#del', main)?.addEventListener('click', () => confirmDelete(mod, id));
+  main.onclick = e => {
+    const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, { [key]: id }); }
+    const ed = e.target.closest('[data-editrel]'); if (ed) { const [om, rid] = ed.dataset.editrel.split('|'); return openForm(om, rid); }
+    const tr = e.target.closest('tr[data-go]'); if (tr) location.hash = tr.dataset.go;
+  };
+  if (fileFields.length) loadFiles(main, mod, id, fileFields);
+}
+const memberName = email => (state.members.find(m => m.email === email) || {}).name || email;
+const fmtWhen = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`; };
+
+async function loadFiles(main, mod, id, fileFields) {
+  let list = [];
+  try { list = await store.files(mod, id); } catch (e) { console.warn(e); }
+  fileFields.forEach(x => {
+    const box = $(`[data-files="${x.key}"]`, main); if (!box) return;
+    const mine = list.filter(f => f.field === x.key).sort((a, b) => (a.at || 0) - (b.at || 0));
+    const canAdd = can.edit(mod) && !(x.one && mine.length);
+    box.innerHTML = mine.map(f => `<div class="file">${f.type?.startsWith('image/') ? `<img src="${f.data}" alt="${esc(f.name)}" data-big="${f.id}">` : `<a class="doc" href="${f.data}" download="${esc(f.name)}">📄<br>${esc(f.name)}</a>`}${can.edit(mod) ? `<button data-delf="${f.id}" title="Remove">✕</button>` : ''}</div>`).join('')
+      + (canAdd ? `<label class="upload">+ Add ${x.one ? 'a photo' : 'photos or PDFs'}<input type="file" accept="image/*,application/pdf" ${x.one ? '' : 'multiple'}></label>` : '')
+      + (!mine.length && !canAdd ? '<span class="muted small">None.</span>' : '');
+    box.onclick = async e => {
+      const big = e.target.closest('[data-big]'); if (big) { const f = mine.find(y => y.id === big.dataset.big); return openDialog(`<div class="dlg-head"><h2>${esc(f.name)}</h2><button class="btn sm" data-close>Close</button></div><div class="dlg-body"><img class="big-img" src="${f.data}" alt=""></div>`); }
+      const del = e.target.closest('[data-delf]'); if (del) { if (!confirm('Remove this file?')) return; await store.deleteFile(del.dataset.delf); loadFiles(main, mod, id, fileFields); }
+    };
+    const inp = $('input[type=file]', box);
+    if (inp) inp.onchange = async () => {
+      for (const file of inp.files) {
+        try {
+          const data = file.type.startsWith('image/') ? await shrink(file) : await readSmall(file);
+          await store.addFile({ mod, recId: id, field: x.key, name: file.name, type: file.type.startsWith('image/') ? 'image/jpeg' : file.type, data });
+        } catch (err) { toast(err.message || 'Could not add ' + file.name); }
+      }
+      loadFiles(main, mod, id, fileFields);
+    };
+  });
+}
+// Photos are shrunk to well under Firestore's 1 MB document limit; other files must already be small.
+function readSmall(file) {
+  return new Promise((res, rej) => {
+    if (file.size > 650000) return rej(new Error(`${file.name} is over 650 KB. Please use a smaller PDF.`));
+    const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file);
+  });
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader(); r.onerror = rej;
+    r.onload = () => { const img = new Image(); img.onerror = () => rej(new Error('That image could not be read.')); img.onload = () => {
+      let max = 1280, q = 0.72, out = '';
+      for (let n = 0; n < 6; n++) {
+        const s = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        out = c.toDataURL('image/jpeg', q);
+        if (out.length < 300000) break;
+        max *= 0.8; q = Math.max(0.5, q - 0.06);
+      }
+      res(out);
+    }; img.src = r.result; };
+    r.readAsDataURL(file);
+  });
+}
+
+/* ---------- add / edit form ---------- */
+const dlg = $('#dlg');
+dlg.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === dlg) dlg.close(); });
+dlg.addEventListener('close', () => { dlg.className = ''; if (state.ready) render(); });
+function openDialog(html, cls = '') { dlg.className = cls; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); return dlg; }
+
+function inputFor(mod, x, v) {
+  const id = `f-${x.key}`, req = x.req ? ' required' : '';
+  const lab = `<span>${esc(x.label)}${x.req ? ' <span class="req">*</span>' : ''}${x.type === 'money' ? ' (₹)' : x.type === 'pct' ? ' (%)' : ''}</span>`;
+  const full = x.full || x.type === 'long' ? ' full' : '';
+  switch (x.type) {
+    case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
+    case 'select': return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...x.choices, ...(v && !x.choices.includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
+    case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${x.choices.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
+    case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
+    case 'link': {
+      const opts = x.to === 'members' ? state.members.filter(m => !m.disabled).map(m => [m.email, m.name || m.email]) : recs(x.to).map(r => [r.id, titleOf(x.to, r)]);
+      opts.sort((a, b) => a[1].localeCompare(b[1]));
+      return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${opts.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    }
+    case 'auto': return `<label class="${full}">${lab}<input class="field" value="${esc(v || 'Given when saved')}" disabled></label>`;
+    case 'num': case 'money': case 'pct': return `<label class="${full}">${lab}<input class="field" type="number" inputmode="decimal" step="any" ${x.type === 'pct' ? 'min="0" max="100"' : ''} id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'date': return `<label class="${full}">${lab}<input class="field" type="date" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'phone': return `<label class="${full}">${lab}<input class="field" type="tel" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'email': return `<label class="${full}">${lab}<input class="field" type="email" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'url': return `<label class="${full}">${lab}<input class="field" type="url" placeholder="https://" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    default: return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+  }
+}
+function readForm(form, fields) {
+  const out = {};
+  fields.forEach(x => {
+    if (['auto', 'files'].includes(x.type)) return;
+    if (x.type === 'multi') { out[x.key] = $$(`input[name="${x.key}"]:checked`, form).map(i => i.value); return; }
+    const el = form.elements[x.key]; if (!el) return;
+    if (x.type === 'check') out[x.key] = el.checked;
+    else if (['num', 'money', 'pct'].includes(x.type)) out[x.key] = el.value === '' ? '' : Number(el.value);
+    else out[x.key] = el.value.trim();
+  });
+  return out;
+}
+function openForm(mod, id, preset = {}) {
+  if (!can.edit(mod)) return toast('Your role can view this but not change it.');
+  const m = MODS[mod], r = id ? byId(mod, id) : null;
+  const val = x => r ? r[x.key] : preset[x.key] ?? (x.today ? todayISO() : x.me ? state.user.email : x.type === 'check' ? false : '');
+  const body = m.fields.map(x => x.section ? `<div class="form-sec">${esc(x.section)}</div>` : x.type === 'files' ? '' : inputFor(mod, x, val(x))).join('');
+  const hasFiles = m.fields.some(x => x.type === 'files');
+  openDialog(`<form id="rf" novalidate>
+    <div class="dlg-head"><h2>${r ? 'Edit' : 'Add'} ${esc(m.one.toLowerCase())}</h2><button type="button" class="btn sm" data-close>Cancel</button></div>
+    <div class="dlg-body"><div class="form">${body}</div>${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}</div>
+    <div class="dlg-foot">${r && can.del() ? '<button type="button" class="btn danger left" id="fdel">Delete</button>' : ''}<button type="button" class="btn" data-close>Cancel</button><button class="btn primary" id="fsave">Save</button></div></form>`);
+  const form = $('#rf');
+  $('#fdel')?.addEventListener('click', () => confirmDelete(mod, id));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const miss = m.fields.find(x => x.req && !String(form.elements[x.key]?.value || '').trim());
+    if (miss) { form.elements[miss.key].focus(); return toast(`Please fill in ${miss.label}.`); }
+    const data = readForm(form, m.fields);
+    if (!r) m.fields.filter(x => x.type === 'auto').forEach(x => { data[x.key] = recs(mod).reduce((mx, y) => Math.max(mx, num(y[x.key])), 0) + 1; });
+    const btn = $('#fsave'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const newId = await store.save(mod, id, data);
+      await afterSave(mod, newId, data);
+      dlg.close(); toast(`${m.one} saved.`);
+      if (!id && hasFiles) location.hash = recHref(mod, newId);
+    } catch (err) { console.error(err); btn.disabled = false; btn.textContent = 'Save'; toast(err.code === 'permission-denied' ? 'The database did not allow this change for your role.' : 'Could not save. Check your connection and try again.'); }
+  };
+}
+// A new progress update moves its work's progress to the newest reported figure.
+async function afterSave(mod, id, data) {
+  if (mod !== 'progressUpdates' || !data.work || data.progress === '' || !can.edit('works')) return;
+  const latest = recs('progressUpdates').filter(u => u.work === data.work && u.id !== id && (u.updateDate || '') > (data.updateDate || ''));
+  const w = byId('works', data.work);
+  if (!latest.length && w && num(w.progress) !== num(data.progress)) await store.save('works', data.work, { progress: num(data.progress) });
+}
+function confirmDelete(mod, id) {
+  const m = MODS[mod], r = byId(mod, id);
+  const links = MOD_IDS.flatMap(om => MODS[om].fields.filter(x => x.type === 'link' && x.to === mod).map(x => recs(om).filter(y => y[x.key] === id).length)).reduce((a, b) => a + b, 0);
+  openDialog(`<div class="dlg-head"><h2>Delete this ${esc(m.one.toLowerCase())}?</h2></div>
+    <div class="dlg-body"><p><b>${esc(titleOf(mod, r))}</b> and its photos and documents will be removed. This cannot be undone.</p>${links ? `<p class="muted">${links} other record${links > 1 ? 's link' : ' links'} to it. They stay, but the link will show as empty.</p>` : ''}</div>
+    <div class="dlg-foot"><button class="btn" data-close>Keep it</button><button class="btn danger" id="yesdel">Delete</button></div>`, 'narrow');
+  $('#yesdel').onclick = async () => {
+    try { await store.remove(mod, id); dlg.close(); toast(`${m.one} deleted.`); location.hash = '#m/' + mod; }
+    catch (e) { console.error(e); toast('Could not delete. Only Admins can delete.'); }
+  };
+}
+
+/* ---------- dashboard ---------- */
+function viewDashboard(main) {
+  const t = todayISO(), soon = addDays(t, 30);
+  const W = recs('works');
+  const workOpen = w => MODS.works.openWhen.includes(w.status);
+  const sum = (list, k) => list.reduce((s, r) => s + num(r[k]), 0);
+  const count = (mod, k, vals) => recs(mod).filter(r => vals.includes(r[k])).length;
+  const tasksOpen = recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status));
+  const late = (list, k) => list.filter(x => x[k] && x[k] < t);
+  const kpi = (label, value, sub, href) => `<a class="kpi" href="${href}"><div class="label">${label}</div><div class="value num">${value}</div><div class="sub">${sub}</div></a>`;
+  const statuses = fieldOf('works', 'status').choices;
+  const tone = { done: 'var(--done)', progress: 'var(--progress)', hold: 'var(--hold)', late: 'var(--late)' };
+  const color = s => tone[TONES[s]] || 'var(--planned)';
+  const shade = (s, i) => s === 'In Progress' ? 'var(--progress)' : TONES[s] === 'progress' ? `color-mix(in srgb, var(--progress) ${40 + i * 8}%, var(--surface))` : color(s);
+  const byStatus = statuses.map((s, i) => ({ s, n: W.filter(w => w.status === s).length, c: shade(s, i) })).filter(x => x.n);
+  const rowLink = (mod, r, right) => `<a class="list-row" href="${recHref(mod, r.id)}"><span class="t"><b>${esc(titleOf(mod, r))}</b><span class="small muted">${right[0]}</span></span>${right[1] || ''}</a>`;
+  const listOr = (items, empty) => items.length ? `<div class="list">${items.join('')}</div>` : `<p class="empty">${empty}</p>`;
+  const dueWorks = W.filter(w => workOpen(w) && w.targetDate && w.targetDate <= soon).sort((a, b) => a.targetDate.localeCompare(b.targetDate)).slice(0, 12);
+  const recentUpd = [...recs('progressUpdates')].sort((a, b) => (b.updateDate || '').localeCompare(a.updateDate || '')).slice(0, 8);
+  const followUps = recs('donorVisits').filter(v => v.nextFollowUp && v.nextFollowUp <= soon && !['Collected', 'Not Interested'].includes(v.outcome)).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 8);
+  const byMohalla = recs('mohallas').map(mh => { const ws = W.filter(w => w.mohalla === mh.id); return { mh, n: ws.length, sanc: sum(ws, 'sanctionedAmount'), prog: ws.length ? ws.reduce((s, w) => s + num(w.progress), 0) / ws.length : 0 }; }).filter(x => x.n).sort((a, b) => b.sanc - a.sanc);
+  main.innerHTML = `
+    <div class="section-head"><div><h1>Dashboard</h1><p>${esc(fmtDate(t))}</p></div><div class="row-actions no-print"><button class="btn" onclick="print()">Print</button></div></div>
+    <div class="kpis">
+      ${kpi('Works', W.length, `${count('works', 'status', ['In Progress'])} in progress · ${count('works', 'status', ['Completed'])} completed`, '#m/works')}
+      ${kpi('Sanctioned', fmtMoney(sum(W, 'sanctionedAmount')), `${fmtMoney(sum(W, 'expenditure'))} spent so far`, '#m/works')}
+      ${kpi('Bills', fmtMoney(sum(recs('bills').filter(b => b.status === 'Paid'), 'netAmount')), `paid · ${count('bills', 'status', ['Submitted', 'Verified'])} waiting`, '#m/bills')}
+      ${kpi('Citizen requests', count('citizenRequests', 'status', ['New', 'Under Review']), `open of ${recs('citizenRequests').length}`, '#m/citizenRequests')}
+      ${kpi('Families', recs('families').length, `${recs('beneficiaries').length} beneficiaries`, '#m/families')}
+      ${kpi('Applications', count('applications', 'status', ['Submitted', 'Under Verification', 'Approved']), `pending · ${fmtMoney(sum(recs('applications').filter(a => a.status === 'Disbursed'), 'amountApproved'))} disbursed`, '#m/applications')}
+      ${kpi('Donations', fmtMoney(sum(recs('receipts').filter(x => x.status !== 'Cancelled'), 'amount')), `${recs('donors').length} donors`, '#m/receipts')}
+      ${kpi('Vouchers paid', fmtMoney(sum(recs('vouchers').filter(v => v.status === 'Paid'), 'amount')), `${count('vouchers', 'status', ['Draft', 'Approved'])} waiting`, '#m/vouchers')}
+      ${kpi('Open tasks', tasksOpen.length, `${late(tasksOpen, 'dueDate').length} overdue`, '#m/tasks')}
+    </div>
+    <div class="grid2">
+      <div>
+        ${secBlock('d-status', 'Works by status', W.length ? `<div class="stack">${byStatus.map(x => `<i style="width:${x.n / W.length * 100}%;background:${x.c}" title="${esc(x.s)}: ${x.n}"></i>`).join('')}</div><div class="legend">${byStatus.map(x => `<span><i style="background:${x.c}"></i>${esc(x.s)} ${x.n}</span>`).join('')}</div>` : '<p class="empty">No works yet.</p>')}
+        ${secBlock('d-due', 'Works due in the next 30 days or late', listOr(dueWorks.map(w => rowLink('works', w, [`${esc(linkTitle('mohallas', w.mohalla))} · target ${esc(fmtDate(w.targetDate))}`, w.targetDate < t ? pill('Late') : progBar(w.progress)])), 'Nothing due.'))}
+        ${secBlock('d-moh', 'Works by mohalla', byMohalla.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mohalla</th><th class="r">Works</th><th class="r">Sanctioned</th><th>Average progress</th></tr></thead><tbody>${byMohalla.map(x => `<tr class="click" data-go="${recHref('mohallas', x.mh.id)}"><td>${esc(x.mh.name)}</td><td class="r num">${x.n}</td><td class="r num">${fmtMoney(x.sanc)}</td><td>${progBar(x.prog)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No works linked to a mohalla yet.</p>')}
+      </div>
+      <div>
+        ${secBlock('d-upd', 'Latest progress updates', listOr(recentUpd.map(u => rowLink('progressUpdates', u, [`${esc(linkTitle('works', u.work))} · ${esc(fmtDate(u.updateDate))}`, u.stage ? pill(u.stage) : ''])), 'No updates yet.'))}
+        ${secBlock('d-tasks', 'Open tasks and events', listOr(tasksOpen.sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 10).map(x => rowLink('tasks', x, [`${esc(linkTitle('employees', x.assignedTo) || 'Unassigned')}${x.dueDate ? ' · due ' + esc(fmtDate(x.dueDate)) : ''}`, x.dueDate && x.dueDate < t ? pill('Late') : pill(x.status)])), 'No open tasks.'))}
+        ${secBlock('d-follow', 'Donor follow-ups due', listOr(followUps.map(v => rowLink('donorVisits', v, [`${esc(linkTitle('donors', v.donor))} · ${esc(fmtDate(v.nextFollowUp))}`, pill(v.outcome)])), 'No follow-ups due.'))}
+      </div>
+    </div>`;
+  wireHide(main);
+  main.onclick = e => { const tr = e.target.closest('tr[data-go]'); if (tr) location.hash = tr.dataset.go; };
+}
+
+/* ---------- team and settings (Admin only) ---------- */
+function viewTeam(main) {
+  const people = [...state.members].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+  main.innerHTML = `
+    <div class="section-head"><div><h1>Team and settings</h1><p>Only people listed here can sign in. Use their Gmail address.</p></div>
+      <div class="row-actions"><button class="btn primary" id="addm">+ Add person</button></div></div>
+    <div class="tbl-wrap" style="margin-bottom:24px"><table><thead><tr><th>Name</th><th>Gmail</th><th>Role</th><th>Designation</th><th>Access</th><th></th></tr></thead><tbody>
+      ${people.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.email)}</td><td>${esc(roleLabel(p.role))}</td><td>${esc(p.designation)}</td><td>${p.disabled ? pill('Off') : pill('Active')}</td>
+        <td class="acts"><button class="btn sm ghost" data-em="${esc(p.email)}">Edit</button></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="grid2">
+      <section><div class="dsec-head"><h2>What each role can do</h2></div>
+        <table><tbody>${ROLES.map(r => `<tr><td><b>${esc(r.label)}</b></td><td>${esc(r.about)}</td></tr>`).join('')}</tbody></table></section>
+      <section><div class="dsec-head"><h2>Settings</h2></div>
+        <form id="setf" class="form" style="grid-template-columns:1fr">
+          <label>App name<input class="field" name="projectName" value="${esc(appName())}"></label>
+          <label>Subtitle<input class="field" name="subtitle" value="${esc(state.settings?.subtitle || 'Telangana')}"></label>
+          <div><button class="btn primary">Save settings</button></div></form>
+        <div class="dsec-head" style="margin-top:16px"><h2>Backup and import</h2></div>
+        <p class="small muted">The backup downloads everything, read-only, as Excel (easy to read) and JSON (complete, with photos). Keep these files private. Import adds or updates records from a JSON file made for this app. It never deletes anything.</p>
+        <div class="row-actions"><button class="btn" id="backup">Download full backup</button><label class="btn">Import from file<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
+      </section>
+    </div>`;
+  $('#addm').onclick = () => openMember();
+  $$('[data-em]', main).forEach(b => b.onclick = () => openMember(b.dataset.em));
+  $('#setf').onsubmit = async e => { e.preventDefault(); const f = e.target; await store.saveSettings({ projectName: f.projectName.value.trim(), subtitle: f.subtitle.value.trim() }); toast('Settings saved.'); };
+  $('#backup').onclick = fullBackup;
+  $('#imp').onchange = e => importFile(e.target.files[0]);
+}
+function openMember(email) {
+  const p = email ? state.members.find(m => m.email === email) : null;
+  const self = p && p.email === state.user.email;
+  openDialog(`<form id="mf" novalidate><div class="dlg-head"><h2>${p ? 'Edit person' : 'Add person'}</h2><button type="button" class="btn sm" data-close>Cancel</button></div>
+    <div class="dlg-body"><div class="form">
+      <label><span>Name <span class="req">*</span></span><input class="field" name="name" value="${esc(p?.name)}" required></label>
+      <label><span>Gmail address <span class="req">*</span></span><input class="field" type="email" name="email" value="${esc(p?.email)}" ${p ? 'disabled' : ''} required></label>
+      <label>Role<select class="field" name="role" ${self ? 'disabled' : ''}>${ROLES.map(r => `<option value="${r.id}" ${(p?.role || 'viewer') === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select></label>
+      <label>Designation<input class="field" name="designation" value="${esc(p?.designation)}"></label>
+      ${inputFor('members', fieldOf('members', 'district'), p?.district || '')}
+      <label>Phone<input class="field" type="tel" name="phone" value="${esc(p?.phone)}"></label>
+      ${p && !self ? `<label class="chk"><input type="checkbox" name="disabled" ${p.disabled ? 'checked' : ''}>Turn off access</label>` : ''}
+    </div>${self ? '<p class="small muted">You cannot change your own role or turn off your own access.</p>' : ''}</div>
+    <div class="dlg-foot">${p && !self ? '<button type="button" class="btn danger left" id="mdel">Remove</button>' : ''}<button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+  const f = $('#mf');
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const em = (p ? p.email : f.email.value).trim().toLowerCase();
+    if (!f.name.value.trim()) return toast('Please fill in the name.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('Please enter a valid Gmail address.');
+    if (!p && state.members.some(m => m.email === em)) return toast('That person is already on the team.');
+    const data = { name: f.name.value.trim(), designation: f.designation.value.trim(), district: f.district.value, phone: f.phone.value.trim() };
+    if (!self) data.role = f.role.value;
+    if (p && !self) data.disabled = f.disabled.checked;
+    try { await store.saveMember(em, data); dlg.close(); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Only Admins can change the team.'); }
+  };
+  $('#mdel')?.addEventListener('click', async () => { if (!confirm(`Remove ${p.name || p.email}? They will no longer be able to sign in.`)) return; await store.deleteMember(p.email); dlg.close(); toast('Removed.'); });
+}
+
+/* ---------- Excel, backup and import ---------- */
+const loaded = {};
+const loadScript = src => loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error('Could not load ' + src)); }; document.head.appendChild(s); }));
+function saveBlob(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+const sheetRows = (mod, list) => { const fl = fieldsOf(mod).filter(x => x.type !== 'files'); return list.map(r => Object.fromEntries(fl.map(x => [x.label, plainVal(x, r[x.key])]))); };
+async function downloadExcel(mod, list) {
+  try {
+    await loadScript('vendor/xlsx.full.min.js');
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheetRows(mod, list)), MODS[mod].label.slice(0, 31).replace(/[\\/?*[\]:]/g, ''));
+    XLSX.writeFile(wb, `${mod}-${todayISO()}.xlsx`);
+  } catch (e) { console.error(e); toast('Could not make the Excel file.'); }
+}
+async function fullBackup() {
+  try {
+    toast('Preparing the backup…');
+    const all = await store.fullExport();
+    await loadScript('vendor/xlsx.full.min.js');
+    const wb = XLSX.utils.book_new();
+    MOD_IDS.forEach(m => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheetRows(m, all.data[m] || [])), MODS[m].label.slice(0, 31).replace(/[\\/?*[\]:&]/g, '')));
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(all.members.map(p => ({ Name: p.name, Gmail: p.email, Role: roleLabel(p.role), Designation: p.designation || '', Access: p.disabled ? 'Off' : 'Active' }))), 'Team');
+    XLSX.writeFile(wb, `full-backup-${todayISO()}.xlsx`);
+    saveBlob(`full-backup-${todayISO()}.json`, new Blob([JSON.stringify(all)], { type: 'application/json' }));
+  } catch (e) { console.error(e); toast('Could not make the backup.'); }
+}
+async function importFile(file) {
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); data = data.data || data; } catch { return toast('That file is not a JSON file this app can read.'); }
+  const counts = Object.entries(data).filter(([m, l]) => MODS[m] && Array.isArray(l) && l.length);
+  if (!counts.length) return toast('No records for this app were found in that file.');
+  if (counts.some(([, l]) => l.some(r => !r.id))) return toast('Every record in the file needs an id.');
+  openDialog(`<div class="dlg-head"><h2>Import ${counts.reduce((s, [, l]) => s + l.length, 0)} records?</h2></div>
+    <div class="dlg-body"><p>Records with the same id are updated, new ones are added. Nothing is deleted.</p><ul>${counts.map(([m, l]) => `<li>${esc(MODS[m].label)}: ${l.length}</li>`).join('')}</ul></div>
+    <div class="dlg-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="doimp">Import</button></div>`, 'narrow');
+  $('#doimp').onclick = async () => { const b = $('#doimp'); b.disabled = true; b.textContent = 'Importing…'; try { await store.importData(Object.fromEntries(counts)); dlg.close(); toast('Import finished.'); } catch (e) { console.error(e); b.disabled = false; b.textContent = 'Import'; toast('The import did not finish. Only Admins can import.'); } };
+}
+
+/* ---------- demo data (made up, for trying the app safely) ---------- */
+function demoData() {
+  const t = todayISO(), d = n => addDays(t, n);
+  const members = [
+    { email: 'demo.admin@example.com', name: 'Demo Admin (you)', role: 'admin', designation: 'Programme Lead' },
+    { email: 'demo.engineer@example.com', name: 'Example Engineer', role: 'engineer', designation: 'Assistant Engineer' },
+    { email: 'demo.viewer@example.com', name: 'Example Viewer', role: 'viewer', designation: 'Ward Volunteer' }
+  ];
+  const mk = (pre, list) => list.map((r, i) => ({ id: `${pre}${i + 1}`, ...r }));
+  const data = {
+    mohallas: mk('mh', [
+      { name: 'Example Nagar', wardNo: '12', ulbOrMandal: 'Example Municipality', district: 'Hyderabad', type: 'Urban Slum', population: 4200, households: 860 },
+      { name: 'Sample Colony', wardNo: '14', ulbOrMandal: 'Example Municipality', district: 'Hyderabad', type: 'Colony', population: 3100, households: 640 },
+      { name: 'Demo Basti', wardNo: '3', ulbOrMandal: 'Example Mandal', district: 'Ranga Reddy', type: 'Basti', population: 1800, households: 390 }
+    ]),
+    contractors: mk('ct', [
+      { firmName: 'Example Constructions', contactPerson: 'Sample Contact', phone: '+91 90000 00001', registrationClass: 'Class II', status: 'Active' },
+      { firmName: 'Demo Infra Works', contactPerson: 'Sample Contact', phone: '+91 90000 00002', registrationClass: 'Class III', status: 'Active' }
+    ]),
+    employees: mk('em', [
+      { name: 'Example Field Officer', designation: 'Field Officer', department: 'Field Operations', status: 'Active', joiningDate: d(-400) },
+      { name: 'Example Fundraiser', designation: 'Donor Relations', department: 'Fundraising', status: 'Active', joiningDate: d(-300) },
+      { name: 'Example Accountant', designation: 'Accountant', department: 'Accounts', status: 'Active', joiningDate: d(-500) }
+    ])
+  };
+  data.works = mk('wk', [
+    { workId: 'W-001', workName: 'CC road, lane 4', mohalla: 'mh1', category: 'CC Road', scheme: 'MLA CDF', financialYear: '2026-27', status: 'In Progress', priority: 'High', progress: 60, engineer: 'demo.engineer@example.com', contractor: 'ct1', estimatedCost: 1200000, sanctionedAmount: 1150000, expenditure: 640000, startDate: d(-40), targetDate: d(12) },
+    { workId: 'W-002', workName: 'Storm water drain near the school', mohalla: 'mh1', category: 'Storm Water Drain', scheme: '15th Finance Commission', financialYear: '2026-27', status: 'Agreement Signed', priority: 'Medium', progress: 0, engineer: 'demo.engineer@example.com', contractor: 'ct2', estimatedCost: 800000, sanctionedAmount: 780000, targetDate: d(60) },
+    { workId: 'W-003', workName: 'Street lights, main road', mohalla: 'mh2', category: 'Street Lights', scheme: 'General Funds', financialYear: '2025-26', status: 'Completed', priority: 'Medium', progress: 100, contractor: 'ct1', estimatedCost: 300000, sanctionedAmount: 300000, expenditure: 290000, startDate: d(-90), targetDate: d(-30), completionDate: d(-32) },
+    { workId: 'W-004', workName: 'Community hall repair', mohalla: 'mh3', category: 'Community Hall', scheme: 'Minority Welfare', financialYear: '2026-27', status: 'On Hold', priority: 'Low', progress: 20, estimatedCost: 500000, sanctionedAmount: 450000, expenditure: 90000, targetDate: d(-5) },
+    { workId: 'W-005', workName: 'Water supply line extension', mohalla: 'mh2', category: 'Water Supply Line', scheme: 'TUFIDC', financialYear: '2026-27', status: 'Proposed', priority: 'High', progress: 0, estimatedCost: 950000 }
+  ]);
+  data.progressUpdates = mk('pu', [
+    { summary: 'Base layer finished on lane 4', work: 'wk1', updateDate: d(-6), stage: 'Foundation / Base', progress: 45, reportedBy: 'demo.engineer@example.com' },
+    { summary: 'Concrete laid on the first half', work: 'wk1', updateDate: d(-1), stage: 'Main Work', progress: 60, reportedBy: 'demo.engineer@example.com' },
+    { summary: 'All poles installed and working', work: 'wk3', updateDate: d(-32), stage: 'Completed', progress: 100, reportedBy: 'demo.engineer@example.com' }
+  ]);
+  data.bills = mk('bl', [
+    { billNo: 'RB-1', work: 'wk1', billType: 'Running Bill', grossAmount: 400000, deductions: 20000, netAmount: 380000, status: 'Paid', submittedDate: d(-20), paidDate: d(-10) },
+    { billNo: 'RB-2', work: 'wk1', billType: 'Running Bill', grossAmount: 250000, deductions: 12500, netAmount: 237500, status: 'Submitted', submittedDate: d(-2) },
+    { billNo: 'FB-1', work: 'wk3', billType: 'Final Bill', grossAmount: 290000, deductions: 14500, netAmount: 275500, status: 'Paid', submittedDate: d(-28), paidDate: d(-15) }
+  ]);
+  data.citizenRequests = mk('cr', [
+    { title: 'Drain overflowing in the rains', mohalla: 'mh1', category: 'Drainage', citizenName: 'Sample Resident', source: 'Ward Sabha', status: 'Converted to Work', linkedWork: 'wk2' },
+    { title: 'Broken street light at the bus stop', mohalla: 'mh3', category: 'Street Lights', citizenName: 'Sample Resident', source: 'Phone', status: 'New' }
+  ]);
+  data.families = mk('fm', [
+    { familyId: 1, headOfFamily: 'Example Family One', mohalla: 'mh1', members: 4, monthlyIncome: 9000, rationCard: 'Food Security Card', category: 'Daily Wage / BPL', status: 'Active', surveyedBy: 'em1', districtOrCity: 'Hyderabad', state: 'Telangana', country: 'India' },
+    { familyId: 2, headOfFamily: 'Example Family Two', mohalla: 'mh3', members: 3, monthlyIncome: 6000, rationCard: 'Antyodaya (AAY)', category: 'Widow-headed', status: 'Under Verification', surveyedBy: 'em1', districtOrCity: 'Ranga Reddy', state: 'Telangana', country: 'India' }
+  ]);
+  data.beneficiaries = mk('bn', [
+    { beneficiaryId: 1, name: 'Example Head One', family: 'fm1', beneficiaryType: 'Head of the Family', gender: 'Male', age: 42, workType: 'Self Employed', surveyedBy: 'em1' },
+    { beneficiaryId: 2, name: 'Example Member One', family: 'fm1', beneficiaryType: 'Family Member', gender: 'Female', age: 38, workType: 'Home Maker' },
+    { beneficiaryId: 3, name: 'Example Child One', family: 'fm1', beneficiaryType: 'Family Member', gender: 'Female', age: 14, educationStatus: 'Upper Primary (6-8)', workType: 'Student' },
+    { beneficiaryId: 4, name: 'Example Head Two', family: 'fm2', beneficiaryType: 'Head of the Family', gender: 'Female', age: 51, maritalStatus: 'Widowed', workType: 'Unemployed' }
+  ]);
+  data.referrals = mk('rf', [
+    { personName: 'Example Head Two', mohalla: 'mh3', need: 'Ration', referredBy: 'Example Volunteer', referrerType: 'Volunteer', referredDate: d(-20), status: 'Registered as Family', family: 'fm2' },
+    { personName: 'Sample Person', mohalla: 'mh2', need: 'Medical', referredBy: 'Example Donor', referrerType: 'Donor', referredDate: d(-3), status: 'Verifying' }
+  ]);
+  data.applications = mk('ap', [
+    { title: 'School fees for the coming term', family: 'fm1', beneficiary: 'bn3', aidType: 'Education', appliedDate: d(-14), amountRequested: 12000, amountApproved: 10000, status: 'Disbursed', verifiedBy: 'em1' },
+    { title: 'Monthly ration kit', family: 'fm2', beneficiary: 'bn4', aidType: 'Ration Kit', appliedDate: d(-5), amountRequested: 2500, status: 'Under Verification', verifiedBy: 'em1', referral: 'rf1' }
+  ]);
+  data.donors = mk('dn', [
+    { donorName: 'Example Donor', donorType: 'Individual', city: 'Hyderabad', relationshipManager: 'em2', status: 'Active' },
+    { donorName: 'Sample Foundation', donorType: 'Trust / Foundation', city: 'Bengaluru', relationshipManager: 'em2', status: 'Prospect' }
+  ]);
+  data.donorVisits = mk('dv', [
+    { purpose: 'Share the school fees update', donor: 'dn1', visitDate: d(-7), visitedBy: 'em2', outcome: 'Pledged', pledgedAmount: 50000, nextFollowUp: d(5) },
+    { purpose: 'First meeting', donor: 'dn2', visitDate: d(-2), visitedBy: 'em2', outcome: 'Follow-up Needed', nextFollowUp: d(10) }
+  ]);
+  data.receipts = mk('rc', [
+    { receiptNo: 'R-0001', donor: 'dn1', receiptDate: d(-30), receiptType: 'Zakat', amount: 25000, paymentMode: 'UPI', collectedBy: 'em2', receipt80G: false, status: 'Issued' },
+    { receiptNo: 'R-0002', donor: 'dn1', receiptDate: d(-4), receiptType: 'General Donation', amount: 15000, paymentMode: 'Bank Transfer', project: 'wk4', collectedBy: 'em2', receipt80G: true, status: 'Issued' }
+  ]);
+  data.vouchers = mk('vc', [
+    { voucherNo: 'V-0001', voucherDate: d(-12), payee: 'Example School', expenseHead: 'Beneficiary Aid', amount: 10000, paymentMode: 'Cheque', application: 'ap1', preparedBy: 'em3', status: 'Paid' },
+    { voucherNo: 'V-0002', voucherDate: d(-1), payee: 'Example Store', expenseHead: 'Beneficiary Aid', amount: 2500, paymentMode: 'UPI', application: 'ap2', preparedBy: 'em3', status: 'Draft' }
+  ]);
+  data.tasks = mk('tk', [
+    { title: 'Ward sabha in Example Nagar', type: 'Meeting', assignedTo: 'em1', mohalla: 'mh1', dueDate: d(3), priority: 'High', status: 'To Do' },
+    { title: 'Ration kit distribution', type: 'Distribution Drive', assignedTo: 'em1', mohalla: 'mh3', dueDate: d(-1), priority: 'Medium', status: 'In Progress' },
+    { title: 'Site visit for the water line', type: 'Field Visit', assignedTo: 'em1', mohalla: 'mh2', dueDate: d(9), priority: 'Low', status: 'To Do' }
+  ]);
+  return { data, members, settings: { projectName: CFG.projectName || 'Mohalla Development Tracker', subtitle: 'Telangana' }, files: [] };
+}
+
+boot();
+})();
+</script>

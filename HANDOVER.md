@@ -1,0 +1,79 @@
+# Developer handover: Mohalla Development App
+
+A single-page web app with no framework and no build tools. Firebase provides Google sign-in and the Firestore database. It follows the same structure as the House Renovation App.
+
+> No passwords, private keys or service-account files belong in this repo. `config.js` holds only Firebase's public web settings. The Firestore rules protect the data.
+
+## 1. Files
+
+| Path | What it is |
+|---|---|
+| `src/app.html` | **The app source**: all CSS, HTML and JavaScript. |
+| `schema.js` | `window.SCHEMA`: every module, its fields, list columns, filters, totals, menu groups, roles and pill colours. |
+| `index.html` | Built output. Run `sh build.sh` after changing `src/app.html`; never edit by hand. |
+| `config.js` | `window.MOHALLA_CONFIG`: Firebase web settings, `appUrl`, `projectName`. Empty `apiKey` means demo mode. |
+| `firestore.rules` | Access rules, with the placeholder `ADMIN_GMAIL@gmail.com`. Published by hand (section 4). |
+| `firebase.json`, `.firebaserc` | Hosting config. `.firebaserc` holds the Firebase project id (`FIREBASE_PROJECT_ID` until set). |
+| `.github/workflows/firebase-hosting.yml` | Deploys to Firebase Hosting on every push to `main`, once set up. |
+| `vendor/` | SheetJS (Excel downloads) and jsPDF, loaded only when needed. |
+
+### Inside `src/app.html`
+
+1. Helpers (`esc`, dates, money in ₹ with Indian grouping, pills).
+2. Stores with the same interface: `DemoStore()` (localStorage `mohalla-demo-v1`, made-up sample data) and `FirebaseStore()` (Firebase JS SDK 10.12.2, live `onSnapshot` listeners).
+3. Permissions: `role()` and `can` (`edit(mod)`, `del()`, `team()`).
+4. Routing: `#dashboard`, `#m/<module>`, `#m/<module>/<id>`, `#team`.
+5. Views: `viewDashboard`, `viewList` (search, filters, sort, totals, Excel), `viewRecord` (fields by section, photos and documents, and a table for every module that links to this one, each with "+ Add" pre-linked), `viewTeam` (people, settings, backup, import).
+6. `openForm` builds the add/edit form from the schema. `afterSave` moves a work's progress to its newest progress update.
+
+## 2. Data
+
+Each module in `schema.js` is a Firestore collection with the same name (`works`, `beneficiaries`, ...). Records use auto ids. Links store the linked record's id (or a member's email for `members`). Every write adds `updatedBy`/`updatedAt`; creates add `createdBy`/`createdAt`. Auto numbers (Family ID, Beneficiary ID) are the highest existing number plus one.
+
+Other collections:
+
+| Collection | Document ID | Contents |
+|---|---|---|
+| `members` | lower-case email | `name`, `role` (`admin`, `engineer`, `viewer`), `designation`, `district`, `phone`, `disabled` |
+| `settings` | `main` | `projectName`, `subtitle` |
+| `files` | auto | `mod`, `recId`, `field`, `name`, `type`, `data` (data URL under 900 KB; photos are downscaled), `by`, `at` |
+
+### Roles
+
+| Role | Can do |
+|---|---|
+| Admin | Everything: team, settings, delete, finance (Receipts, Vouchers), backup, import. |
+| Engineer | Add and edit records in every module except Receipts and Vouchers (view only there). Cannot delete. |
+| Viewer | View everything. |
+
+## 3. Setting up Firebase (once)
+
+1. Create the Firebase project, turn on **Authentication → Google**, and create **Firestore** (asia-south1, production mode).
+2. Register a web app and paste its `firebaseConfig` values into `config.js`. Put the project id in `.firebaserc`.
+3. Publish the rules (section 4) with the first Admin's Gmail filled in.
+4. For automatic deploys: Firebase console → Project settings → Service accounts → **Generate new private key**. In GitHub → Settings → Secrets and variables → Actions, add it as **`FIREBASE_SERVICE_ACCOUNT`** (paste the whole JSON). Never commit that file.
+5. Add the Hosting address and the GitHub Pages address to **Authentication → Settings → Authorized domains** if they are not listed.
+
+## 4. Firestore rules (not auto-deployed)
+
+Copy `firestore.rules`, replace `ADMIN_GMAIL@gmail.com` with the Admin's Gmail in lower case (don't commit that), paste it into **Firestore Database → Rules** and click **Publish**. Test changes in the Rules Playground first.
+
+## 5. Run it locally
+
+```sh
+sh build.sh
+python3 -m http.server 8000
+```
+
+With an empty `apiKey` it is a demo; use "View as" in the yellow bar to switch roles and "Start the demo again" to reset.
+
+## 6. Common changes
+
+- **Add a field:** add `f('key', 'Label', 'type')` to the module in `schema.js`. Add it to `list` to show it as a column, `filters` for a filter, `sum` for a total.
+- **Add a module:** add it to `modules` and `menu` in `schema.js`, and to `known()` in `firestore.rules` (then publish the rules).
+- **Change a role's rights:** `can` in `src/app.html`, `roles` text in `schema.js`, and `firestore.rules`.
+- **Pill colours:** `tones` in `schema.js`.
+
+## 7. Importing the Softr data
+
+Team and settings → **Import from file** takes a JSON file shaped `{ "works": [{ "id": "...", ...fields }], ... }` using the field keys in `schema.js`. Records with the same id are updated and new ones added; nothing is deleted. Keep such files out of this repo.

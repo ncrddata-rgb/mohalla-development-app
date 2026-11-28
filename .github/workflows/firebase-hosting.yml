@@ -1,0 +1,26 @@
+name: Publish to Firebase Hosting
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the Firebase key and project are set up
+        id: key
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          PROJECT=$(sed -n 's/.*"default": *"\([^"]*\)".*/\1/p' .firebaserc)
+          if [ -n "$KEY" ] && [ "$PROJECT" != "FIREBASE_PROJECT_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"; echo "project=$PROJECT" >> "$GITHUB_OUTPUT"; else echo "FIREBASE_SERVICE_ACCOUNT secret or project id is not set yet; skipping."; fi
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: steps.key.outputs.ok == 'true'
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ steps.key.outputs.project }}
+          channelId: live

@@ -1,0 +1,291 @@
+// Mohalla Development App: the data model.
+// One entry per module (a Firestore collection). The app builds every list, form and detail
+// page from this file, so adding a field here is usually all a change needs.
+//
+// Field types: text, long, select, multi (several choices), num, money, pct, date, phone, email,
+// url, check, link (to a record in another module), auto (number given on create), files (photos/PDFs).
+// Never rename a field `key` or a stored choice once live data uses it. Labels are safe to change.
+(() => {
+const DISTRICTS = ['Adilabad', 'Bhadradri Kothagudem', 'Hanumakonda', 'Hyderabad', 'Jagtial', 'Jangaon', 'Jayashankar Bhupalpally', 'Jogulamba Gadwal', 'Kamareddy', 'Karimnagar', 'Khammam', 'Kumuram Bheem Asifabad', 'Mahabubabad', 'Mahabubnagar', 'Mancherial', 'Medak', 'Medchal-Malkajgiri', 'Mulugu', 'Nagarkurnool', 'Nalgonda', 'Narayanpet', 'Nirmal', 'Nizamabad', 'Peddapalli', 'Rajanna Sircilla', 'Ranga Reddy', 'Sangareddy', 'Siddipet', 'Suryapet', 'Vikarabad', 'Wanaparthy', 'Warangal', 'Yadadri Bhuvanagiri'];
+const MP = ['No MP', 'Adilabad', 'Peddapalle', 'Karimnagar', 'Nizamabad', 'Zahirabad', 'Medak', 'Malkajgiri', 'Secunderabad', 'Hyderabad', 'Chevella', 'Mahbubnagar', 'Nagarkurnool', 'Nalgonda', 'Bhongir', 'Warangal', 'Mahabubabad', 'Khammam'];
+const YN = ['Yes', 'No'], YNA = ['Yes', 'No', 'Not Applicable'];
+const PAY = ['Cash', 'UPI', 'Cheque', 'Bank Transfer'];
+const PRIORITY = ['High', 'Medium', 'Low'];
+
+// f(key, label, type, options) where options can hold: choices, to (linked module), full (whole row), req (required)
+const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
+const sel = (key, label, choices, o = {}) => f(key, label, 'select', { choices, ...o });
+const multi = (key, label, choices, o = {}) => f(key, label, 'multi', { choices, ...o });
+const link = (key, label, to, o = {}) => f(key, label, 'link', { to, ...o });
+const sec = label => ({ section: label });
+
+window.SCHEMA = {
+  // Tones for choice pills. Any choice not listed is shown in the neutral tone.
+  tones: {
+    done: ['Completed', 'Paid', 'Resolved', 'Active', 'Disbursed', 'Issued', 'Collected', 'Done', 'Registered as Family', 'Yes'],
+    progress: ['In Progress', 'Tendered', 'Agreement Signed', 'Converted to Work', 'Pledged', 'Approved', 'Verified', 'Admin Sanctioned', 'Tech Sanctioned'],
+    hold: ['On Hold', 'Under Review', 'Under Verification', 'Verifying', 'Follow-up Needed', 'On Leave', 'Lapsed', 'Medium'],
+    late: ['Cancelled', 'Rejected', 'Blacklisted', 'Not Eligible', 'Not Interested', 'High', 'No']
+  },
+
+  // Menu groups, in order. Each module id must appear in `modules` below.
+  menu: [
+    { label: 'Development', items: ['works', 'progressUpdates', 'bills', 'citizenRequests', 'mohallas', 'contractors'] },
+    { label: 'Welfare', items: ['families', 'beneficiaries', 'applications', 'referrals'] },
+    { label: 'Fundraising', items: ['donors', 'donorVisits', 'receipts', 'vouchers'] },
+    { label: 'Team', items: ['tasks', 'employees'] }
+  ],
+
+  modules: {
+    mohallas: {
+      label: 'Mohallas', one: 'Mohalla', title: 'name', list: ['name', 'wardNo', 'ulbOrMandal', 'district', 'type', 'population', 'households'],
+      filters: ['district', 'type'],
+      fields: [
+        f('name', 'Name', 'text', { req: true }), f('wardNo', 'Ward No'), f('ulbOrMandal', 'ULB or Mandal'),
+        sel('district', 'District', DISTRICTS), f('assemblyConstituency', 'Assembly Constituency'),
+        sel('type', 'Type', ['Urban Slum', 'Colony', 'Basti', 'Village Habitation']),
+        f('population', 'Population', 'num'), f('households', 'Households', 'num'), f('location', 'Location', 'text', { full: true })
+      ]
+    },
+    contractors: {
+      label: 'Contractors', one: 'Contractor', title: 'firmName', list: ['firmName', 'contactPerson', 'phone', 'registrationClass', 'status'],
+      filters: ['registrationClass', 'status'],
+      fields: [
+        f('firmName', 'Firm Name', 'text', { req: true }), f('contactPerson', 'Contact Person'), f('phone', 'Phone', 'phone'), f('email', 'Email', 'email'),
+        sel('registrationClass', 'Registration Class', ['Special Class', 'Class I', 'Class II', 'Class III', 'Class IV', 'Class V']),
+        f('gstin', 'GSTIN'), sel('status', 'Status', ['Active', 'Blacklisted'])
+      ]
+    },
+    works: {
+      label: 'Works', one: 'Work', title: 'workName', list: ['workId', 'workName', 'mohalla', 'category', 'status', 'progress', 'sanctionedAmount', 'targetDate'],
+      filters: ['status', 'category', 'scheme', 'financialYear', 'mohalla'], progressKey: 'progress', dueKey: 'targetDate',
+      openWhen: ['Proposed', 'Admin Sanctioned', 'Tech Sanctioned', 'Tendered', 'Agreement Signed', 'In Progress', 'On Hold'],
+      fields: [
+        sec('Work'),
+        f('workName', 'Work Name', 'text', { req: true, full: true }), f('workId', 'Work ID'), link('mohalla', 'Mohalla', 'mohallas'),
+        sel('category', 'Category', ['CC Road', 'BT Road', 'Storm Water Drain', 'Underground Drainage', 'Water Supply Line', 'Street Lights', 'Community Hall', 'Park / Open Gym', 'Public Toilet', 'School / Anganwadi Repair', 'Other']),
+        sel('scheme', 'Scheme', ['15th Finance Commission', 'State Finance Commission', 'TUFIDC', 'MLA CDF', 'MP LADS', 'SC Sub-Plan', 'ST Sub-Plan', 'Minority Welfare', 'General Funds', 'Other']),
+        sel('financialYear', 'Financial Year', ['2024-25', '2025-26', '2026-27']),
+        sel('status', 'Status', ['Proposed', 'Admin Sanctioned', 'Tech Sanctioned', 'Tendered', 'Agreement Signed', 'In Progress', 'On Hold', 'Completed', 'Cancelled']),
+        sel('priority', 'Priority', PRIORITY), f('progress', 'Progress', 'pct'),
+        link('engineer', 'Engineer', 'members'), link('contractor', 'Contractor', 'contractors'),
+        f('location', 'Location'), f('description', 'Description', 'long', { full: true }),
+        sec('Money'),
+        f('estimatedCost', 'Estimated Cost', 'money'), f('sanctionedAmount', 'Sanctioned Amount', 'money'), f('expenditure', 'Expenditure', 'money'),
+        sec('Sanctions and agreement'),
+        f('asNumber', 'AS Number'), f('asDate', 'AS Date', 'date'), f('tsNumber', 'TS Number'), f('tsDate', 'TS Date', 'date'),
+        f('tenderId', 'Tender ID'), f('agreementNumber', 'Agreement Number'), f('agreementDate', 'Agreement Date', 'date'),
+        sec('Dates'),
+        f('startDate', 'Start Date', 'date'), f('targetDate', 'Target Date', 'date'), f('completionDate', 'Completion Date', 'date'),
+        sec('Files'),
+        f('photos', 'Photos', 'files', { full: true }), f('documents', 'Documents', 'files', { full: true })
+      ]
+    },
+    progressUpdates: {
+      label: 'Progress Updates', one: 'Progress Update', title: 'summary', list: ['updateDate', 'work', 'summary', 'stage', 'progress', 'reportedBy'],
+      filters: ['stage', 'work'], sort: ['updateDate', 'desc'],
+      fields: [
+        f('summary', 'Summary', 'text', { req: true, full: true }), link('work', 'Work', 'works'), f('updateDate', 'Update Date', 'date', { today: true }),
+        sel('stage', 'Stage', ['Not Started', 'Earthwork', 'Foundation / Base', 'Main Work', 'Finishing', 'Completed']),
+        f('progress', 'Progress', 'pct'), link('reportedBy', 'Reported By', 'members', { me: true }),
+        f('remarks', 'Remarks', 'long', { full: true }), f('photos', 'Photos', 'files', { full: true })
+      ]
+    },
+    bills: {
+      label: 'Bills', one: 'Bill', title: 'billNo', list: ['billNo', 'work', 'billType', 'netAmount', 'status', 'submittedDate'],
+      filters: ['status', 'billType', 'work'], sum: ['grossAmount', 'netAmount'],
+      fields: [
+        f('billNo', 'Bill No', 'text', { req: true }), link('work', 'Work', 'works'), sel('billType', 'Bill Type', ['Running Bill', 'Final Bill']),
+        f('mbReference', 'MB Reference'), f('grossAmount', 'Gross Amount', 'money'), f('deductions', 'Deductions', 'money'), f('netAmount', 'Net Amount', 'money'),
+        sel('status', 'Status', ['Submitted', 'Verified', 'Paid', 'Rejected']),
+        f('submittedDate', 'Submitted Date', 'date'), f('paidDate', 'Paid Date', 'date'), f('paymentReference', 'Payment Reference')
+      ]
+    },
+    citizenRequests: {
+      label: 'Citizen Requests', one: 'Citizen Request', title: 'title', list: ['title', 'mohalla', 'category', 'citizenName', 'source', 'status'],
+      filters: ['status', 'category', 'source', 'mohalla'],
+      fields: [
+        f('title', 'Title', 'text', { req: true, full: true }), link('mohalla', 'Mohalla', 'mohallas'),
+        sel('category', 'Category', ['Roads', 'Drainage', 'Water Supply', 'Street Lights', 'Sanitation', 'Community Facility', 'Other']),
+        f('citizenName', 'Citizen Name'), f('citizenPhone', 'Citizen Phone', 'phone'),
+        sel('source', 'Source', ['Ward Sabha', 'Praja Vani', 'MLA Office', 'Walk-in', 'Phone']),
+        sel('status', 'Status', ['New', 'Under Review', 'Converted to Work', 'Resolved', 'Rejected']), link('linkedWork', 'Linked Work', 'works'),
+        f('description', 'Description', 'long', { full: true }), f('reason', 'Reason', 'long', { full: true }), f('photo', 'Photo', 'files', { full: true })
+      ]
+    },
+    families: {
+      label: 'Families', one: 'Family', title: 'headOfFamily', list: ['familyId', 'headOfFamily', 'mohalla', 'phone', 'members', 'category', 'status'],
+      filters: ['status', 'category', 'mohalla', 'rationCard'],
+      fields: [
+        sec('Family'),
+        f('familyId', 'Family ID', 'auto'), f('headOfFamily', 'Head of Family', 'text', { req: true }), link('mohalla', 'Mohalla', 'mohallas'),
+        f('phone', 'Phone', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
+        f('members', 'Members', 'num'), f('monthlyIncome', 'Monthly Income', 'money'),
+        sel('rationCard', 'Ration Card', ['Food Security Card', 'Antyodaya (AAY)', 'None']),
+        sel('category', 'Category', ['Widow-headed', 'Person with Disability', 'Elderly', 'Orphan Care', 'Daily Wage / BPL']),
+        sel('status', 'Status', ['Active', 'Under Verification', 'Inactive']), link('surveyedBy', 'Surveyed By', 'employees'),
+        sec('Address'),
+        f('houseNo', 'House No'), f('address', 'Address', 'long', { full: true }), f('wardNo', 'Ward No'), f('division', 'Division'), f('subDivision', 'Sub-Division'),
+        f('assemblyConstituency', 'Assembly Constituency'), sel('mpConstituency', 'MP Constituency', MP),
+        sel('districtOrCity', 'District or City', DISTRICTS), f('state', 'State'), f('country', 'Country'), f('pinCode', 'Pin Code'),
+        f('googleMapLocation', 'Google Map Location', 'url', { full: true }),
+        sec('House and amenities'),
+        sel('residentType', 'Resident Type', ['Own House', 'Rented', 'Living with Relatives', 'Government Quarters', 'Other']),
+        sel('houseType', 'House Type', ['Pucca', 'Semi-Pucca', 'Kutcha', 'Hut / Temporary', 'Apartment']),
+        sel('electricity', 'Electricity', YN), sel('waterConnection', 'Water Connection', YN), sel('toilet', 'Toilet', YN),
+        sel('cookingFuel', 'Cooking Fuel', ['LPG Gas', 'Other Fuel (wood, kerosene)']),
+        f('notes', 'Notes', 'long', { full: true })
+      ]
+    },
+    beneficiaries: {
+      label: 'Beneficiaries', one: 'Beneficiary', title: 'name', list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'mobileNo'],
+      filters: ['family', 'beneficiaryType', 'gender', 'educationStatus', 'workType'],
+      fields: [
+        sec('Personal'),
+        f('beneficiaryId', 'Beneficiary ID', 'auto'), f('name', 'Name', 'text', { req: true }), link('family', 'Family', 'families'),
+        sel('beneficiaryType', 'Beneficiary Type', ['Head of the Family', 'Family Member']), sel('gender', 'Gender', ['Male', 'Female', 'Other']),
+        f('mobileNo', 'Mobile No', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
+        f('age', 'Age', 'num'), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
+        sel('maritalStatus', 'Marital Status', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']),
+        f('languagesKnown', 'Languages Known'), f('classification', 'Classification'),
+        sel('religion', 'Religion', ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Other']),
+        sel('bloodGroup', 'Blood Group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not Known']), f('bloodDonor', 'Blood Donor', 'check'),
+        f('nearestPlaceOfWorship', 'Nearest Place of Worship', 'long', { full: true }), f('profilePicture', 'Profile Picture', 'files', { full: true, one: true }),
+        f('oldReferenceNo', 'Old Reference No'), link('surveyedBy', 'Surveyed By', 'employees'),
+        sec('Education and work'),
+        sel('educationStatus', 'Education Status', ['Illiterate', 'Primary (1-5)', 'Upper Primary (6-8)', 'SSC (10th)', 'Intermediate (12th)', 'Diploma / ITI', 'Graduate', 'Post Graduate']),
+        f('illiterateReason', 'Illiterate Reason', 'long', { full: true }),
+        f('profession', 'Profession'), f('designation', 'Designation'), f('skills', 'Skills'), f('searchingForAJob', 'Searching for a Job', 'check'),
+        sel('workType', 'Work Type', ['Self Employed', 'Employed', 'Unemployed', 'Home Maker', 'Student', 'Retired Govt. Employee', 'NA']),
+        sec('Documents'),
+        sel('voterId', 'Voter ID', YNA), multi('voterIdCorrections', 'Voter ID Corrections', ['Name', 'Father / Husband Name', 'Date of Birth', 'Change of Address', 'Gender']),
+        sel('aadhaarCard', 'Aadhaar Card', YNA), sel('inRationCard', 'In Ration Card', ['Yes', 'Have to Add', 'NA']),
+        multi('rationCardCorrections', 'Ration Card Corrections', ['Name', 'Father Name', 'Mother Name', 'Date of Birth']),
+        sel('birthCertificate', 'Birth Certificate', YN), multi('birthCertificateCorrections', 'Birth Certificate Corrections', ['Name', "Father's Name", "Mother's Name", 'Date of Birth', 'Gender', 'Birth Place']),
+        sel('passport', 'Passport', YN), multi('passportCorrections', 'Passport Corrections', ['Name', 'Father Name', 'Mother Name', 'Spouse Name', 'Date of Birth', 'Address Update', 'ECR / ECNR']),
+        sel('panCard', 'PAN Card', YNA), sel('drivingLicense', 'Driving License', YNA),
+        multi('drivingLicenseCorrections', 'Driving License Corrections', ['Name', 'Father Name', 'Date of Birth', 'Address']), sel('bankDetails', 'Bank Details', YN),
+        sec('SIR voter list'),
+        sel('inSir2002VoterList', 'In SIR 2002 Voter List', YN), sel('sirRelationship', 'SIR Relationship', ['Self', 'Father', 'Mother', 'Husband', 'Wife', 'Grandparent', 'Other']),
+        f('nameOfTheRelative', 'Name of the Relative'), f('voterEpicNo', 'Voter EPIC No'),
+        sel('sir1PensionPaymentOrder', 'SIR 1 Pension Payment Order', YN), sel('sir2GovtIdBefore1987', 'SIR 2 Govt ID before 1.7.1987', YN),
+        sel('sir3BirthCertificate', 'SIR 3 Birth Certificate', YN), sel('sir4Passport', 'SIR 4 Passport', YN), sel('sir5ClassXCertificate', 'SIR 5 Class X Certificate', YN),
+        sel('sir6PermanentResidenceCertificate', 'SIR 6 Permanent Residence Certificate', YN), sel('sir7CasteCertificate', 'SIR 7 Caste Certificate', YN),
+        sel('sir8NrcCertificate', 'SIR 8 NRC Certificate', YN), sel('sir9FamilyRegister', 'SIR 9 Family Register', YN),
+        sel('sir10LandOrHouseAllotment', 'SIR 10 Land or House Allotment by Govt', YN), sel('sir11ForestRightCertificate', 'SIR 11 Forest Right Certificate', YN),
+        sel('sir12AadhaarCard', 'SIR 12 Aadhaar Card', YN),
+        multi('sirDocumentsNeedingCorrection', 'SIR Documents Needing Correction', ['Pension Payment Order', 'Govt ID before 1.7.1987', 'Birth Certificate', 'Passport', 'Class X Certificate', 'Permanent Residence Certificate', 'Caste Certificate', 'NRC Certificate', 'Family Register', 'Land or House Allotment', 'Forest Right Certificate', 'Aadhaar Card'], { full: true }),
+        sec('Health'),
+        sel('anyHealthIssues', 'Any Health Issues', YN), f('healthIssues', 'Health Issues'), f('healthRemark', 'Health Remark', 'long', { full: true }),
+        sel('takingMedicinesAsPrescribed', 'Taking Medicines as Prescribed', YN), f('monthlyMedicalExpense', 'Monthly Medical Expense', 'money'),
+        sec('Disability'),
+        sel('disabled', 'Disabled', YN), sel('disabilityType', 'Disability Type', ['Locomotor', 'Visual', 'Hearing and Speech', 'Intellectual', 'Mental Illness', 'Multiple', 'Other']),
+        f('disabilityPercentage', 'Disability Percentage', 'num'), sel('disabledCertificate', 'Disabled Certificate', YN), sel('disabilityPension', 'Disability Pension', YN),
+        f('disabilityRemarks', 'Disability Remarks', 'long', { full: true }),
+        sec('Volunteering and remarks'),
+        sel('interestedToVolunteer', 'Interested to Volunteer', YN), f('aboutActivity', 'About Activity', 'long', { full: true }), f('remarks', 'Remarks', 'long', { full: true })
+      ]
+    },
+    applications: {
+      label: 'Applications', one: 'Application', title: 'title', list: ['title', 'family', 'beneficiary', 'aidType', 'amountRequested', 'amountApproved', 'status'],
+      filters: ['status', 'aidType', 'family'], sum: ['amountRequested', 'amountApproved'],
+      fields: [
+        f('title', 'Title', 'text', { req: true, full: true }), link('family', 'Family', 'families'), link('beneficiary', 'Beneficiary', 'beneficiaries'),
+        sel('aidType', 'Aid Type', ['Education', 'Medical', 'Ration Kit', 'Housing Repair', 'Livelihood', 'Marriage Support', 'Other']),
+        f('appliedDate', 'Applied Date', 'date', { today: true }), f('amountRequested', 'Amount Requested', 'money'), f('amountApproved', 'Amount Approved', 'money'),
+        sel('status', 'Status', ['Submitted', 'Under Verification', 'Approved', 'Disbursed', 'Rejected']),
+        link('verifiedBy', 'Verified By', 'employees'), link('referral', 'Referral', 'referrals'),
+        f('remarks', 'Remarks', 'long', { full: true }), f('documents', 'Documents', 'files', { full: true })
+      ]
+    },
+    referrals: {
+      label: 'Referrals', one: 'Referral', title: 'personName', list: ['personName', 'phone', 'mohalla', 'need', 'referredBy', 'status'],
+      filters: ['status', 'need', 'referrerType', 'mohalla'],
+      fields: [
+        f('personName', 'Person Name', 'text', { req: true }), f('phone', 'Phone', 'phone'), link('mohalla', 'Mohalla', 'mohallas'),
+        sel('need', 'Need', ['Medical', 'Education', 'Ration', 'Housing', 'Livelihood', 'Other']),
+        f('referredBy', 'Referred By'), sel('referrerType', 'Referrer Type', ['Donor', 'Volunteer', 'Corporator / Sarpanch', 'Staff', 'Walk-in']),
+        f('referredDate', 'Referred Date', 'date', { today: true }),
+        sel('status', 'Status', ['New', 'Verifying', 'Registered as Family', 'Not Eligible']), link('family', 'Family', 'families'),
+        f('notes', 'Notes', 'long', { full: true })
+      ]
+    },
+    donors: {
+      label: 'Donors', one: 'Donor', title: 'donorName', list: ['donorName', 'donorType', 'phone', 'city', 'relationshipManager', 'status'],
+      filters: ['status', 'donorType', 'relationshipManager'],
+      fields: [
+        f('donorName', 'Donor Name', 'text', { req: true }), sel('donorType', 'Donor Type', ['Individual', 'Corporate / CSR', 'Trust / Foundation', 'NRI']),
+        f('phone', 'Phone', 'phone'), f('email', 'Email', 'email'), f('city', 'City'), f('pan', 'PAN'),
+        link('relationshipManager', 'Relationship Manager', 'employees'), sel('status', 'Status', ['Prospect', 'Active', 'Lapsed']),
+        f('address', 'Address', 'long', { full: true }), f('notes', 'Notes', 'long', { full: true })
+      ]
+    },
+    donorVisits: {
+      label: 'Donor Visits', one: 'Donor Visit', title: 'purpose', list: ['visitDate', 'donor', 'purpose', 'visitedBy', 'outcome', 'pledgedAmount', 'nextFollowUp'],
+      filters: ['outcome', 'donor', 'visitedBy'], sort: ['visitDate', 'desc'], sum: ['pledgedAmount'],
+      fields: [
+        f('purpose', 'Purpose', 'text', { req: true, full: true }), link('donor', 'Donor', 'donors'), f('visitDate', 'Visit Date', 'date', { today: true }),
+        link('visitedBy', 'Visited By', 'employees'), sel('outcome', 'Outcome', ['Scheduled', 'Follow-up Needed', 'Pledged', 'Collected', 'Not Interested']),
+        f('pledgedAmount', 'Pledged Amount', 'money'), f('nextFollowUp', 'Next Follow-up', 'date'), f('notes', 'Notes', 'long', { full: true })
+      ]
+    },
+    receipts: {
+      label: 'Receipts', one: 'Receipt', title: 'receiptNo', list: ['receiptNo', 'receiptDate', 'donor', 'receiptType', 'amount', 'paymentMode', 'status'],
+      filters: ['status', 'receiptType', 'paymentMode', 'donor'], sort: ['receiptDate', 'desc'], sum: ['amount'], finance: true,
+      fields: [
+        f('receiptNo', 'Receipt No', 'text', { req: true }), link('donor', 'Donor', 'donors'), f('receiptDate', 'Receipt Date', 'date', { today: true }),
+        sel('receiptType', 'Receipt Type', ['General Donation', 'Zakat', 'Sadaqah', 'Qurbani', 'CSR Grant', 'In-kind']),
+        f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY), f('paymentReference', 'Payment Reference'),
+        link('project', 'Project', 'works'), link('collectedBy', 'Collected By', 'employees'), f('receipt80G', '80G Receipt', 'check'),
+        sel('status', 'Status', ['Issued', 'Cancelled']),
+        sec('Qurbani'),
+        sel('qurbaniAnimal', 'Qurbani Animal', ['Goat', 'Sheep', 'Large Animal Share']), f('qurbaniShares', 'Qurbani Shares', 'num'),
+        f('qurbaniNames', 'Qurbani Names', 'long', { full: true })
+      ]
+    },
+    vouchers: {
+      label: 'Vouchers', one: 'Voucher', title: 'voucherNo', list: ['voucherNo', 'voucherDate', 'payee', 'expenseHead', 'amount', 'paymentMode', 'status'],
+      filters: ['status', 'expenseHead', 'paymentMode'], sort: ['voucherDate', 'desc'], sum: ['amount'], finance: true,
+      fields: [
+        f('voucherNo', 'Voucher No', 'text', { req: true }), f('voucherDate', 'Voucher Date', 'date', { today: true }), f('payee', 'Payee'),
+        sel('expenseHead', 'Expense Head', ['Project Material', 'Beneficiary Aid', 'Salaries', 'Travel', 'Office and Admin', 'Other']),
+        f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY),
+        link('project', 'Project', 'works'), link('application', 'Application', 'applications'), link('preparedBy', 'Prepared By', 'employees'),
+        sel('status', 'Status', ['Draft', 'Approved', 'Paid', 'Rejected']),
+        f('narration', 'Narration', 'long', { full: true }), f('billCopy', 'Bill Copy', 'files', { full: true })
+      ]
+    },
+    tasks: {
+      label: 'Tasks & Events', one: 'Task or Event', title: 'title', list: ['title', 'type', 'assignedTo', 'mohalla', 'dueDate', 'priority', 'status'],
+      filters: ['status', 'type', 'priority', 'assignedTo'], sort: ['dueDate', 'asc'], dueKey: 'dueDate', openWhen: ['To Do', 'In Progress'],
+      fields: [
+        f('title', 'Title', 'text', { req: true, full: true }), sel('type', 'Type', ['Task', 'Meeting', 'Field Visit', 'Distribution Drive', 'Event']),
+        link('assignedTo', 'Assigned To', 'employees'), link('mohalla', 'Mohalla', 'mohallas'), f('dueDate', 'Due Date', 'date'),
+        sel('priority', 'Priority', PRIORITY), sel('status', 'Status', ['To Do', 'In Progress', 'Done', 'Cancelled']), f('notes', 'Notes', 'long', { full: true })
+      ]
+    },
+    employees: {
+      label: 'Employees', one: 'Employee', title: 'name', list: ['name', 'designation', 'department', 'phone', 'joiningDate', 'status'],
+      filters: ['department', 'status'],
+      fields: [
+        f('name', 'Name', 'text', { req: true }), f('designation', 'Designation'),
+        sel('department', 'Department', ['Field Operations', 'Fundraising', 'Accounts', 'Engineering', 'Administration']),
+        f('phone', 'Phone', 'phone'), f('email', 'Email', 'email'), f('joiningDate', 'Joining Date', 'date'),
+        sel('status', 'Status', ['Active', 'On Leave', 'Inactive']), f('photo', 'Photo', 'files', { full: true, one: true })
+      ]
+    }
+  },
+
+  // App users (sign-in accounts). Stored in `members`, one document per lower-case email.
+  roles: [
+    { id: 'admin', label: 'Admin', about: 'Everything, including adding people, deleting records, finance and settings.' },
+    { id: 'engineer', label: 'Engineer', about: 'Add and edit records in every module except Receipts and Vouchers, which they can view. Cannot delete.' },
+    { id: 'viewer', label: 'Viewer', about: 'View everything. Cannot change anything.' }
+  ],
+  memberFields: [
+    f('name', 'Name', 'text', { req: true }), f('email', 'Gmail address', 'email', { req: true }),
+    sel('role', 'Role', ['admin', 'engineer', 'viewer'], { req: true }), f('designation', 'Designation'),
+    sel('district', 'District', DISTRICTS), f('phone', 'Phone', 'phone')
+  ]
+};
+})();

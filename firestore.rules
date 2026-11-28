@@ -1,0 +1,48 @@
+rules_version = '2';
+// Mohalla Development App: who can read and change what.
+// STEP: replace ADMIN_GMAIL@gmail.com below with the Gmail address of the first Admin
+// (all small letters). Don't commit that change. That person signs in first and adds everyone else.
+// Keep these in step with `can` in src/app.html.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function isFirstAdmin() { return signedIn() && email() in ['ADMIN_GMAIL@gmail.com']; }
+    function memberDoc() { return /databases/$(database)/documents/members/$(email()); }
+    function isMember() { return isFirstAdmin() || (signedIn() && exists(memberDoc()) && get(memberDoc()).data.get('disabled', false) != true); }
+    function role() { return isFirstAdmin() ? 'admin' : get(memberDoc()).data.role; }
+    function isAdmin() { return isMember() && role() == 'admin'; }
+    function isEngineer() { return isMember() && role() == 'engineer'; }
+    // Receipts and vouchers are finance: Admins only. Engineers add and edit everything else.
+    function known(mod) {
+      return mod in ['mohallas', 'contractors', 'works', 'progressUpdates', 'bills', 'citizenRequests',
+                     'families', 'beneficiaries', 'applications', 'referrals', 'donors', 'donorVisits',
+                     'tasks', 'employees', 'receipts', 'vouchers'];
+    }
+    function editable(mod) { return known(mod) && (isAdmin() || (isEngineer() && !(mod in ['receipts', 'vouchers']))); }
+    function stamped() { return request.resource.data.updatedBy == email(); }
+
+    match /members/{memberId} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+      // The first Admin creates their own record on first sign-in.
+      allow create: if isFirstAdmin() && memberId == email();
+    }
+    match /settings/{id} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+    match /files/{id} {
+      allow read: if isMember();
+      allow create: if editable(request.resource.data.mod) && request.resource.data.by == email()
+                    && request.resource.data.data.size() < 900000;
+      allow delete: if editable(resource.data.mod);
+    }
+    match /{mod}/{id} {
+      allow read: if isMember() && known(mod);
+      allow create, update: if editable(mod) && stamped();
+      allow delete: if isAdmin() && known(mod);
+    }
+  }
+}

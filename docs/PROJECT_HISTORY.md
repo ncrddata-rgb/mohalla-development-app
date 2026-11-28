@@ -1,0 +1,12 @@
+# Project history
+
+Dated log of what was built and decided, oldest first.
+
+## 28 Nov 2026: first version
+
+- Built as a plain HTML/JS + Firebase app with the same structure and look as the House Renovation App, using the owner's Softr app "Mohalla Development Tracker - Telangana" as the spec for modules and fields.
+- 16 modules in four groups: Development (Works, Progress Updates, Bills, Citizen Requests, Mohallas, Contractors), Welfare (Families, Beneficiaries, Applications, Referrals), Fundraising (Donors, Donor Visits, Receipts, Vouchers), Team (Tasks & Events, Employees).
+- Roles Admin, Engineer, Viewer, enforced in the UI and in `firestore.rules`.
+- Every record page lists the records that link to it, with "+ Add" pre-linked (for example a family's members, or Add Beneficiary from the family page).
+- Dashboard, Excel download per list, photos and PDFs per record, full backup, and JSON import.
+- Runs as a demo with made-up data until the Firebase settings are added.
