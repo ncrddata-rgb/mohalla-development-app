@@ -24,3 +24,10 @@ Dated log of what was built and decided, oldest first.
 ## 28 Nov 2026: test data
 
 - Added made-up test records (`tools/test-data.json`, every id starts with `test-` and every name ends with "(test)"). The "Test data" workflow in the Actions tab loads them or removes exactly those records.
+
+## 28 Nov 2026: Settings
+
+- Gear icon beside the profile picture (Admin only) opens Settings: Plan and Usage, User Role and Management, Master, Beneficiary Data Master, and Email, SMS & Payment Gateway. Modelled on the owner's earlier software.
+- Admins can add, remove and reorder dropdown options. Options are not renamed, so saved records keep their values.
+- SMS and payment gateway are placeholder screens: they need paid services and a server function (Blaze plan). Only public IDs are saved.
+- Added School Class Level to beneficiaries.

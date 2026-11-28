@@ -138,7 +138,7 @@ window.SCHEMA = {
       ]
     },
     beneficiaries: {
-      label: 'Beneficiaries', one: 'Beneficiary', title: 'name', list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'mobileNo'],
+      label: 'Beneficiaries', one: 'Beneficiary', title: 'name', list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'educationStatus', 'schoolClassLevel'],
       filters: ['family', 'beneficiaryType', 'gender', 'educationStatus', 'workType'],
       fields: [
         sec('Personal'),
@@ -154,6 +154,7 @@ window.SCHEMA = {
         f('oldReferenceNo', 'Old Reference No'), link('surveyedBy', 'Surveyed By', 'employees'),
         sec('Education and work'),
         sel('educationStatus', 'Education Status', ['Illiterate', 'Primary (1-5)', 'Upper Primary (6-8)', 'SSC (10th)', 'Intermediate (12th)', 'Diploma / ITI', 'Graduate', 'Post Graduate']),
+        sel('schoolClassLevel', 'School Class Level', ['Not in School', 'Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Intermediate 1st Year', 'Intermediate 2nd Year', 'Degree', 'Other']),
         f('illiterateReason', 'Illiterate Reason', 'long', { full: true }),
         f('profession', 'Profession'), f('designation', 'Designation'), f('skills', 'Skills'), f('searchingForAJob', 'Searching for a Job', 'check'),
         sel('workType', 'Work Type', ['Self Employed', 'Employed', 'Unemployed', 'Home Maker', 'Student', 'Retired Govt. Employee', 'NA']),
