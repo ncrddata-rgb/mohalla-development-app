@@ -13,5 +13,5 @@ window.MOHALLA_CONFIG = {
     appId: "1:360078941335:web:c29742de9bcb37243e5dd2"
   },
   appUrl: "https://mohalla-development-app.web.app/",
-  projectName: "Mohalla Development Tracker"
+  projectName: "Mohalla Development App"
 };
