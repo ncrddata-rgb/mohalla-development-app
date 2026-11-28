@@ -11,6 +11,10 @@ const MP = ['No MP', 'Adilabad', 'Peddapalle', 'Karimnagar', 'Nizamabad', 'Zahir
 const YN = ['Yes', 'No'], YNA = ['Yes', 'No', 'Not Applicable'];
 const PAY = ['Cash', 'UPI', 'Cheque', 'Bank Transfer'];
 const PRIORITY = ['High', 'Medium', 'Low'];
+const RECEIPT_TYPES = ['General Donation', 'Zakat', 'Sadaqah', 'Qurbani', 'CSR Grant', 'In-kind'];
+const DONOR_TYPES = ['Individual', 'Corporate / CSR', 'Trust / Foundation', 'NRI'];
+const FOLLOW_UP = ['Scheduled', 'Follow-up Needed', 'Pledged', 'Collected', 'Not Interested'];
+const FIN_YEARS = ['2024-25', '2025-26', '2026-27'];
 
 // f(key, label, type, options) where options can hold: choices, to (linked module), full (whole row), req (required)
 const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
@@ -42,7 +46,7 @@ window.SCHEMA = {
       filters: ['district', 'type'],
       fields: [
         f('name', 'Name', 'text', { req: true }), f('wardNo', 'Ward No'), f('ulbOrMandal', 'ULB or Mandal'),
-        sel('district', 'District', DISTRICTS), f('assemblyConstituency', 'Assembly Constituency'),
+        sel('district', 'District', DISTRICTS, { master: 'district' }), sel('zone', 'Zone', [], { master: 'zone' }), f('assemblyConstituency', 'Assembly Constituency'),
         sel('type', 'Type', ['Urban Slum', 'Colony', 'Basti', 'Village Habitation']),
         f('population', 'Population', 'num'), f('households', 'Households', 'num'), f('location', 'Location', 'text', { full: true })
       ]
@@ -65,7 +69,7 @@ window.SCHEMA = {
         f('workName', 'Work Name', 'text', { req: true, full: true }), f('workId', 'Work ID'), link('mohalla', 'Mohalla', 'mohallas'),
         sel('category', 'Category', ['CC Road', 'BT Road', 'Storm Water Drain', 'Underground Drainage', 'Water Supply Line', 'Street Lights', 'Community Hall', 'Park / Open Gym', 'Public Toilet', 'School / Anganwadi Repair', 'Other']),
         sel('scheme', 'Scheme', ['15th Finance Commission', 'State Finance Commission', 'TUFIDC', 'MLA CDF', 'MP LADS', 'SC Sub-Plan', 'ST Sub-Plan', 'Minority Welfare', 'General Funds', 'Other']),
-        sel('financialYear', 'Financial Year', ['2024-25', '2025-26', '2026-27']),
+        sel('financialYear', 'Financial Year', FIN_YEARS, { master: 'financialYear' }),
         sel('status', 'Status', ['Proposed', 'Admin Sanctioned', 'Tech Sanctioned', 'Tendered', 'Agreement Signed', 'In Progress', 'On Hold', 'Completed', 'Cancelled']),
         sel('priority', 'Priority', PRIORITY), f('progress', 'Progress', 'pct'),
         link('engineer', 'Engineer', 'members'), link('contractor', 'Contractor', 'contractors'),
@@ -127,7 +131,7 @@ window.SCHEMA = {
         sec('Address'),
         f('houseNo', 'House No'), f('address', 'Address', 'long', { full: true }), f('wardNo', 'Ward No'), f('division', 'Division'), f('subDivision', 'Sub-Division'),
         f('assemblyConstituency', 'Assembly Constituency'), sel('mpConstituency', 'MP Constituency', MP),
-        sel('districtOrCity', 'District or City', DISTRICTS), f('state', 'State'), f('country', 'Country'), f('pinCode', 'Pin Code'),
+        sel('districtOrCity', 'District or City', DISTRICTS, { master: 'district', parentKey: 'state' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }), sel('country', 'Country', [], { master: 'country', def: 'India' }), f('pinCode', 'Pin Code'),
         f('googleMapLocation', 'Google Map Location', 'url', { full: true }),
         sec('House and amenities'),
         sel('residentType', 'Resident Type', ['Own House', 'Rented', 'Living with Relatives', 'Government Quarters', 'Other']),
@@ -195,7 +199,7 @@ window.SCHEMA = {
         sel('aidType', 'Aid Type', ['Education', 'Medical', 'Ration Kit', 'Housing Repair', 'Livelihood', 'Marriage Support', 'Other']),
         f('appliedDate', 'Applied Date', 'date', { today: true }), f('amountRequested', 'Amount Requested', 'money'), f('amountApproved', 'Amount Approved', 'money'),
         sel('status', 'Status', ['Submitted', 'Under Verification', 'Approved', 'Disbursed', 'Rejected']),
-        link('verifiedBy', 'Verified By', 'employees'), link('referral', 'Referral', 'referrals'),
+        link('verifiedBy', 'Verified By', 'employees'), sel('verificationCategory', 'Verification Category', [], { master: 'verificationCategory' }), link('referral', 'Referral', 'referrals'),
         f('remarks', 'Remarks', 'long', { full: true }), f('documents', 'Documents', 'files', { full: true })
       ]
     },
@@ -215,8 +219,8 @@ window.SCHEMA = {
       label: 'Donors', one: 'Donor', title: 'donorName', list: ['donorName', 'donorType', 'phone', 'city', 'relationshipManager', 'status'],
       filters: ['status', 'donorType', 'relationshipManager'],
       fields: [
-        f('donorName', 'Donor Name', 'text', { req: true }), sel('donorType', 'Donor Type', ['Individual', 'Corporate / CSR', 'Trust / Foundation', 'NRI']),
-        f('phone', 'Phone', 'phone'), f('email', 'Email', 'email'), f('city', 'City'), f('pan', 'PAN'),
+        f('donorName', 'Donor Name', 'text', { req: true }), sel('donorType', 'Donor Type', DONOR_TYPES, { master: 'donorType' }),
+        f('phone', 'Phone', 'phone'), f('email', 'Email', 'email'), f('city', 'City'), sel('zone', 'Zone', [], { master: 'zone' }), f('pan', 'PAN'),
         link('relationshipManager', 'Relationship Manager', 'employees'), sel('status', 'Status', ['Prospect', 'Active', 'Lapsed']),
         f('address', 'Address', 'long', { full: true }), f('notes', 'Notes', 'long', { full: true })
       ]
@@ -226,8 +230,9 @@ window.SCHEMA = {
       filters: ['outcome', 'donor', 'visitedBy'], sort: ['visitDate', 'desc'], sum: ['pledgedAmount'],
       fields: [
         f('purpose', 'Purpose', 'text', { req: true, full: true }), link('donor', 'Donor', 'donors'), f('visitDate', 'Visit Date', 'date', { today: true }),
-        link('visitedBy', 'Visited By', 'employees'), sel('outcome', 'Outcome', ['Scheduled', 'Follow-up Needed', 'Pledged', 'Collected', 'Not Interested']),
-        f('pledgedAmount', 'Pledged Amount', 'money'), f('nextFollowUp', 'Next Follow-up', 'date'), f('notes', 'Notes', 'long', { full: true })
+        link('visitedBy', 'Visited By', 'employees'), sel('outcome', 'Outcome', FOLLOW_UP, { master: 'followUpStatus' }),
+        f('pledgedAmount', 'Pledged Amount', 'money'), f('nextFollowUp', 'Next Follow-up', 'date'),
+        sel('dateChangeReason', 'Date Change Reason', [], { master: 'donorDateChange' }), sel('rejectReason', 'Reject Reason', [], { master: 'donorReject' }), f('notes', 'Notes', 'long', { full: true })
       ]
     },
     receipts: {
@@ -235,12 +240,13 @@ window.SCHEMA = {
       filters: ['status', 'receiptType', 'paymentMode', 'donor'], sort: ['receiptDate', 'desc'], sum: ['amount'], finance: true,
       fields: [
         f('receiptNo', 'Receipt No', 'text', { req: true }), link('donor', 'Donor', 'donors'), f('receiptDate', 'Receipt Date', 'date', { today: true }),
-        sel('receiptType', 'Receipt Type', ['General Donation', 'Zakat', 'Sadaqah', 'Qurbani', 'CSR Grant', 'In-kind']),
-        f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY), f('paymentReference', 'Payment Reference'),
+        sel('receiptType', 'Receipt Type', RECEIPT_TYPES, { master: 'receiptType' }),
+        f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY, { master: 'paymentType' }), f('paymentReference', 'Payment Reference'),
+        sel('fund', 'Fund', [], { master: 'fund' }), sel('bankBranch', 'Bank Branch', [], { master: 'bankBranch' }), sel('financialYear', 'Financial Year', FIN_YEARS, { master: 'financialYear' }),
         link('project', 'Project', 'works'), link('collectedBy', 'Collected By', 'employees'), f('receipt80G', '80G Receipt', 'check'),
         sel('status', 'Status', ['Issued', 'Cancelled']),
         sec('Qurbani'),
-        sel('qurbaniAnimal', 'Qurbani Animal', ['Goat', 'Sheep', 'Large Animal Share']), f('qurbaniShares', 'Qurbani Shares', 'num'),
+        sel('qurbaniAnimal', 'Qurbani Animal', ['Goat', 'Sheep', 'Large Animal Share']), f('qurbaniShares', 'Qurbani Shares', 'num'), sel('qurbaniArea', 'Qurbani Area', [], { master: 'qurbaniArea' }),
         f('qurbaniNames', 'Qurbani Names', 'long', { full: true })
       ]
     },
@@ -250,7 +256,8 @@ window.SCHEMA = {
       fields: [
         f('voucherNo', 'Voucher No', 'text', { req: true }), f('voucherDate', 'Voucher Date', 'date', { today: true }), f('payee', 'Payee'),
         sel('expenseHead', 'Expense Head', ['Project Material', 'Beneficiary Aid', 'Salaries', 'Travel', 'Office and Admin', 'Other']),
-        f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY),
+        f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY, { master: 'paymentType' }),
+        sel('fund', 'Fund', [], { master: 'fund' }), sel('bankBranch', 'Bank Branch', [], { master: 'bankBranch' }), sel('financialYear', 'Financial Year', FIN_YEARS, { master: 'financialYear' }),
         link('project', 'Project', 'works'), link('application', 'Application', 'applications'), link('preparedBy', 'Prepared By', 'employees'),
         sel('status', 'Status', ['Draft', 'Approved', 'Paid', 'Rejected']),
         f('narration', 'Narration', 'long', { full: true }), f('billCopy', 'Bill Copy', 'files', { full: true })
@@ -277,6 +284,29 @@ window.SCHEMA = {
     }
   },
 
+  // Settings → Master: lists an Admin edits, used by every field that names the list as `master`.
+  // State belongs to a Country and District/City to a State (`parent`); their defaults are keyed by
+  // the parent. Saved lists are kept in settings/main `masters`, keyed by id (or `state:India`).
+  // Never change an id once live data uses it.
+  masters: [
+    { id: 'country', label: 'Country', defaults: ['India'] },
+    { id: 'state', label: 'State', parent: 'country', defaults: { India: ['Telangana'] } },
+    { id: 'district', label: 'District/City', parent: 'state', defaults: { Telangana: DISTRICTS } },
+    { id: 'logo', label: 'Upload Logo', kind: 'logo' },
+    { id: 'bankBranch', label: 'Bank Branch', defaults: [] },
+    { id: 'fund', label: 'Fund', defaults: ['General Fund', 'Zakat Fund', 'Sadaqah Fund', 'Qurbani Fund', 'CSR Fund'] },
+    { id: 'receiptType', label: 'Receipt Type', defaults: RECEIPT_TYPES },
+    { id: 'verificationCategory', label: 'Verification Category', defaults: ['Home Visit', 'Document Check', 'Phone Verification', 'Neighbour Reference'] },
+    { id: 'donorType', label: 'Donor Type', defaults: DONOR_TYPES },
+    { id: 'paymentType', label: 'Payment Type', defaults: PAY },
+    { id: 'qurbaniArea', label: 'Qurbani Area Allotment', defaults: [] },
+    { id: 'zone', label: 'Zone', defaults: ['North', 'South', 'East', 'West', 'Central'] },
+    { id: 'donorReject', label: 'Donor Reject', about: 'Reasons a donor visit or pledge was turned down.', defaults: ['Not interested', 'Already giving elsewhere', 'Not reachable', 'Wrong contact details'] },
+    { id: 'donorDateChange', label: 'Donor Date Change', about: 'Reasons a donor visit was moved to another date.', defaults: ['Donor not available', 'Donor asked for another date', 'Staff not available', 'Holiday or festival'] },
+    { id: 'followUpStatus', label: 'Follow Up Status', defaults: FOLLOW_UP },
+    { id: 'financialYear', label: 'Financial Year', defaults: FIN_YEARS }
+  ],
+
   // App users (sign-in accounts). Stored in `members`, one document per lower-case email.
   roles: [
     { id: 'admin', label: 'Admin', about: 'Everything, including adding people, deleting records, finance and settings.' },
@@ -286,7 +316,7 @@ window.SCHEMA = {
   memberFields: [
     f('name', 'Name', 'text', { req: true }), f('email', 'Gmail address', 'email', { req: true }),
     sel('role', 'Role', ['admin', 'engineer', 'viewer'], { req: true }), f('designation', 'Designation'),
-    sel('district', 'District', DISTRICTS), f('phone', 'Phone', 'phone')
+    sel('district', 'District', DISTRICTS, { master: 'district' }), f('phone', 'Phone', 'phone')
   ]
 };
 })();

@@ -23,7 +23,7 @@ A single-page web app with no framework and no build tools. Firebase provides Go
 2. Stores with the same interface: `DemoStore()` (localStorage `mohalla-demo-v1`, made-up sample data) and `FirebaseStore()` (Firebase JS SDK 10.12.2, live `onSnapshot` listeners).
 3. Permissions: `role()` and `can` (`edit(mod)`, `del()`, `team()`).
 4. Routing: `#dashboard`, `#m/<module>`, `#m/<module>/<id>`, `#team`.
-5. Views: `viewDashboard`, `viewList` (search, filters, sort, totals, Excel), `viewRecord` (fields by section, photos and documents, and a table for every module that links to this one, each with "+ Add" pre-linked), `viewSettings` (Admin only, opened from the gear beside the profile picture): Plan and Usage (counts, storage, app name, backup, import), User Role and Management (people and roles), Master and Beneficiary Data Master (edit dropdown lists), and Email, SMS & Payment Gateway (public settings only; SMS and payments are placeholders).
+5. Views: `viewDashboard`, `viewList` (search, filters, sort, totals, Excel), `viewRecord` (fields by section, photos and documents, and a table for every module that links to this one, each with "+ Add" pre-linked), `viewSettings` (Admin only, opened from the gear beside the profile picture): Plan and Usage (counts, storage, app name, backup, import), User Role and Management (people and roles), Master (the 16 lists from the owner's old software, one page each at `#settings/master/<id>`, including Upload Logo, plus "Other lists"), Beneficiary Data Master (edit dropdown lists), and Email, SMS & Payment Gateway (public settings only; SMS and payments are placeholders).
 6. `openForm` builds the add/edit form from the schema. `afterSave` moves a work's progress to its newest progress update.
 
 ## 2. Data
@@ -35,7 +35,7 @@ Other collections:
 | Collection | Document ID | Contents |
 |---|---|---|
 | `members` | lower-case email | `name`, `role` (`admin`, `engineer`, `viewer`), `designation`, `district`, `phone`, `disabled` |
-| `settings` | `main` | `projectName`, `subtitle`, `choices` (edited dropdown lists, keyed `module.field`; a list here replaces the default in `schema.js`), `gateways` (public EmailJS IDs, SMS and payment placeholders; never secrets) |
+| `settings` | `main` | `projectName`, `subtitle`, `choices` (edited dropdown lists, keyed `module.field`; a list here replaces the default in `schema.js`), `gateways` (public EmailJS IDs, SMS and payment placeholders; never secrets), `masters` (Settings → Master lists keyed by the ids in `SCHEMA.masters`; State and District/City are keyed `state:<country>` and `district:<state>`; `null` means the default), `logo` (a data URL under 300 KB, shown in the top bar, tab icon and sign-in page) |
 | `files` | auto | `mod`, `recId`, `field`, `name`, `type`, `data` (data URL under 900 KB; photos are downscaled), `by`, `at` |
 
 ### Roles
@@ -77,3 +77,7 @@ With an empty `apiKey` it is a demo; use "View as" in the yellow bar to switch r
 ## 7. Importing the Softr data
 
 Team and settings → **Import from file** takes a JSON file shaped `{ "works": [{ "id": "...", ...fields }], ... }` using the field keys in `schema.js`. Records with the same id are updated and new ones added; nothing is deleted. Keep such files out of this repo.
+
+## Master lists
+
+`SCHEMA.masters` in `schema.js` defines the Settings → Master lists. A field uses one by naming it, e.g. `sel('fund', 'Fund', [], { master: 'fund' })`; `parentKey` makes a select depend on another field in the same form (Families: Country → State → District or City). Where there is no parent field (Mohallas, Users), District shows every state's districts together. Fields that use a master list are left out of "Other lists". Never change a master `id` once live data uses it.

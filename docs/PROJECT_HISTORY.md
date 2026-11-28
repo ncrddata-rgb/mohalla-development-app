@@ -31,3 +31,10 @@ Dated log of what was built and decided, oldest first.
 - Admins can add, remove and reorder dropdown options. Options are not renamed, so saved records keep their values.
 - SMS and payment gateway are placeholder screens: they need paid services and a server function (Blaze plan). Only public IDs are saved.
 - Added School Class Level to beneficiaries.
+
+## 28 Nov 2026: Master lists
+
+- Settings → Master now has the owner's old software's items: Country, State, District/City, Upload Logo, Bank Branch, Fund, Receipt Type, Verification Category, Donor Type, Payment Type, Qurbani Area Allotment, Zone, Donor Reject, Donor Date Change, Follow Up Status and Financial Year. The gear menu's Master entry opens them as a sub-menu.
+- State belongs to a Country and District/City to a State; the family form filters them as you choose.
+- New fields using these lists: Zone (Mohallas, Donors), Fund, Bank Branch and Financial Year (Receipts, Vouchers), Qurbani Area (Receipts), Verification Category (Applications), Date Change Reason and Reject Reason (Donor Visits). Families' State and Country became dropdowns (same keys, old text kept).
+- The logo is stored in the settings document as a small image, because Firebase Storage needs the paid plan.

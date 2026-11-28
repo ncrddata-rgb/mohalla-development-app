@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261128121949">
+<meta name="app-build" content="20261128131950">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -60,7 +60,23 @@ a { color: var(--accent); }
 .gear-menu a { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); }
 .gear-menu a:last-child { border-bottom: 0; }
 .gear-menu a:hover { background: var(--sunken); }
-.gear-menu .chev { color: var(--muted); }
+.gear-menu .chev { color: var(--muted); transition: transform .15s; }
+.gear-menu a.open .chev { transform: rotate(90deg); }
+.gear-menu .gm-sub { max-height: 50vh; overflow-y: auto; background: var(--sunken); border-bottom: 1px solid var(--line); }
+.gear-menu .gm-sub a { padding: 8px 16px 8px 30px; font-size: 14px; border-bottom: 0; }
+.gear-menu .gm-sub a:hover { background: var(--surface); }
+.brand-logo { width: 34px; height: 34px; object-fit: contain; border-radius: 6px; flex: none; }
+.gate .gate-logo { width: 88px; height: 88px; object-fit: contain; }
+.mst { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 24px; align-items: start; }
+.mst-nav { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.mst-nav a { padding: 8px 12px; text-decoration: none; color: var(--fg); font-size: 14px; border-left: 3px solid transparent; }
+.mst-nav a:hover { background: var(--sunken); }
+.mst-nav a[aria-current="page"] { background: var(--sunken); border-left-color: var(--accent); color: var(--accent); font-weight: 600; }
+.mst-nav .mst-sep { border-top: 1px solid var(--line); }
+.mst-jump { display: none; }
+.logo-box { display: grid; place-items: center; width: 160px; height: 160px; border: 1px dashed var(--line); border-radius: 12px; background: var(--sunken); margin-bottom: 12px; }
+.logo-box img { max-width: 140px; max-height: 140px; object-fit: contain; }
+@media (max-width: 860px) { .mst { grid-template-columns: 1fr; } .mst-nav { display: none; } .mst-jump { display: block; margin-bottom: 4px; } }
 .set-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
 .set-tabs a { padding: 8px 12px; text-decoration: none; color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .set-tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
@@ -264,7 +280,31 @@ function titleOf(mod, r) {
   return t || (m.fields.find(x => x.type === 'auto') ? `${m.one} #${r[m.fields.find(x => x.type === 'auto').key] || ''}` : `(untitled ${m.one.toLowerCase()})`);
 }
 // Dropdown lists: an Admin's edited list (Settings → Master) wins over the default in schema.js
-const choicesOf = (mod, fld) => { const c = state.settings?.choices?.[`${mod}.${fld.key}`]; return Array.isArray(c) && c.length ? c : fld.choices || []; };
+// A field that names a `master` list (Settings → Master) uses that list instead.
+const choicesOf = (mod, fld, under) => {
+  if (fld.master) return masterList(fld.master, under);
+  const c = state.settings?.choices?.[`${mod}.${fld.key}`]; return Array.isArray(c) && c.length ? c : fld.choices || [];
+};
+const MASTERS = S.masters || [];
+const masterDef = id => MASTERS.find(m => m.id === id);
+// Every field that uses a master list, as { mod, fld }
+const masterUses = id => [...MOD_IDS.flatMap(m => MODS[m].fields.filter(x => x.master === id).map(x => ({ mod: m, fld: x }))), ...S.memberFields.filter(x => x.master === id).map(x => ({ mod: 'members', fld: x }))];
+const masterKey = (id, under) => masterDef(id).parent ? `${id}:${under}` : id;
+// One master list. For State and District/City, `under` is the country or state it belongs to;
+// without it, the lists for every country or state are joined (used where there is no parent field).
+function masterList(id, under) {
+  const d = masterDef(id), saved = state.settings?.masters || {};
+  if (!d) return [];
+  if (d.parent) {
+    if (under) { const v = saved[masterKey(id, under)]; return Array.isArray(v) ? v : d.defaults?.[under] || []; }
+    return [...new Set(masterList(d.parent).flatMap(p => masterList(id, p)))];
+  }
+  if (Array.isArray(saved[id])) return saved[id];
+  // A list edited earlier under "Other lists" carries over as the starting point.
+  const old = masterUses(id).map(u => state.settings?.choices?.[`${u.mod}.${u.fld.key}`]).find(c => Array.isArray(c) && c.length);
+  return old || d.defaults || [];
+}
+const logoUrl = () => { const v = state.settings?.logo || ''; return v.startsWith('data:image/') ? v : ''; };
 const linkRec = (to, id) => to === 'members' ? state.members.find(m => m.email === id) : byId(to, id);
 const linkTitle = (to, id) => { const r = linkRec(to, id); return r ? titleOf(to, r) : ''; };
 const recHref = (mod, id) => `#m/${mod}/${encodeURIComponent(id)}`;
@@ -399,12 +439,20 @@ async function boot() {
     state.me = me;
     store.subscribe(snap => {
       Object.assign(state, snap, { ready: true });
+      showLogo(logoUrl());
       const fresh = state.members.find(m => m.email === user.email);
       if (fresh) state.me = fresh;
       if (!$('#dlg').open) render();
     });
   });
 }
+// The logo is cached in this browser so the sign-in page can show it before anyone signs in.
+function showLogo(url) {
+  try { url ? localStorage.setItem('mohalla-logo', url) : localStorage.removeItem('mohalla-logo'); } catch {}
+  let ic = document.querySelector('link[rel="icon"]');
+  if (url) { if (!ic) { ic = document.createElement('link'); ic.rel = 'icon'; document.head.appendChild(ic); } ic.href = url; } else ic?.remove();
+}
+const cachedLogo = () => { try { const v = localStorage.getItem('mohalla-logo') || ''; return v.startsWith('data:image/') ? v : ''; } catch { return ''; } };
 const appName = () => state.settings?.projectName || CFG.projectName || 'Mohalla Development App';
 function renderGate(kind, msg) {
   const G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
@@ -414,7 +462,7 @@ function renderGate(kind, msg) {
   else if (kind === 'disabled') body = `<p>Access for <b>${esc(state.user.email)}</b> has been turned off.</p><p class="muted">Ask an Admin to turn it on again under Settings → User Role and Management.</p><button class="btn" id="gout">Use a different account</button>`;
   else if (kind === 'error') body = `<p class="muted">${esc(msg)}</p>`;
   else body = '<p class="muted">Loading…</p>';
-  $('#app').innerHTML = `<div class="gate"><div class="box"><h1>${esc(CFG.projectName || 'Mohalla Development App')}</h1>${body}</div></div>`;
+  $('#app').innerHTML = `<div class="gate"><div class="box">${cachedLogo() ? `<img class="gate-logo" src="${esc(cachedLogo())}" alt="">` : ''}<h1>${esc(CFG.projectName || 'Mohalla Development App')}</h1>${body}</div></div>`;
   $('#gsign')?.addEventListener('click', async () => {
     try { await store.signIn(); } catch (e) { $('#gerr').textContent = e.code === 'auth/unauthorized-domain' ? 'This web address is not yet allowed in Firebase (Authentication > Settings > Authorized domains).' : 'Sign-in did not complete. Please try again.'; }
   });
@@ -426,7 +474,7 @@ function renderGate(kind, msg) {
 function route() {
   const [a, mod, id] = location.hash.slice(1).split('/');
   if (a === 'm' && MODS[mod]) return { view: id ? 'record' : 'list', mod, id: id && decodeURIComponent(id) };
-  if ((a === 'settings' || a === 'team') && can.team()) return { view: 'settings', sub: SETTINGS.some(x => x.id === mod) ? mod : a === 'team' ? 'users' : 'plan' };
+  if ((a === 'settings' || a === 'team') && can.team()) return { view: 'settings', sub: SETTINGS.some(x => x.id === mod) ? mod : a === 'team' ? 'users' : 'plan', item: id && decodeURIComponent(id) };
   return { view: 'dashboard' };
 }
 window.addEventListener('hashchange', () => { openSecs.clear(); listUi = {}; if (state.ready) render(); window.scrollTo(0, 0); });
@@ -441,9 +489,9 @@ function render() {
   $('#app').innerHTML = `
     <header class="topbar"><div class="in">
       <button class="btn sm ghost menu-btn" id="menuBtn" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
-      <div class="brand"><b>${esc(appName())}</b><span>${esc(state.settings?.subtitle || 'Telangana')}</span></div>
+      ${logoUrl() ? `<img class="brand-logo" src="${esc(logoUrl())}" alt="">` : ''}<div class="brand"><b>${esc(appName())}</b><span>${esc(state.settings?.subtitle || 'Telangana')}</span></div>
       <div class="who">${can.team() ? `<div class="gear-wrap"><button class="btn sm ghost icon-gear" id="gear" aria-haspopup="menu" aria-expanded="false" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.map(x => `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}<div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
+          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.map(x => x.id === 'master' ? `<a role="menuitem" href="#settings/master" id="gmMaster" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" id="gmSub" hidden>${MASTERS.map(m => `<a role="menuitem" href="#settings/master/${m.id}">${esc(m.label)}</a>`).join('')}<a role="menuitem" href="#settings/master/other">Other lists</a></div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}<div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
         <span class="name small">${esc(u.name)}<br><span class="muted">${esc(roleLabel(role()))}</span></span>
         ${store.mode === 'live' ? '<button class="btn sm ghost" id="signout">Sign out</button>' : ''}</div>
     </div></header>
@@ -459,14 +507,18 @@ function render() {
   const main = $('#main');
   if (rt.view === 'list') viewList(main, rt.mod);
   else if (rt.view === 'record') viewRecord(main, rt.mod, rt.id);
-  else if (rt.view === 'settings') viewSettings(main, rt.sub);
+  else if (rt.view === 'settings') viewSettings(main, rt.sub, rt.item);
   else viewDashboard(main);
   $('#signout')?.addEventListener('click', () => store.signOut());
   const gear = $('#gear'), gm = $('#gearMenu');
   if (gear) {
-    const close = () => { gm.hidden = true; gear.setAttribute('aria-expanded', 'false'); };
+    const close = () => { gm.hidden = true; gear.setAttribute('aria-expanded', 'false'); const sub = $('#gmSub'); if (sub) { sub.hidden = true; $('#gmMaster').classList.remove('open'); } };
     gear.onclick = e => { e.stopPropagation(); gm.hidden = !gm.hidden; gear.setAttribute('aria-expanded', String(!gm.hidden)); };
-    gm.onclick = close;
+    gm.onclick = e => {
+      const mm = e.target.closest('#gmMaster');
+      if (mm) { e.preventDefault(); const sub = $('#gmSub'); sub.hidden = !sub.hidden; mm.classList.toggle('open', !sub.hidden); mm.setAttribute('aria-expanded', String(!sub.hidden)); return; }
+      close();
+    };
     document.onclick = e => { if (!e.target.closest('.gear-wrap')) close(); };
   }
   $('#demoAs')?.addEventListener('change', e => store.setMe(e.target.value));
@@ -690,6 +742,22 @@ function inputFor(mod, x, v) {
     default: return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
   }
 }
+// State lists only the states of the chosen Country, and District/City those of the chosen State.
+function linkDeps(form, mod, fields) {
+  const deps = fields.filter(x => x.parentKey && form.elements[x.key] && form.elements[x.parentKey]);
+  const fill = x => {
+    const el = form.elements[x.key], v = el.value, cs = choicesOf(mod, x, form.elements[x.parentKey].value || undefined);
+    el.innerHTML = '<option value=""></option>' + [...cs, ...(v && !cs.includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('');
+  };
+  deps.forEach(x => {
+    fill(x);
+    form.elements[x.parentKey].addEventListener('change', () => {
+      const el = form.elements[x.key], p = form.elements[x.parentKey].value;
+      if (el.value && p && !choicesOf(mod, x, p).includes(el.value)) el.value = '';
+      fill(x); el.dispatchEvent(new Event('change'));
+    });
+  });
+}
 function readForm(form, fields) {
   const out = {};
   fields.forEach(x => {
@@ -705,7 +773,7 @@ function readForm(form, fields) {
 function openForm(mod, id, preset = {}) {
   if (!can.edit(mod)) return toast('Your role can view this but not change it.');
   const m = MODS[mod], r = id ? byId(mod, id) : null;
-  const val = x => r ? r[x.key] : preset[x.key] ?? (x.today ? todayISO() : x.me ? state.user.email : x.type === 'check' ? false : '');
+  const val = x => r ? r[x.key] : preset[x.key] ?? (x.today ? todayISO() : x.me ? state.user.email : x.type === 'check' ? false : x.def && choicesOf(mod, x).includes(x.def) ? x.def : '');
   const body = m.fields.map(x => x.section ? `<div class="form-sec">${esc(x.section)}</div>` : x.type === 'files' ? '' : inputFor(mod, x, val(x))).join('');
   const hasFiles = m.fields.some(x => x.type === 'files');
   openDialog(`<form id="rf" novalidate>
@@ -713,6 +781,7 @@ function openForm(mod, id, preset = {}) {
     <div class="dlg-body"><div class="form">${body}</div>${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}</div>
     <div class="dlg-foot">${r && can.del() ? '<button type="button" class="btn danger left" id="fdel">Delete</button>' : ''}<button type="button" class="btn" data-close>Cancel</button><button class="btn primary" id="fsave">Save</button></div></form>`);
   const form = $('#rf');
+  linkDeps(form, mod, m.fields);
   $('#fdel')?.addEventListener('click', () => confirmDelete(mod, id));
   form.onsubmit = async e => {
     e.preventDefault();
@@ -807,13 +876,13 @@ const SETTINGS = [
   { id: 'gateways', label: 'Email, SMS & Payment Gateway' }
 ];
 const BEN_MODS = ['beneficiaries', 'families'];
-function viewSettings(main, sub) {
+function viewSettings(main, sub, item) {
   const page = SETTINGS.find(x => x.id === sub);
   main.innerHTML = `<div class="section-head"><div><h1>Settings</h1><p>Only Admins can see these pages.</p></div></div>
     <nav class="set-tabs">${SETTINGS.map(x => `<a href="#settings/${x.id}" ${x.id === sub ? 'aria-current="page"' : ''}>${esc(x.label)}</a>`).join('')}</nav>
     <div id="setBody"></div>`;
   const body = $('#setBody', main);
-  ({ plan: setPlan, users: setUsers, master: b => setLists(b, MOD_IDS.filter(m => !BEN_MODS.includes(m)), 'Dropdown lists used across the app.'), beneficiary: b => setLists(b, BEN_MODS, 'Options used in beneficiary and family forms, such as educational status and school class level.'), gateways: setGateways })[page.id](body);
+  ({ plan: setPlan, users: setUsers, master: b => setMasterPage(b, item), beneficiary: b => setLists(b, BEN_MODS, 'Options used in beneficiary and family forms, such as educational status and school class level.'), gateways: setGateways })[page.id](body);
 }
 
 function setPlan(body) {
@@ -875,11 +944,108 @@ function setUsers(body) {
   $$('[data-em]', body).forEach(b => b.onclick = () => openMember(b.dataset.em));
 }
 
+// Settings → Master: the lists from the old software, one page each, plus "Other lists" for the
+// remaining dropdowns. #settings/master/<list id>
+function setMasterPage(body, item) {
+  const items = [...MASTERS.map(m => ({ id: m.id, label: m.label })), { id: 'other', label: 'Other lists' }];
+  const cur = items.find(x => x.id === item) || items[0];
+  body.innerHTML = `<div class="mst">
+    <nav class="mst-nav" aria-label="Master lists">${items.map(x => `<a href="#settings/master/${x.id}" class="${x.id === 'other' ? 'mst-sep' : ''}" ${x.id === cur.id ? 'aria-current="page"' : ''}>${esc(x.label)}</a>`).join('')}</nav>
+    <div><label class="small muted mst-jump">Master list <select class="field" id="mstJump">${items.map(x => `<option value="${x.id}" ${x.id === cur.id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>
+      <div id="mstBody"></div></div></div>`;
+  $('#mstJump').onchange = e => { location.hash = '#settings/master/' + e.target.value; };
+  const b = $('#mstBody', body);
+  if (cur.id === 'other') setLists(b, MOD_IDS.filter(m => !BEN_MODS.includes(m)), 'Other dropdown lists used across the app.');
+  else if (masterDef(cur.id).kind === 'logo') setLogo(b);
+  else setMaster(b, masterDef(cur.id));
+}
+
+// One master list. State and District/City pick their Country or State first.
+let masterUnder = {};
+function setMaster(body, d) {
+  const uses = masterUses(d.id);
+  const parentDef = d.parent && masterDef(d.parent);
+  const parentList = d.parent ? masterList(d.parent) : [];
+  const under = d.parent ? (parentList.includes(masterUnder[d.id]) ? masterUnder[d.id] : parentList[0]) : undefined;
+  if (d.parent) masterUnder[d.id] = under;
+  const k = d.parent ? masterKey(d.id, under) : d.id;
+  const list = d.parent && !under ? [] : [...masterList(d.id, under)];
+  const rowsOf = mod => mod === 'members' ? state.members : recs(mod);
+  const used = c => uses.reduce((s, u) => s + rowsOf(u.mod).filter(r => r[u.fld.key] === c && (!u.fld.parentKey || !r[u.fld.parentKey] || r[u.fld.parentKey] === under)).length, 0);
+  const edited = Array.isArray(state.settings?.masters?.[k]);
+  const where = uses.map(u => `${u.mod === 'members' ? 'Users' : MODS[u.mod].label} → ${u.fld.label}`);
+  body.innerHTML = `
+    <p class="note">${d.about ? esc(d.about) + ' ' : ''}${where.length ? `Used in ${esc(where.join(', '))}.` : ''}${d.parent ? ` Each ${esc(parentDef.label.toLowerCase())} has its own list, so choose the ${esc(parentDef.label.toLowerCase())} first.` : ''} To change an option's wording, add the new wording and remove the old one. Records that already use the old option keep it.</p>
+    ${d.parent && under ? `<div class="filters"><label class="small muted">${esc(parentDef.label)} <select class="field" id="under">${parentList.map(p => `<option ${p === under ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label></div>` : ''}
+    <section>
+      <div class="dsec-head"><h2>${esc(d.label)}${under ? ` in ${esc(under)}` : ''}</h2><span class="small muted">${list.length} ${list.length === 1 ? 'option' : 'options'}${edited ? '' : ' · default list'}</span></div>
+      ${d.parent && !under ? `<p class="empty">Add a ${esc(parentDef.label.toLowerCase())} first, under <a href="#settings/master/${parentDef.id}">${esc(parentDef.label)}</a>.</p>` : `
+      <div id="opts">${list.length ? list.map((c, i) => `<div class="opt-row"><span>${esc(c)} <span class="used">${used(c) ? `· used in ${used(c)}` : ''}</span></span>
+        <span class="row-actions"><button class="btn sm ghost" data-up="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button class="btn sm ghost" data-down="${i}" ${i < list.length - 1 ? '' : 'disabled'} title="Move down">↓</button></span>
+        <button class="btn sm ghost danger" data-rm="${i}">Remove</button></div>`).join('') : '<p class="empty">No options yet. Add the first one below.</p>'}</div>
+      <form id="addOpt" class="filters" style="margin-top:12px"><input class="field" name="v" placeholder="New ${esc(d.label.toLowerCase())}" style="flex:1"><button class="btn">+ Add</button></form>
+      ${edited && (d.parent ? d.defaults?.[under] : d.defaults)?.length ? '<button class="btn sm ghost" id="resetList">Go back to the default list</button>' : ''}`}
+    </section>`;
+  const save = async next => {
+    try { await store.saveSettings({ masters: { ...(state.settings?.masters || {}), [k]: next } }); toast('List saved.'); }
+    catch (e) { console.error(e); toast('Could not save. Only Admins can change lists.'); }
+  };
+  $('#under')?.addEventListener('change', e => { masterUnder[d.id] = e.target.value; setMaster(body, d); });
+  if (d.parent && !under) return;
+  $('#opts').onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const next = [...list];
+    if (b.dataset.up) { const i = +b.dataset.up; [next[i - 1], next[i]] = [next[i], next[i - 1]]; }
+    else if (b.dataset.down) { const i = +b.dataset.down; [next[i + 1], next[i]] = [next[i], next[i + 1]]; }
+    else if (b.dataset.rm) { const c = list[+b.dataset.rm]; if (used(c) && !confirm(`"${c}" is used in ${used(c)} record(s). Those records keep it, but it won't be offered for new entries. Remove it?`)) return; next.splice(+b.dataset.rm, 1); }
+    save(next);
+  };
+  $('#addOpt').onsubmit = e => { e.preventDefault(); const v = e.target.v.value.trim(); if (!v) return; if (list.some(c => c.toLowerCase() === v.toLowerCase())) return toast('That option is already in the list.'); save([...list, v]); };
+  $('#resetList')?.addEventListener('click', async () => { await store.saveSettings({ masters: { ...(state.settings?.masters || {}), [k]: null } }); toast('Back to the default list.'); });
+}
+
+// The logo is shrunk in the browser and kept in the settings document (Firebase Storage needs the
+// paid plan). It shows in the top bar, as the browser tab icon and on the sign-in page.
+function setLogo(body) {
+  const cur = logoUrl();
+  body.innerHTML = `
+    <p class="note">Choose a PNG, JPG or WebP image. It is resized to fit 256 by 256 pixels and shows in the top bar, the browser tab and the sign-in page. A square logo on a plain or transparent background looks best.</p>
+    <section><div class="dsec-head"><h2>App logo</h2><span class="small muted">${cur ? 'Uploaded' : 'No logo yet'}</span></div>
+      <div class="logo-box">${cur ? `<img src="${esc(cur)}" alt="Current logo">` : '<span class="small muted">No logo</span>'}</div>
+      <div class="row-actions"><label class="btn primary">${cur ? 'Change logo' : 'Upload logo'}<input type="file" id="logoIn" accept="image/png,image/jpeg,image/webp" hidden></label>
+        ${cur ? '<button class="btn danger" id="logoRm">Remove logo</button>' : ''}</div></section>`;
+  $('#logoIn').onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('Please choose a PNG, JPG or WebP image.');
+    try {
+      const url = await shrinkImage(file, 256);
+      if (url.length > 300000) return toast('That image is too detailed. Please try a simpler or smaller logo.');
+      await store.saveSettings({ logo: url }); toast('Logo saved.');
+    } catch (err) { console.error(err); toast('Could not use that image. Please try another one.'); }
+  };
+  $('#logoRm')?.addEventListener('click', async () => { if (!confirm('Remove the logo?')) return; await store.saveSettings({ logo: null }); toast('Logo removed.'); });
+}
+function shrinkImage(file, max) {
+  return new Promise((ok, bad) => {
+    const img = new Image(), src = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(src);
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const png = c.toDataURL('image/png');
+      ok(png.length < 200000 ? png : c.toDataURL('image/webp', 0.9));
+    };
+    img.onerror = () => { URL.revokeObjectURL(src); bad(new Error('image')); };
+    img.src = src;
+  });
+}
+
 // Edit the options of dropdown fields. New options can be added and options can be removed or
 // reordered. Options are not renamed, because saved records keep the old text.
 let listPick = { 'beneficiaries,families': 'beneficiaries.educationStatus' };
 function setLists(body, mods, intro) {
-  const all = mods.flatMap(m => MODS[m].fields.filter(x => x.type === 'select' || x.type === 'multi').map(x => ({ mod: m, fld: x, k: `${m}.${x.key}` })));
+  const all = mods.flatMap(m => MODS[m].fields.filter(x => (x.type === 'select' || x.type === 'multi') && !x.master).map(x => ({ mod: m, fld: x, k: `${m}.${x.key}` })));
   const pageKey = mods.join();
   const cur = all.find(a => a.k === listPick[pageKey]) || all[0];
   listPick[pageKey] = cur.k;
