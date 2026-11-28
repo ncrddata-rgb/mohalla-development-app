@@ -20,3 +20,7 @@ Dated log of what was built and decided, oldest first.
 - Renamed to "Mohalla Development App".
 - Live at https://mohalla-development-app.web.app (Firebase Hosting, auto-deploy on push to `main`). GitHub Pages mirror: https://ncrddata-rgb.github.io/mohalla-development-app/.
 - `mohalla-development.web.app` is held by another of the owner's Firebase projects (it shows a copy of the House Renovation App), so it was not used. The owner chose to stay on mohalla-development-app.web.app for now.
+
+## 28 Nov 2026: test data
+
+- Added made-up test records (`tools/test-data.json`, every id starts with `test-` and every name ends with "(test)"). The "Test data" workflow in the Actions tab loads them or removes exactly those records.

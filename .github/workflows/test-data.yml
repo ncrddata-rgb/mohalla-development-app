@@ -1,0 +1,25 @@
+name: Test data
+# Started by hand from the Actions tab. "load" adds the made-up records in tools/test-data.json
+# to the live database; "remove" deletes exactly those records (ids starting with "test-").
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: load or remove
+        required: true
+        default: load
+        type: choice
+        options: [load, remove]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: ${{ inputs.action }} test data
+        run: T=$(gcloud auth print-access-token); echo "::add-mask::$T"; TOKEN="$T" python3 tools/test_data.py "${{ inputs.action }}"
