@@ -108,9 +108,15 @@ a { color: var(--accent); }
 .side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
 .side a .n { color: var(--muted); font-weight: 400; font-size: 12px; }
 .side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 16px 10px 4px; display: flex; justify-content: space-between; align-items: center; }
-.side .grp-tog { display: grid; place-items: center; width: 22px; height: 22px; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; border-radius: 6px; }
-.side .grp-tog svg { transition: transform .15s; }
+.side .grp-tog { width: calc(100% - 4px); margin: 14px 2px 4px; padding: 7px 8px 7px 10px; border: 0; border-left: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 0 8px 8px 0;
+  background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--muted); font-family: inherit; cursor: pointer; text-align: left; transition: background .15s, color .15s, border-color .15s; }
+.side .grp-tog:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); border-left-color: var(--accent); }
+.side .grp-tog.has-cur { color: var(--accent); border-left-color: var(--accent); }
+.side .grp-tog:focus { outline: none; }
+.side .grp-tog:focus-visible { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent); }
+.side .grp-tog svg { flex: none; opacity: .75; transition: transform .2s ease; }
 .side .grp-tog[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.side .grp-items { padding-top: 2px; }
 .side .grp-tog:hover { background: var(--sunken); }
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
@@ -585,7 +591,7 @@ function render() {
     <div class="shell">
       <nav class="side" id="side" aria-label="Sections">
         ${can.view('dashboard') ? nav('dashboard', 'Dashboard', '#dashboard') : ''}
-        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<div class="grp"><span>${esc(S.menu[i].label)}</span><button type="button" class="grp-tog" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" aria-label="Show or hide ${esc(S.menu[i].label)}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
+        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
     </div>`;
@@ -613,7 +619,7 @@ function render() {
   $('#menuBtn').onclick = () => { side.classList.add('open'); const s = document.createElement('div'); s.className = 'scrim'; s.onclick = () => { side.classList.remove('open'); s.remove(); }; document.body.appendChild(s); };
   side.onclick = e => {
     const t = e.target.closest('[data-grp]');
-    if (t) { const i = +t.dataset.grp, box = t.parentElement.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
+    if (t) { const i = +t.dataset.grp, box = t.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
     if (e.target.closest('a')) { side.classList.remove('open'); $('.scrim')?.remove(); } };
 }
 const roleLabel = id => (ROLES.find(r => r.id === id) || {}).label || roleDef(id)?.name || (id ? 'Removed role' : '');
