@@ -49,3 +49,8 @@ Dated log of what was built and decided, oldest first.
 - Left-menu groups (Development, Welfare, Fundraising, Team) have a small arrow to hide or show them (first Hide and Show buttons, changed to an arrow at the owner's request). They start shown and are not remembered after a reload, in line with the owner's no-remembered-state preference.
 - Left-menu group headings restyled: tinted row with a left accent bar, hover highlight, the group holding the open page in the accent colour, smooth arrow turn and a soft focus ring.
 - Left menu reordered: Dashboard, Welfare, Development, then the rest. Dashboard styled like the group headings.
+
+## 28 Nov 2026: new look, after the owner's SIR Audit app
+
+- Navy top bar, line icons in the left menu, active item as a soft blue pill with an accent bar.
+- Dashboard is one "Mohalla overview" card with Refresh, Print and Hide, an "updated" time, KPI tiles with coloured icon squares and left edges, and chart cards (navy top edge, accent-bar titles, donuts with the total in the middle, progress bars) that switch to a table view. Lists of due works, updates, tasks and follow-ups sit below in the same cards. Tiles and charts only show modules the person's role may view.

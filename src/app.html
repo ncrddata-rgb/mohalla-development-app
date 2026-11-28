@@ -5,7 +5,7 @@
 /* Layout: sticky top bar, grouped side menu (a drawer on phones), one content column. Same look as the House Renovation App. */
 :root {
   --bg: #f5f6f4; --surface: #ffffff; --sunken: #eceeea; --line: #d9ddd6; --fg: #1d2420; --muted: #5f6a63;
-  --accent: #1f5c7a; --accent-soft: #dbe8ef;
+  --accent: #2c5aa0; --accent-soft: #e3ebf8; --navy: #2b4c7e;
   --planned: #6b7280; --planned-soft: #eceef1; --progress: #1d6fb8; --progress-soft: #dcebf8;
   --hold: #a86208; --hold-soft: #fbeed9; --done: #2f7d3b; --done-soft: #def0e0; --late: #b42318; --late-soft: #fbe3e0;
   --shadow: 0 1px 2px rgba(20,30,25,.06), 0 8px 24px rgba(20,30,25,.06);
@@ -16,7 +16,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #131715; --surface: #1b201d; --sunken: #232925; --line: #333b36; --fg: #e6ebe7; --muted: #9aa59e;
-    --accent: #7cb6d4; --accent-soft: #1d3441;
+    --accent: #8db4ec; --accent-soft: #1e2d45; --navy: #1b2f4f;
     --planned: #a3aab4; --planned-soft: #2a2e33; --progress: #6fb0ea; --progress-soft: #17314a;
     --hold: #e3a24a; --hold-soft: #3a2a12; --done: #74c483; --done-soft: #183320; --late: #f07a6c; --late-soft: #3d1a16;
     --shadow: 0 1px 2px rgba(0,0,0,.3); color-scheme: dark;
@@ -36,17 +36,22 @@ button { cursor: pointer; }
 a { color: var(--accent); }
 
 /* top bar */
-.topbar { position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.topbar { position: sticky; top: 0; z-index: 20; background: var(--navy); color: #fff; border-bottom: 1px solid var(--navy); padding-top: env(safe-area-inset-top, 0px); }
 .topbar .in { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px)); }
 .brand { display: flex; flex-direction: column; line-height: 1.15; margin-right: auto; min-width: 0; }
 .brand b { font-family: var(--font-display); font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.brand span { font-size: 12px; color: var(--muted); }
+.brand span { font-size: 12px; color: rgba(255,255,255,.75); }
+.topbar .btn.ghost { color: #fff; }
+.topbar .btn.ghost:hover { background: rgba(255,255,255,.12); }
+.topbar .who .name .muted { color: rgba(255,255,255,.7); }
+.topbar .avatar { background: #3b6fd6; color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
+.topbar .gear-menu { color: var(--fg); }
 .menu-btn { display: none; }
 .who { display: flex; align-items: center; gap: 8px; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 12px; overflow: hidden; flex: none; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .gear-wrap { position: relative; }
-.icon-gear { color: var(--accent); padding: 6px; }
+.icon-gear { color: #fff; padding: 6px; }
 .gear-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 45; width: min(320px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
 .gear-menu .gm-title { padding: 12px 16px; font-size: 16px; color: var(--muted); border-bottom: 1px solid var(--line); }
 .gear-menu a { display: flex; justify-content: space-between; align-items: center; padding: 11px 16px; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); }
@@ -105,7 +110,10 @@ a { color: var(--accent); }
 .side { border-right: 1px solid var(--line); background: var(--surface); padding: 14px 10px 40px; position: sticky; top: 57px; height: calc(100dvh - 57px); overflow: auto; }
 .side a { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 8px; color: var(--fg); text-decoration: none; font-weight: 500; }
 .side a:hover { background: var(--sunken); }
-.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); }
+.side a[aria-current="page"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
+.side a .lbl { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.side a .lbl svg { flex: none; color: var(--muted); }
+.side a[aria-current="page"] .lbl svg, .side a:hover .lbl svg { color: var(--accent); }
 .side a .n { color: var(--muted); font-weight: 400; font-size: 12px; }
 .side .grp { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; margin: 16px 10px 4px; display: flex; justify-content: space-between; align-items: center; }
 .side .grp-tog { width: calc(100% - 4px); margin: 14px 2px 4px; padding: 7px 8px 7px 10px; border: 0; border-left: 3px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 0 8px 8px 0;
@@ -164,6 +172,50 @@ a.kpi:hover { border-color: var(--muted); }
 .kpi .label { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
 .kpi .value { font-family: var(--font-display); font-size: 28px; font-weight: 600; line-height: 1.2; margin-top: 4px; }
 .kpi .sub { font-size: 12.5px; color: var(--muted); }
+/* dashboard */
+.ov-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px 22px; box-shadow: var(--shadow); }
+.ov-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.ov-head h1 { font-size: 24px; }
+.ov-head .btn svg { flex: none; }
+.btn.soft { background: var(--sunken); border-color: transparent; color: var(--muted); }
+.ov-sub { margin: 10px 0 18px; color: var(--muted); }
+.kpis2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 14px; margin-bottom: 22px; }
+.kpi2 { --k: #3b6fd6; display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--line); border-left: 4px solid var(--k); border-radius: 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--k) 6%, var(--surface)), var(--surface) 60%); text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s; }
+.kpi2:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+.k-ico { width: 46px; height: 46px; border-radius: 12px; background: var(--k); color: #fff; display: grid; place-items: center; flex: none; }
+.k-txt { display: flex; flex-direction: column; min-width: 0; }
+.k-txt .label { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.k-txt .value { font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.k-txt .sub { font-size: 12.5px; color: var(--muted); }
+.cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 18px; margin-bottom: 18px; align-items: start; }
+.ccard { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 12px; padding: 14px 16px 16px; min-width: 0; }
+.cc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.cc-head h3 { font-family: inherit; font-size: 16px; font-weight: 700; padding-left: 10px; border-left: 3px solid #3b6fd6; line-height: 1.2; }
+.cc-tog { border: 1px solid var(--line); background: var(--surface); color: var(--muted); width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: none; }
+.cc-tog:hover, .cc-tog[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.cc-sub { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+.donut-wrap { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.donut { width: 150px; height: 150px; flex: none; }
+.donut circle { transition: stroke-width .15s; }
+.d-total { font-family: var(--font-display); font-size: 19px; font-weight: 700; fill: var(--fg); }
+.d-unit { font-size: 10.5px; fill: var(--muted); }
+.d-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 160px; display: grid; gap: 7px; }
+.d-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 13.5px; }
+.d-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.d-legend b { font-weight: 700; }
+.hbars { display: grid; gap: 10px; margin-top: 4px; }
+.hbar { display: grid; grid-template-columns: minmax(0, 9em) minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13.5px; }
+.hb-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-t { height: 12px; background: var(--sunken); border-radius: 6px; overflow: hidden; }
+.hb-t i { display: block; height: 100%; border-radius: 6px; }
+.hbar b { font-weight: 700; min-width: 3.5em; text-align: right; }
+.ccard .click, .hbar.click { cursor: pointer; }
+.ccard .list { border-top: 0; }
+.ov-card [hidden] { display: none; }
+@media (max-width: 560px) { .ov-card { padding: 14px; border-radius: 12px; } .donut-wrap { justify-content: center; }
+  .kpis2 { grid-template-columns: 1fr 1fr; gap: 10px; } .kpi2 { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; } .k-ico { width: 36px; height: 36px; border-radius: 10px; } .k-ico svg { width: 18px; height: 18px; }
+  .k-txt .label { font-size: 10.5px; letter-spacing: .05em; } .k-txt .value { font-size: 20px; } .k-txt .sub { font-size: 11.5px; } }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
 .grid2 > * { min-width: 0; }
 .list { border-top: 1px solid var(--line); }
@@ -525,6 +577,7 @@ async function boot() {
     state.me = me;
     store.subscribe(snap => {
       Object.assign(state, snap, { ready: true });
+      if (typeof dashUi !== 'undefined') dashUi.at = Date.now();
       showLogo(logoUrl());
       const fresh = state.members.find(m => m.email === user.email);
       if (fresh) state.me = fresh;
@@ -571,12 +624,33 @@ function route() {
 }
 window.addEventListener('hashchange', () => { openSecs.clear(); listUi = {}; if (state.ready) render(); window.scrollTo(0, 0); });
 
+// Line icons for the left menu
+const NAV_ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  families: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+  beneficiaries: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  applications: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+  referrals: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  works: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+  progressUpdates: '<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+  bills: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  citizenRequests: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  mohallas: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  contractors: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/>',
+  donors: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+  donorVisits: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  receipts: '<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 9h8M8 13h6"/>',
+  vouchers: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  tasks: '<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  employees: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/>'
+};
+const navIcon = id => NAV_ICONS[id] ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[id]}</svg>` : '';
 // Left-menu groups the person has hidden. Kept only until the page is reloaded.
 const closedGrps = new Set();
 function render() {
   const rt = route(), u = state.user;
   const cur = rt.view === 'list' || rt.view === 'record' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
-  const nav = (id, label, href, n) => `<a href="${href}" ${cur === id ? 'aria-current="page"' : ''}><span>${esc(label)}</span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
+  const nav = (id, label, href, n) => `<a href="${href}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
   const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
       <label class="small">View as <select class="field" id="demoAs" style="padding:3px 6px">${state.members.map(m => `<option value="${esc(m.email)}" ${m.email === u.email ? 'selected' : ''}>${esc(m.name)} (${esc(roleLabel(m.role))})</option>`).join('')}</select></label>
       <button class="btn sm" id="demoReset">Start the demo again</button></div>` : '';
@@ -592,7 +666,7 @@ function render() {
     ${demo}
     <div class="shell">
       <nav class="side" id="side" aria-label="Sections">
-        ${can.view('dashboard') ? `<a href="#dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span>Dashboard</span></a>` : ''}
+        ${can.view('dashboard') ? `<a href="#dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
         ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
@@ -922,6 +996,33 @@ function confirmDelete(mod, id) {
 }
 
 /* ---------- dashboard ---------- */
+// Overview card with KPI tiles and chart cards. Each chart card can switch to a table view.
+const CHART_COLORS = ['#3b6fd6', '#d9534f', '#6d4fd6', '#3a9d6a', '#e0a030', '#d96a9a', '#2bb3c0', '#8a94a6', '#1f3f6e', '#b5651d'];
+const KPI_TONES = ['#6d4fd6', '#3a9d6a', '#e0a030', '#d9534f', '#3b6fd6', '#d96a9a', '#2bb3c0', '#1f3f6e', '#b5651d'];
+const dashUi = { hidden: false, tables: new Set(), at: Date.now() };
+function donutSvg(rows, total, unit) {
+  const r = 52, c = 2 * Math.PI * r, sum = rows.reduce((s, x) => s + x.n, 0) || 1;
+  let off = 0;
+  const segs = rows.map(x => { const len = x.n / sum * c, seg = `<circle r="${r}" cx="70" cy="70" fill="none" stroke="${x.c}" stroke-width="20" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-off}"><title>${esc(x.label)}: ${esc(x.show)}</title></circle>`; off += len; return seg; }).join('');
+  return `<svg class="donut" viewBox="0 0 140 140" role="img" aria-label="${esc(total)} ${esc(unit)}"><g transform="rotate(-90 70 70)"><circle r="${r}" cx="70" cy="70" fill="none" stroke="var(--sunken)" stroke-width="20"/>${segs}</g>
+    <text x="70" y="68" text-anchor="middle" class="d-total">${esc(total)}</text><text x="70" y="86" text-anchor="middle" class="d-unit">${esc(unit)}</text></svg>`;
+}
+// rows: [{ label, n, show, c, href }]. kind: donut or bars. bars use pct (0-100) when given, else n / max.
+function chartCard(id, title, sub, kind, rows, o = {}) {
+  const table = dashUi.tables.has(id), sum = rows.reduce((s, x) => s + x.n, 0), max = Math.max(1, ...rows.map(x => x.n));
+  const share = x => sum ? `${(x.n / sum * 100).toFixed(1)}%` : '0%';
+  let body;
+  if (!rows.length) body = `<p class="empty">${esc(o.empty || 'Nothing yet.')}</p>`;
+  else if (table) body = `<div class="tbl-wrap"><table><thead><tr><th>${esc(o.col || 'Item')}</th><th class="r">${esc(o.valCol || 'Value')}</th>${kind === 'donut' ? '<th class="r">Share</th>' : ''}</tr></thead><tbody>${rows.map(x => `<tr${x.href ? ` class="click" data-go="${x.href}"` : ''}><td>${esc(x.label)}</td><td class="r num">${esc(x.show)}</td>${kind === 'donut' ? `<td class="r num">${share(x)}</td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  else if (kind === 'donut') body = `<div class="donut-wrap">${donutSvg(rows, o.total ?? fmtNum(sum), o.unit || '')}<ul class="d-legend">${rows.map(x => `<li${x.href ? ` class="click" data-go="${x.href}"` : ''}><i style="background:${x.c}"></i><span>${esc(x.label)}</span><b class="num">${o.legendValue ? esc(x.show) : share(x)}</b></li>`).join('')}</ul></div>`;
+  else body = `<div class="hbars">${rows.map(x => { const w = x.pct != null ? x.pct : x.n / max * 100; return `<div class="hbar${x.href ? ' click' : ''}"${x.href ? ` data-go="${x.href}"` : ''}><span class="hb-l" title="${esc(x.label)}">${esc(x.label)}</span><span class="hb-t"><i style="width:${Math.max(x.n ? 1.5 : 0, Math.min(100, w))}%;background:${x.c || CHART_COLORS[0]}"></i></span><b class="num">${esc(x.show)}</b></div>`; }).join('')}</div>`;
+  return `<section class="ccard"><div class="cc-head"><h3>${esc(title)}</h3>${rows.length ? `<button class="cc-tog" data-tbl="${id}" title="${table ? 'Show chart' : 'Show as table'}" aria-pressed="${table}">${table
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21.2 15.9A10 10 0 1 1 8 2.8"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 10v10"/></svg>'}</button>` : ''}</div>
+    ${sub ? `<p class="cc-sub">${esc(sub)}</p>` : ''}${body}</section>`;
+}
+const listCard = (title, items, empty) => `<section class="ccard"><div class="cc-head"><h3>${esc(title)}</h3></div>${items.length ? `<div class="list">${items.join('')}</div>` : `<p class="empty">${esc(empty)}</p>`}</section>`;
+
 function viewDashboard(main) {
   const t = todayISO(), soon = addDays(t, 30);
   const W = recs('works');
@@ -930,45 +1031,85 @@ function viewDashboard(main) {
   const count = (mod, k, vals) => recs(mod).filter(r => vals.includes(r[k])).length;
   const tasksOpen = recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status));
   const late = (list, k) => list.filter(x => x[k] && x[k] < t);
-  const kpi = (label, value, sub, href) => `<a class="kpi" href="${href}"><div class="label">${label}</div><div class="value num">${value}</div><div class="sub">${sub}</div></a>`;
-  const statuses = choicesOf('works', fieldOf('works', 'status'));
-  const tone = { done: 'var(--done)', progress: 'var(--progress)', hold: 'var(--hold)', late: 'var(--late)' };
-  const color = s => tone[TONES[s]] || 'var(--planned)';
-  const shade = (s, i) => s === 'In Progress' ? 'var(--progress)' : TONES[s] === 'progress' ? `color-mix(in srgb, var(--progress) ${40 + i * 8}%, var(--surface))` : color(s);
-  const byStatus = statuses.map((s, i) => ({ s, n: W.filter(w => w.status === s).length, c: shade(s, i) })).filter(x => x.n);
+  const ICO = {
+    works: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
+    money: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    bill: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+    req: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    family: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    app: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+    heart: '<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/>',
+    voucher: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    task: '<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'
+  };
+  let ti = 0;
+  const kpi = (ico, label, value, sub, href) => { const c = KPI_TONES[ti++ % KPI_TONES.length]; return `<a class="kpi2" href="${href}" style="--k:${c}"><span class="k-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ico]}</svg></span><span class="k-txt"><span class="label">${esc(label)}</span><span class="value num">${value}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span></a>`; };
+  const byField = (mod, key, opts = {}) => {
+    const fld = fieldOf(mod, key), list = recs(mod).filter(opts.filter || (() => true));
+    const names = [...new Set([...choicesOf(mod, fld), ...list.map(r => r[key]).filter(Boolean)])];
+    return names.map((s, i) => { const rs = list.filter(r => r[key] === s); const n = opts.amount ? sum(rs, opts.amount) : rs.length; return { label: s, n, show: opts.amount ? fmtMoney(n) : fmtNum(n), c: CHART_COLORS[i % CHART_COLORS.length], href: `#m/${mod}` }; }).filter(x => x.n);
+  };
   const rowLink = (mod, r, right) => `<a class="list-row" href="${recHref(mod, r.id)}"><span class="t"><b>${esc(titleOf(mod, r))}</b><span class="small muted">${right[0]}</span></span>${right[1] || ''}</a>`;
-  const listOr = (items, empty) => items.length ? `<div class="list">${items.join('')}</div>` : `<p class="empty">${empty}</p>`;
-  const dueWorks = W.filter(w => workOpen(w) && w.targetDate && w.targetDate <= soon).sort((a, b) => a.targetDate.localeCompare(b.targetDate)).slice(0, 12);
-  const recentUpd = [...recs('progressUpdates')].sort((a, b) => (b.updateDate || '').localeCompare(a.updateDate || '')).slice(0, 8);
-  const followUps = recs('donorVisits').filter(v => v.nextFollowUp && v.nextFollowUp <= soon && !['Collected', 'Not Interested'].includes(v.outcome)).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 8);
-  const byMohalla = recs('mohallas').map(mh => { const ws = W.filter(w => w.mohalla === mh.id); return { mh, n: ws.length, sanc: sum(ws, 'sanctionedAmount'), prog: ws.length ? ws.reduce((s, w) => s + num(w.progress), 0) / ws.length : 0 }; }).filter(x => x.n).sort((a, b) => b.sanc - a.sanc);
+  const dueWorks = W.filter(w => workOpen(w) && w.targetDate && w.targetDate <= soon).sort((a, b) => a.targetDate.localeCompare(b.targetDate)).slice(0, 8);
+  const recentUpd = [...recs('progressUpdates')].sort((a, b) => (b.updateDate || '').localeCompare(a.updateDate || '')).slice(0, 6);
+  const followUps = recs('donorVisits').filter(v => v.nextFollowUp && v.nextFollowUp <= soon && !['Collected', 'Not Interested'].includes(v.outcome)).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 6);
+  const byMohalla = recs('mohallas').map(mh => { const ws = W.filter(w => w.mohalla === mh.id); return { label: mh.name || '(unnamed)', n: ws.length ? ws.reduce((s, w) => s + num(w.progress), 0) / ws.length : 0, cnt: ws.length, href: recHref('mohallas', mh.id) }; })
+    .filter(x => x.cnt).sort((a, b) => b.n - a.n).map(x => ({ ...x, pct: x.n, show: `${Math.round(x.n)}%`, c: CHART_COLORS[0] }));
+  const receiptsOk = recs('receipts').filter(x => x.status !== 'Cancelled');
+  const money = [
+    { label: 'Works sanctioned', n: sum(W, 'sanctionedAmount'), href: '#m/works' },
+    { label: 'Works spending', n: sum(W, 'expenditure'), href: '#m/works' },
+    { label: 'Bills paid', n: sum(recs('bills').filter(b => b.status === 'Paid'), 'netAmount'), href: '#m/bills' },
+    { label: 'Donations', n: sum(receiptsOk, 'amount'), href: '#m/receipts' },
+    { label: 'Vouchers paid', n: sum(recs('vouchers').filter(v => v.status === 'Paid'), 'amount'), href: '#m/vouchers' },
+    { label: 'Aid disbursed', n: sum(recs('applications').filter(a => a.status === 'Disbursed'), 'amountApproved'), href: '#m/applications' }
+  ].map((x, i) => ({ ...x, show: fmtMoney(x.n), c: CHART_COLORS[i % CHART_COLORS.length] }));
+  const show = m => can.view(m);
+  const updated = new Date(dashUi.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  const kpis = [
+    show('works') && kpi('works', 'Total works', fmtNum(W.length), `${count('works', 'status', ['In Progress'])} in progress · ${count('works', 'status', ['Completed'])} completed`, '#m/works'),
+    show('works') && kpi('money', 'Sanctioned', fmtMoney(sum(W, 'sanctionedAmount')), `${fmtMoney(sum(W, 'expenditure'))} spent`, '#m/works'),
+    show('bills') && kpi('bill', 'Bills paid', fmtMoney(sum(recs('bills').filter(b => b.status === 'Paid'), 'netAmount')), `${count('bills', 'status', ['Submitted', 'Verified'])} waiting`, '#m/bills'),
+    show('citizenRequests') && kpi('req', 'Open requests', fmtNum(count('citizenRequests', 'status', ['New', 'Under Review'])), `of ${recs('citizenRequests').length}`, '#m/citizenRequests'),
+    show('families') && kpi('family', 'Families', fmtNum(recs('families').length), `${recs('beneficiaries').length} beneficiaries`, '#m/families'),
+    show('applications') && kpi('app', 'Pending applications', fmtNum(count('applications', 'status', ['Submitted', 'Under Verification', 'Approved'])), `${count('applications', 'status', ['Disbursed'])} disbursed`, '#m/applications'),
+    show('receipts') && kpi('heart', 'Donations', fmtMoney(sum(receiptsOk, 'amount')), `${recs('donors').length} donors`, '#m/receipts'),
+    show('vouchers') && kpi('voucher', 'Vouchers paid', fmtMoney(sum(recs('vouchers').filter(v => v.status === 'Paid'), 'amount')), `${count('vouchers', 'status', ['Draft', 'Approved'])} waiting`, '#m/vouchers'),
+    show('tasks') && kpi('task', 'Open tasks', fmtNum(tasksOpen.length), `${late(tasksOpen, 'dueDate').length} overdue`, '#m/tasks')
+  ].filter(Boolean).join('');
+  const charts = [
+    show('works') && chartCard('works-status', 'Works by status', '', 'donut', byField('works', 'status'), { unit: 'works', col: 'Status', valCol: 'Works', empty: 'No works yet.' }),
+    show('works') && show('mohallas') && chartCard('moh-prog', 'Progress by mohalla', 'Average progress of each mohalla\'s works', 'bars', byMohalla, { col: 'Mohalla', valCol: 'Average progress', empty: 'No works linked to a mohalla yet.' }),
+    chartCard('money', 'Money at a glance', 'Totals in rupees', 'bars', money.filter(x => x.n), { col: 'Item', valCol: 'Amount', empty: 'No amounts recorded yet.' }),
+    show('families') && chartCard('fam-cat', 'Families by category', '', 'donut', byField('families', 'category'), { unit: 'families', col: 'Category', valCol: 'Families', empty: 'No families yet.' }),
+    show('applications') && chartCard('app-status', 'Applications by status', '', 'bars', byField('applications', 'status'), { col: 'Status', valCol: 'Applications', empty: 'No applications yet.' }),
+    show('receipts') && chartCard('don-type', 'Donations by type', '', 'donut', byField('receipts', 'receiptType', { amount: 'amount', filter: x => x.status !== 'Cancelled' }), { unit: 'received', total: fmtMoney(sum(receiptsOk, 'amount')), legendValue: true, col: 'Type', valCol: 'Amount', empty: 'No donations yet.' })
+  ].filter(Boolean).join('');
+  const lists = [
+    show('works') && listCard('Works due in the next 30 days or late', dueWorks.map(w => rowLink('works', w, [`${esc(linkTitle('mohallas', w.mohalla))} · target ${esc(fmtDate(w.targetDate))}`, w.targetDate < t ? pill('Late') : progBar(w.progress)])), 'Nothing due.'),
+    show('progressUpdates') && listCard('Latest progress updates', recentUpd.map(u => rowLink('progressUpdates', u, [`${esc(linkTitle('works', u.work))} · ${esc(fmtDate(u.updateDate))}`, u.stage ? pill(u.stage) : ''])), 'No updates yet.'),
+    show('tasks') && listCard('Open tasks and events', tasksOpen.sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 6).map(x => rowLink('tasks', x, [`${esc(linkTitle('employees', x.assignedTo) || 'Unassigned')}${x.dueDate ? ' · due ' + esc(fmtDate(x.dueDate)) : ''}`, x.dueDate && x.dueDate < t ? pill('Late') : pill(x.status)])), 'No open tasks.'),
+    show('donorVisits') && listCard('Donor follow-ups due', followUps.map(v => rowLink('donorVisits', v, [`${esc(linkTitle('donors', v.donor))} · ${esc(fmtDate(v.nextFollowUp))}`, pill(v.outcome)])), 'No follow-ups due.')
+  ].filter(Boolean).join('');
   main.innerHTML = `
-    <div class="section-head"><div><h1>Dashboard</h1><p>${esc(fmtDate(t))}</p></div><div class="row-actions no-print">${can.print('dashboard') ? '<button class="btn" onclick="print()">Print</button>' : ''}</div></div>
-    <div class="kpis">
-      ${kpi('Works', W.length, `${count('works', 'status', ['In Progress'])} in progress · ${count('works', 'status', ['Completed'])} completed`, '#m/works')}
-      ${kpi('Sanctioned', fmtMoney(sum(W, 'sanctionedAmount')), `${fmtMoney(sum(W, 'expenditure'))} spent so far`, '#m/works')}
-      ${kpi('Bills', fmtMoney(sum(recs('bills').filter(b => b.status === 'Paid'), 'netAmount')), `paid · ${count('bills', 'status', ['Submitted', 'Verified'])} waiting`, '#m/bills')}
-      ${kpi('Citizen requests', count('citizenRequests', 'status', ['New', 'Under Review']), `open of ${recs('citizenRequests').length}`, '#m/citizenRequests')}
-      ${kpi('Families', recs('families').length, `${recs('beneficiaries').length} beneficiaries`, '#m/families')}
-      ${kpi('Applications', count('applications', 'status', ['Submitted', 'Under Verification', 'Approved']), `pending · ${fmtMoney(sum(recs('applications').filter(a => a.status === 'Disbursed'), 'amountApproved'))} disbursed`, '#m/applications')}
-      ${kpi('Donations', fmtMoney(sum(recs('receipts').filter(x => x.status !== 'Cancelled'), 'amount')), `${recs('donors').length} donors`, '#m/receipts')}
-      ${kpi('Vouchers paid', fmtMoney(sum(recs('vouchers').filter(v => v.status === 'Paid'), 'amount')), `${count('vouchers', 'status', ['Draft', 'Approved'])} waiting`, '#m/vouchers')}
-      ${kpi('Open tasks', tasksOpen.length, `${late(tasksOpen, 'dueDate').length} overdue`, '#m/tasks')}
-    </div>
-    <div class="grid2">
-      <div>
-        ${secBlock('d-status', 'Works by status', W.length ? `<div class="stack">${byStatus.map(x => `<i style="width:${x.n / W.length * 100}%;background:${x.c}" title="${esc(x.s)}: ${x.n}"></i>`).join('')}</div><div class="legend">${byStatus.map(x => `<span><i style="background:${x.c}"></i>${esc(x.s)} ${x.n}</span>`).join('')}</div>` : '<p class="empty">No works yet.</p>')}
-        ${secBlock('d-due', 'Works due in the next 30 days or late', listOr(dueWorks.map(w => rowLink('works', w, [`${esc(linkTitle('mohallas', w.mohalla))} · target ${esc(fmtDate(w.targetDate))}`, w.targetDate < t ? pill('Late') : progBar(w.progress)])), 'Nothing due.'))}
-        ${secBlock('d-moh', 'Works by mohalla', byMohalla.length ? `<div class="tbl-wrap"><table><thead><tr><th>Mohalla</th><th class="r">Works</th><th class="r">Sanctioned</th><th>Average progress</th></tr></thead><tbody>${byMohalla.map(x => `<tr class="click" data-go="${recHref('mohallas', x.mh.id)}"><td>${esc(x.mh.name)}</td><td class="r num">${x.n}</td><td class="r num">${fmtMoney(x.sanc)}</td><td>${progBar(x.prog)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="empty">No works linked to a mohalla yet.</p>')}
+    <section class="ov-card">
+      <div class="ov-head"><h1>Mohalla overview</h1><div class="row-actions no-print">
+        <button class="btn" id="dRefresh"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg>Refresh</button>
+        ${can.print('dashboard') ? '<button class="btn" onclick="print()">Print</button>' : ''}
+        <button class="btn soft" id="dHide" aria-expanded="${!dashUi.hidden}">${dashUi.hidden ? 'Show' : 'Hide'}</button></div></div>
+      <p class="ov-sub">${esc(state.settings?.subtitle || 'Telangana')} · ${esc(fmtDate(t))} · updated ${esc(updated)}</p>
+      <div id="dBody" ${dashUi.hidden ? 'hidden' : ''}>
+        ${kpis ? `<div class="kpis2">${kpis}</div>` : ''}
+        ${charts ? `<div class="cgrid">${charts}</div>` : ''}
+        ${lists ? `<div class="cgrid">${lists}</div>` : ''}
       </div>
-      <div>
-        ${secBlock('d-upd', 'Latest progress updates', listOr(recentUpd.map(u => rowLink('progressUpdates', u, [`${esc(linkTitle('works', u.work))} · ${esc(fmtDate(u.updateDate))}`, u.stage ? pill(u.stage) : ''])), 'No updates yet.'))}
-        ${secBlock('d-tasks', 'Open tasks and events', listOr(tasksOpen.sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 10).map(x => rowLink('tasks', x, [`${esc(linkTitle('employees', x.assignedTo) || 'Unassigned')}${x.dueDate ? ' · due ' + esc(fmtDate(x.dueDate)) : ''}`, x.dueDate && x.dueDate < t ? pill('Late') : pill(x.status)])), 'No open tasks.'))}
-        ${secBlock('d-follow', 'Donor follow-ups due', listOr(followUps.map(v => rowLink('donorVisits', v, [`${esc(linkTitle('donors', v.donor))} · ${esc(fmtDate(v.nextFollowUp))}`, pill(v.outcome)])), 'No follow-ups due.'))}
-      </div>
-    </div>`;
-  wireHide(main);
-  main.onclick = e => { const tr = e.target.closest('tr[data-go]'); if (tr) location.hash = tr.dataset.go; };
+    </section>`;
+  $('#dRefresh').onclick = () => { dashUi.at = Date.now(); viewDashboard(main); toast('Up to date.'); };
+  $('#dHide').onclick = () => { dashUi.hidden = !dashUi.hidden; viewDashboard(main); };
+  main.onclick = e => {
+    const tg = e.target.closest('[data-tbl]'); if (tg) { const id = tg.dataset.tbl; if (dashUi.tables.has(id)) dashUi.tables.delete(id); else dashUi.tables.add(id); return viewDashboard(main); }
+    const go = e.target.closest('[data-go]'); if (go) location.hash = go.dataset.go;
+  };
 }
 
 /* ---------- settings (Admin only): the gear menu beside the profile picture ---------- */
