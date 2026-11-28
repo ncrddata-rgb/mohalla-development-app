@@ -61,6 +61,18 @@ a { color: var(--accent); }
 .gear-menu .gm-sub { max-height: 50vh; overflow-y: auto; background: var(--sunken); border-bottom: 1px solid var(--line); }
 .gear-menu .gm-sub a { padding: 8px 16px 8px 30px; font-size: 14px; border-bottom: 0; }
 .gear-menu .gm-sub a:hover { background: var(--surface); }
+.share-btn span { margin-left: 2px; }
+.team-tbl tr.off td { color: var(--muted); }
+.team-acts { white-space: nowrap; }
+.team-acts .btn { margin-left: 4px; }
+.seg { display: inline-flex; margin-left: 4px; }
+.seg .btn { margin: 0; border-radius: 0; }
+.seg .btn:first-child { border-radius: 8px 0 0 8px; }
+.seg .btn:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+.seg .btn.on { background: var(--done-soft); color: var(--done); border-color: color-mix(in srgb, var(--done) 40%, var(--line)); font-weight: 600; }
+.seg .btn.on-off { background: var(--late-soft); color: var(--late); font-weight: 600; }
+.btn.danger-text { color: var(--late); }
+@media (max-width: 700px) { .share-btn span { display: none; } }
 .brand-logo { width: 34px; height: 34px; object-fit: contain; border-radius: 6px; flex: none; }
 .gate .gate-logo { width: 88px; height: 88px; object-fit: contain; }
 .sub-tabs { display: flex; gap: 6px; margin-bottom: 14px; }
@@ -628,8 +640,9 @@ function route() {
     if (id && more === 'edit') return { view: 'form', mod, id: decodeURIComponent(id) };
     return { view: id ? 'record' : 'list', mod, id: id && decodeURIComponent(id) };
   }
-  if ((a === 'settings' || a === 'team') && can.anySettings()) {
-    const want = a === 'team' ? 'users' : mod;
+  if (a === 'team' && can.team()) return { view: 'team' };
+  if (a === 'settings' && can.anySettings()) {
+    const want = mod;
     const sub = SETTINGS.some(x => x.id === want) && can.set(want) ? want : SETTINGS.find(x => can.set(x.id)).id;
     return { view: 'settings', sub, item: sub === want && id ? decodeURIComponent(id) : undefined, more: sub === want && more ? decodeURIComponent(more) : undefined };
   }
@@ -658,6 +671,7 @@ const NAV_ICONS = {
   receipts: '<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 9h8M8 13h6"/>',
   vouchers: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
   tasks: '<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+  team: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   employees: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/>'
 };
 const navIcon = id => NAV_ICONS[id] ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[id]}</svg>` : '';
@@ -665,7 +679,7 @@ const navIcon = id => NAV_ICONS[id] ? `<svg width="18" height="18" viewBox="0 0 
 const closedGrps = new Set();
 function render() {
   const rt = route(), u = state.user;
-  const cur = rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
+  const cur = rt.view === 'team' ? 'team' : rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
   const nav = (id, label, href, n) => `<a href="${href}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
   const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
       <label class="small">View as <select class="field" id="demoAs" style="padding:3px 6px">${state.members.map(m => `<option value="${esc(m.email)}" ${m.email === u.email ? 'selected' : ''}>${esc(m.name)} (${esc(roleLabel(m.role))})</option>`).join('')}</select></label>
@@ -675,7 +689,7 @@ function render() {
       <button class="btn sm ghost menu-btn" id="menuBtn" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       ${logoUrl() ? `<img class="brand-logo" src="${esc(logoUrl())}" alt="">` : ''}<div class="brand"><b>${esc(appName())}</b><span>${esc(state.settings?.subtitle || 'Telangana')}</span></div>
       <div class="who">${can.anySettings() ? `<div class="gear-wrap"><button class="btn sm ghost icon-gear" id="gear" aria-haspopup="menu" aria-expanded="false" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => gearSubs(x.id) ? `<a role="menuitem" href="#settings/${x.id}" data-exp="${x.id}" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" data-sub="${x.id}" hidden>${gearSubs(x.id).map(([h, l]) => `<a role="menuitem" href="${h}">${esc(l)}</a>`).join('')}</div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}<div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
+          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => gearSubs(x.id) ? `<a role="menuitem" href="#settings/${x.id}" data-exp="${x.id}" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" data-sub="${x.id}" hidden>${gearSubs(x.id).map(([h, l]) => `<a role="menuitem" href="${h}">${esc(l)}</a>`).join('')}</div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}<button class="btn sm ghost share-btn" id="share" title="Share the app link"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Share</span></button><div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
         <span class="name small">${esc(u.name)}<br><span class="muted">${esc(roleLabel(role()))}</span></span>
         ${store.mode === 'live' ? '<button class="btn sm ghost" id="signout">Sign out</button>' : ''}</div>
     </div></header>
@@ -683,7 +697,7 @@ function render() {
     <div class="shell">
       <nav class="side" id="side" aria-label="Sections">
         ${can.view('dashboard') ? `<a href="#dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
-        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
+        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
     </div>`;
@@ -691,10 +705,12 @@ function render() {
   if (rt.view === 'list') viewList(main, rt.mod);
   else if (rt.view === 'record') viewRecord(main, rt.mod, rt.id);
   else if (rt.view === 'form') viewForm(main, rt.mod, rt.id);
+  else if (rt.view === 'team') { main.innerHTML = '<div class="section-head"><div><h1>Team</h1></div></div><div id="teamBody"></div>'; setUsers($('#teamBody', main), 'team'); }
   else if (rt.view === 'settings') viewSettings(main, rt.sub, rt.item, rt.more);
   else if (rt.view === 'noaccess') main.innerHTML = '<div class="section-head"><div><h1>No access</h1><p>Your role does not include this page. Ask an Admin if you need it.</p></div></div>';
   else viewDashboard(main);
   $('#signout')?.addEventListener('click', () => store.signOut());
+  $('#share')?.addEventListener('click', shareApp);
   const gear = $('#gear'), gm = $('#gearMenu');
   if (gear) {
     const close = () => { gm.hidden = true; gear.setAttribute('aria-expanded', 'false'); $$('[data-sub]', gm).forEach(x => { x.hidden = true; }); $$('[data-exp]', gm).forEach(x => x.classList.remove('open')); };
@@ -714,6 +730,14 @@ function render() {
     const t = e.target.closest('[data-grp]');
     if (t) { const i = +t.dataset.grp, box = t.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
     if (e.target.closest('a')) { side.classList.remove('open'); $('.scrim')?.remove(); } };
+}
+// Share: the phone's share sheet where there is one, otherwise copy the app link.
+const appLink = () => CFG.appUrl || location.origin + location.pathname;
+async function shareApp() {
+  const url = appLink(), text = `${appName()}: sign in with the Gmail address an Admin added for you.`;
+  if (navigator.share) { try { await navigator.share({ title: appName(), text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('App link copied. Paste it into WhatsApp or email.'); }
+  catch { prompt('Copy this app link:', url); }
 }
 const roleLabel = id => (ROLES.find(r => r.id === id) || {}).label || roleDef(id)?.name || (id ? 'Removed role' : '');
 const gearSubs = id => id === 'master' || id === 'beneficiary' ? [...(id === 'master' ? MASTERS : BEN_MASTERS).map(m => [`#settings/${id}/${m.id}`, m.label]), [`#settings/${id}/other`, 'Other lists']] : id === 'gateways' ? GW_ITEMS.map(x => [`#settings/gateways/${x.id}`, x.label]) : id === 'users' ? [['#settings/users', 'Users'], ['#settings/users/roles', 'Role Assignment']] : null;
@@ -1219,15 +1243,37 @@ function setUsers(body, item, more) {
   if (item === 'roles') { body.innerHTML = tabs + '<div id="roleBody"></div>'; return setRoles($('#roleBody', body), more); }
   if (item === 'person') return memberPage(body, more);
   const people = [...state.members].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
-  body.innerHTML = tabs + `
-    <div class="section-head"><p class="muted" style="margin:0">Only people listed here can sign in. Use their Gmail address.</p><button class="btn primary" id="addm">+ Add person</button></div>
-    <div class="tbl-wrap" style="margin-bottom:24px"><table><thead><tr><th>Name</th><th>Gmail</th><th>Role</th><th>Designation</th><th>District</th><th>Access</th><th></th></tr></thead><tbody>
-      ${people.map(p => `<tr><td>${esc(p.name)}</td><td>${esc(p.email)}</td><td>${esc(roleLabel(p.role))}</td><td>${esc(p.designation)}</td><td>${esc(p.district)}</td><td>${p.disabled ? pill('Off') : pill('Active')}</td>
-        <td class="acts"><button class="btn sm ghost" data-em="${esc(p.email)}">Edit</button></td></tr>`).join('')}
+  // Open items: open records that name this person in a field linked to users (such as a work's engineer)
+  const openItems = email => MOD_IDS.reduce((n, m) => n + MODS[m].fields.filter(x => x.type === 'link' && x.to === 'members').reduce((k, x) => k + recs(m).filter(rr => rr[x.key] === email && (!MODS[m].openWhen || MODS[m].openWhen.includes(rr.status))).length, 0), 0);
+  body.innerHTML = (item === 'team' ? '' : tabs) + `
+    <p class="muted" style="margin:0 0 14px">Access is limited to the people listed below, who sign in with their Gmail address. Only Admins can add, change or remove people, roles and settings. A person whose access is disabled cannot sign in or read anything.</p>
+    <div style="margin-bottom:14px"><button class="btn primary" id="addm">+ Add person</button></div>
+    <div class="tbl-wrap" style="margin-bottom:18px"><table class="team-tbl"><thead><tr><th>Name</th><th>Role</th><th>Designation</th><th>Phone</th><th class="r">Open items</th><th></th></tr></thead><tbody>
+      ${people.map(p => { const self = p.email === state.user.email; return `<tr class="${p.disabled ? 'off' : ''}"><td><b>${esc(p.name || '')}</b><br><span class="small muted">${esc(p.email)}</span></td><td>${esc(roleLabel(p.role))}</td><td>${esc(p.designation)}</td><td>${esc(p.phone)}</td><td class="r num">${openItems(p.email)}</td>
+        <td class="acts team-acts"><button class="btn sm" data-em="${esc(p.email)}">Edit</button>
+          ${self ? '' : `<span class="seg"><button class="btn sm ${p.disabled ? '' : 'on'}" data-en="${esc(p.email)}" ${p.disabled ? '' : 'aria-pressed="true"'}>Enable</button><button class="btn sm ${p.disabled ? 'on-off' : ''}" data-dis="${esc(p.email)}" ${p.disabled ? 'aria-pressed="true"' : ''}>Disable</button></span>`}
+          <button class="btn sm" data-inv="${esc(p.email)}">Invite</button>
+          ${self ? '' : `<button class="btn sm danger-text" data-rm="${esc(p.email)}">Remove</button>`}</td></tr>`; }).join('')}
     </tbody></table></div>
     <p class="small muted">Roles and what each may do are under <a href="#settings/users/roles">Role Assignment</a>.</p>`;
   $('#addm').onclick = () => openMember();
-  $$('[data-em]', body).forEach(b => b.onclick = () => openMember(b.dataset.em));
+  body.onclick = async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const em = b.dataset.em || b.dataset.en || b.dataset.dis || b.dataset.inv || b.dataset.rm;
+    const p = state.members.find(x => x.email === em); if (!p) return;
+    const who = p.name || p.email;
+    try {
+      if (b.dataset.em) return openMember(em);
+      if (b.dataset.en && p.disabled) { await store.saveMember(em, { disabled: false }); toast(`${who} can sign in again.`); }
+      if (b.dataset.dis && !p.disabled) { if (!confirm(`Disable ${who}? They will not be able to sign in until you enable them again.`)) return; await store.saveMember(em, { disabled: true }); toast(`${who} is disabled.`); }
+      if (b.dataset.inv) {
+        const subject = `You're invited to ${appName()}`;
+        const text = `Hello ${p.name || ''},\n\nYou have been given access to ${appName()} as ${roleLabel(p.role)}.\n\nOpen ${appLink()} and click "Sign in with Google" using this Gmail address: ${p.email}\n\nThank you.`;
+        location.href = `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
+      }
+      if (b.dataset.rm) { if (!confirm(`Remove ${who}? They will no longer be able to sign in. Their past records stay.`)) return; await store.deleteMember(em); toast(`${who} removed.`); }
+    } catch (err) { console.error(err); toast('Could not save. Only Admins can change the team.'); }
+  };
 }
 
 // Settings → Beneficiary Data Master → Eligibility Template. Each template is a set of criteria on
@@ -1722,8 +1768,9 @@ const openMember = email => { location.hash = `#settings/users/person/${encodeUR
 function memberPage(body, email) {
   const p = email && email !== 'new' ? state.members.find(m => m.email === email) : null;
   const self = p && p.email === state.user.email;
-  const done = () => { location.replace('#settings/users'); };
-  body.innerHTML = `<p class="crumbs"><a href="#settings/users">← Users</a></p><form id="mf" class="page-form" novalidate><fieldset class="pf-box"><legend>${p ? 'Edit person' : 'Add person'}</legend>
+  const from = prevHash === '#team' ? '#team' : '#settings/users';
+  const done = () => { location.replace(from); };
+  body.innerHTML = `<p class="crumbs"><a href="${from}">← ${from === '#team' ? 'Team' : 'Users'}</a></p><form id="mf" class="page-form" novalidate><fieldset class="pf-box"><legend>${p ? 'Edit person' : 'Add person'}</legend>
     <div><div class="form pf-grid" style="margin-top:14px">
       <label><span>Name <span class="req">*</span></span><input class="field" name="name" value="${esc(p?.name)}" required></label>
       <label><span>Gmail address <span class="req">*</span></span><input class="field" type="email" name="email" value="${esc(p?.email)}" ${p ? 'disabled' : ''} required></label>
@@ -1733,7 +1780,7 @@ function memberPage(body, email) {
       <label>Phone<input class="field" type="tel" name="phone" value="${esc(p?.phone)}"></label>
       ${p && !self ? `<label class="chk"><input type="checkbox" name="disabled" ${p.disabled ? 'checked' : ''}>Turn off access</label>` : ''}
     </div>${self ? '<p class="small muted">You cannot change your own role or turn off your own access.</p>' : ''}</div></fieldset>
-    <div class="pf-foot">${p && !self ? '<button type="button" class="btn danger" id="mdel">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary">${p ? 'Update' : 'Submit'}</button><a class="btn" href="#settings/users">Cancel</a></div></form>`;
+    <div class="pf-foot">${p && !self ? '<button type="button" class="btn danger" id="mdel">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary">${p ? 'Update' : 'Submit'}</button><a class="btn" href="${from}">Cancel</a></div></form>`;
   const f = $('#mf');
   f.onsubmit = async e => {
     e.preventDefault();
