@@ -54,3 +54,4 @@ Dated log of what was built and decided, oldest first.
 
 - Navy top bar, line icons in the left menu, active item as a soft blue pill with an accent bar.
 - Dashboard is one "Mohalla overview" card with Refresh, Print and Hide, an "updated" time, KPI tiles with coloured icon squares and left edges, and chart cards (navy top edge, accent-bar titles, donuts with the total in the middle, progress bars) that switch to a table view. Lists of due works, updates, tasks and follow-ups sit below in the same cards. Tiles and charts only show modules the person's role may view.
+- Lighter colours at the owner's request: pale blue top bar with dark text, soft tinted icon squares, lighter chart colours and card edges.
