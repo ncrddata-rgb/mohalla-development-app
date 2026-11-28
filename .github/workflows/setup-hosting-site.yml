@@ -1,0 +1,39 @@
+name: Set up the mohalla-development web address
+# One-off helper, started by hand from the Actions tab. Creates the Firebase Hosting site
+# "mohalla-development" (https://mohalla-development.web.app) and allows it for Google sign-in.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/firebase
+      - name: Check the address is live already
+        run: curl -s -o /dev/null -w "mohalla-development.web.app answers HTTP %{http_code}\n" https://mohalla-development.web.app/ || true
+      - name: Create the Hosting site
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          P=mohalla-development-app
+          curl -s -H "Authorization: Bearer $TOKEN" "https://firebasehosting.googleapis.com/v1beta1/projects/$P/sites" | grep -o '"name": *"[^"]*"' || true
+          curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{}' \
+            "https://firebasehosting.googleapis.com/v1beta1/projects/$P/sites?siteId=mohalla-development"
+          echo
+      - name: Allow the new address for Google sign-in
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          P=mohalla-development-app
+          CUR=$(curl -s -H "Authorization: Bearer $TOKEN" -H "X-Goog-User-Project: $P" "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config")
+          echo "$CUR" | python3 -c "import sys,json; print('Current domains:', json.load(sys.stdin).get('authorizedDomains'))"
+          BODY=$(echo "$CUR" | python3 -c "import sys,json; d=json.load(sys.stdin).get('authorizedDomains',[]); n='mohalla-development.web.app'; d=d+[n] if n not in d else d; print(json.dumps({'authorizedDomains':d}))")
+          curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H "X-Goog-User-Project: $P" -H "Content-Type: application/json" -d "$BODY" \
+            "https://identitytoolkit.googleapis.com/admin/v2/projects/$P/config?updateMask=authorizedDomains" \
+            | python3 -c "import sys,json; r=json.load(sys.stdin); print('Now:', r.get('authorizedDomains', r))"
