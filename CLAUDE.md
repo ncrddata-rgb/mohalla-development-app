@@ -28,4 +28,5 @@ A tracker for mohalla development works and welfare in Telangana, built the same
 
 - Clean, professional, subtle styling: tinted section headings with a left accent bar, even spacing, no loud colours.
 - Every Hide/Show section starts hidden on each page open, with no remembered state.
+- **Always include the app link https://mohalla-development-app.web.app in every message or update to the owner** (the owner's standing instruction, 28 Nov 2026).
 - The owner isn't a developer. Explain in plain words with click-by-click steps, and confirm before anything that changes live data or settings.
