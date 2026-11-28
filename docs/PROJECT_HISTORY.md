@@ -48,3 +48,4 @@ Dated log of what was built and decided, oldest first.
 - Settings removed from the left menu at the owner's request; they open only from the gear beside the profile picture.
 - Left-menu groups (Development, Welfare, Fundraising, Team) have a small arrow to hide or show them (first Hide and Show buttons, changed to an arrow at the owner's request). They start shown and are not remembered after a reload, in line with the owner's no-remembered-state preference.
 - Left-menu group headings restyled: tinted row with a left accent bar, hover highlight, the group holding the open page in the accent colour, smooth arrow turn and a soft focus ring.
+- Left menu reordered: Dashboard, Welfare, Development, then the rest. Dashboard styled like the group headings.

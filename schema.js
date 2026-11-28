@@ -35,8 +35,8 @@ window.SCHEMA = {
 
   // Menu groups, in order. Each module id must appear in `modules` below.
   menu: [
-    { label: 'Development', items: ['works', 'progressUpdates', 'bills', 'citizenRequests', 'mohallas', 'contractors'] },
     { label: 'Welfare', items: ['families', 'beneficiaries', 'applications', 'referrals'] },
+    { label: 'Development', items: ['works', 'progressUpdates', 'bills', 'citizenRequests', 'mohallas', 'contractors'] },
     { label: 'Fundraising', items: ['donors', 'donorVisits', 'receipts', 'vouchers'] },
     { label: 'Team', items: ['tasks', 'employees'] }
   ],

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261128141837">
+<meta name="app-build" content="20261128142820">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -125,6 +125,8 @@ a { color: var(--accent); }
 .side .grp-tog svg { flex: none; opacity: .75; transition: transform .2s ease; }
 .side .grp-tog[aria-expanded="false"] svg { transform: rotate(-90deg); }
 .side .grp-items { padding-top: 2px; }
+.side a.grp-link { display: flex; margin-top: 4px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+.side a.grp-link[aria-current="page"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .side .grp-tog:hover { background: var(--sunken); }
 @media (max-width: 860px) {
   .shell { grid-template-columns: 1fr; }
@@ -598,7 +600,7 @@ function render() {
     ${demo}
     <div class="shell">
       <nav class="side" id="side" aria-label="Sections">
-        ${can.view('dashboard') ? nav('dashboard', 'Dashboard', '#dashboard') : ''}
+        ${can.view('dashboard') ? `<a href="#dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span>Dashboard</span></a>` : ''}
         ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
