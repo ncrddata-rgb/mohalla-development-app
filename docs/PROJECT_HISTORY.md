@@ -80,3 +80,14 @@ Compared with a screen recording of the old software's Settings menu.
 - Extra details per option, as in the old software: Bank Branch (bank, account no, IFSC, opening balance), Qurbani Area Allotment (district, area code, linked beneficiary area, rep name and mobile, map link, Day 1 to 3 allotted, notes), Financial Year (from and to dates), Area Code (district, code, map link), Division (area code, assembly constituency, ward), Sub-Division (area code, assignee, description, house nos), MP Constituency (code), Assembly Constituency (MP constituency, code), Ward No (assembly constituency, ward number), Other Question Category (manual number) and Other Questions (Option 1 to 4, manual number). Questions with options become dropdowns.
 - Old options not carried over because this app has no matching feature: Guardian/Sponsor ID, Aadhaar on receipts, On Behalf Of, other org types, donor login (banner, redirect, notes, sponsors), Qurbani tracking page, payment link generation and route message.
 - `firestore.rules`: custom roles with Master edit may also change `org`. Needs publishing by hand.
+
+## 17 Dec 2026: Yes/No questions as in the old software
+
+From a second screen recording of the old software's Add Beneficiary and Add Family forms:
+
+- Every Yes/No style question (any choice list starting with "Yes") and Beneficiary Type are round buttons instead of drop-down lists. Stored values are unchanged.
+- Follow-up fields show only after Yes (`show: [key, 'Yes']` in schema.js): Aadhaar No and corrections, Ration Card, Birth Certificate, Passport, Voter ID and Driving License corrections, Bank A/C Type and corrections, each SIR document's "Corrections: Yes/No", the health details, About Activity, and the disability details. If a question is changed away from Yes, its follow-up answers are emptied on save. A saved follow-up answer whose question was never answered stays on view, so nothing saved is hidden.
+- New fields: Aadhaar Card Corrections (Name, Father / Husband Name, Date of Birth, Address, Bio Metric Update, Mobile Number Update, Gender), Bank A/C Type, Bank Details Corrections (Name, Father / Husband's Name, Change Photo, Address Update, Change of Nominee, Change of Mobile Number) and SIR 1 to 12 "Corrections". The single "SIR Documents Needing Correction" list is kept for old records only (`legacy: true`).
+- New families start with Water Connection and Toilet on No.
+- Each form section has its own Reset button.
+- No Firestore rules change: the rules don't list record fields.

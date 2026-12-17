@@ -322,6 +322,11 @@ dialog::backdrop { background: rgba(10,15,12,.45); }
 .form.pf-grid .full { grid-column: 1 / -1; }
 .pf-foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line); }
 .pf-foot .spacer { flex: 1; }
+.pf-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pf-sec .sec-reset { font-weight: 500; padding: 2px 10px; }
+.form [hidden] { display: none !important; }
+.form fieldset.radios .opts { gap: 4px 18px; padding: 2px 0; }
+.form fieldset.radios .opts input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .pf-next { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13.5px; }
 .pf-next > span { color: var(--muted); font-size: 12.5px; }
 .pf-next label { display: inline-flex; gap: 6px; align-items: center; }
@@ -974,7 +979,8 @@ function viewRecord(main, mod, id) {
   if (!r) { main.innerHTML = `<p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p><p class="empty">This ${esc(m.one.toLowerCase())} was not found. It may have been deleted.</p>`; return; }
   // Sections of fields, as in the form
   const groups = []; let g = { label: '', fields: [] };
-  m.fields.forEach(x => { if (x.section) { if (g.fields.length) groups.push(g); g = { label: x.section, fields: [] }; } else if (x.type !== 'files') g.fields.push(x); });
+  const skip = x => (x.legacy || x.show) && !hasVal(r[x.key]) && (x.legacy || r[x.show[0]] !== x.show[1]);
+  m.fields.forEach(x => { if (x.section) { if (g.fields.length) groups.push(g); g = { label: x.section, fields: [] }; } else if (x.type !== 'files' && !skip(x)) g.fields.push(x); });
   if (g.fields.length) groups.push(g);
   const fileFields = m.fields.filter(x => x.type === 'files');
   // Other modules that link to this one, such as a family's members
@@ -1070,6 +1076,21 @@ dlg.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.t
 dlg.addEventListener('close', () => { dlg.className = ''; if (state.ready) render(); });
 function openDialog(html, cls = '') { dlg.onclick = null; dlg.className = cls; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); return dlg; }
 
+// Choices shown as round buttons: Yes/No style lists (first choice "Yes") and fields marked radio in schema.js
+const asRadio = (mod, x) => x.type === 'select' && !x.master && !x.parentKey && (x.radio || formChoices(mod, x)[0] === 'Yes');
+const hasVal = v => !(v === '' || v == null || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length));
+// A field with `show: [key, value]` is on view while `key` has that value. A saved value whose
+// question was never answered stays on view, so nothing already saved is hidden.
+function wireShow(form, fields, r) {
+  const deps = fields.filter(x => x.show);
+  const cur = k => { const el = form.elements[k]; return el ? String(el.value ?? '') : ''; };
+  const apply = () => deps.forEach(x => { const w = form.querySelector(`[data-show-for="${x.key}"]`); if (!w) return; const pv = cur(x.show[0]); w.hidden = !(pv === x.show[1] || (!pv && r && hasVal(r[x.key]))); });
+  apply();
+  form.addEventListener('change', apply);
+  // Fields to empty on save: their question was answered with something other than the value that shows them
+  return () => deps.filter(x => { const pv = cur(x.show[0]); return pv && pv !== x.show[1]; });
+}
+const emptyOf = x => x.type === 'multi' ? [] : x.type === 'check' ? false : '';
 function inputFor(mod, x, v) {
   const rq = isReq(mod, x), id = `f-${x.key}`, req = rq ? ' required' : '';
   const lab = `<span>${esc(x.label)}${rq ? ' <span class="req">*</span>' : ''}${x.type === 'money' ? ' (₹)' : x.type === 'pct' ? ' (%)' : ''}</span>`;
@@ -1078,6 +1099,7 @@ function inputFor(mod, x, v) {
     case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
     case 'questions': return questionsInput(x, v);
     case 'select': if (x.master && !choicesOf(mod, x).length && !x.parentKey) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+      if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
     case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
@@ -1152,14 +1174,19 @@ function viewForm(main, mod, id) {
   const val = x => r ? r[x.key] : preset[x.key] ?? (x.today ? todayISO() : x.me ? state.user.email : x.type === 'check' ? false : x.def && choicesOf(mod, x).includes(x.def) ? x.def : '');
   // Fields grouped by their section headings, each section in a wide grid
   const groups = []; let g = { label: '', html: [] };
-  m.fields.forEach(x => { if (x.section) { if (g.html.length) groups.push(g); g = { label: x.section, html: [] }; } else if (x.type !== 'files') g.html.push(inputFor(mod, x, val(x))); });
+  m.fields.forEach(x => {
+    if (x.section) { if (g.html.length) groups.push(g); g = { label: x.section, html: [] }; return; }
+    if (x.type === 'files' || (x.legacy && !hasVal(val(x)))) return;
+    const h = inputFor(mod, x, val(x));
+    g.html.push(x.show ? h.replace(/^<(label|fieldset)/, `<$1 data-show-for="${x.key}"`) : h);
+  });
   if (g.html.length) groups.push(g);
   const hasFiles = m.fields.some(x => x.type === 'files');
   main.innerHTML = `
     <p class="crumbs"><a href="${back}">← ${r ? esc(titleOf(mod, r)) : esc(m.label)}</a></p>
     <form id="rf" class="page-form" novalidate>
       <fieldset class="pf-box"><legend>${r ? 'Edit' : 'Add'} ${esc(m.one)} Details</legend>
-        ${groups.map(gr => `${gr.label ? `<h2 class="pf-sec">${esc(gr.label)}</h2>` : ''}<div class="form pf-grid">${gr.html.join('')}</div>`).join('')}
+        ${groups.map((gr, i) => `${gr.label ? `<h2 class="pf-sec" data-sec-label="${esc(gr.label)}"><span>${esc(gr.label)}</span><button type="button" class="btn sm sec-reset" data-secreset="${i}" title="Clear the answers in ${esc(gr.label)}">Reset</button></h2>` : ''}<div class="form pf-grid" data-sec="${i}">${gr.html.join('')}</div>`).join('')}
         ${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}
       </fieldset>
       <div class="pf-foot">${r && can.del(mod) ? '<button type="button" class="btn danger" id="fdel">Delete</button>' : ''}<span class="spacer"></span>
@@ -1168,14 +1195,25 @@ function viewForm(main, mod, id) {
     </form>`;
   const form = $('#rf');
   linkDeps(form, mod, m.fields);
-  if (mod === 'beneficiaries') { const h = $$('.pf-sec', form).find(x => x.textContent === 'SIR voter list'); h?.insertAdjacentHTML('afterend', sirCheck()); }
+  const toEmpty = wireShow(form, m.fields, r);
+  if (mod === 'beneficiaries') $('.pf-sec[data-sec-label="SIR voter list"]', form)?.insertAdjacentHTML('afterend', sirCheck());
+  // Each section's Reset clears that section's answers (nothing is saved until Submit or Update)
+  $$('[data-secreset]', form).forEach(b => b.onclick = () => {
+    $$('input, select, textarea', $(`[data-sec="${b.dataset.secreset}"]`, form)).forEach(el => {
+      if (el.disabled) return;
+      if (el.type === 'checkbox' || el.type === 'radio') el.checked = false; else el.value = '';
+    });
+    form.dispatchEvent(new Event('change'));
+    toast(`${b.closest('.pf-sec').dataset.secLabel} cleared. Nothing is saved until you press ${r ? 'Update' : 'Submit'}.`);
+  });
   $('#fdel')?.addEventListener('click', () => confirmDelete(mod, id));
   $('#freset').onclick = () => { if (confirm('Clear your changes and start this form again?')) viewForm(main, mod, id); };
   form.onsubmit = async e => {
     e.preventDefault();
     const miss = m.fields.find(x => isReq(mod, x) && !String(form.elements[x.key]?.value || '').trim());
-    if (miss) { form.elements[miss.key].focus(); return toast(`Please fill in ${miss.label}.`); }
+    if (miss) { const el = form.elements[miss.key]; (el.focus ? el : el[0])?.focus(); return toast(`Please fill in ${miss.label}.`); }
     const data = readForm(form, m.fields);
+    toEmpty().forEach(x => { data[x.key] = emptyOf(x); });
     if (orgBlocks(mod, data, id, form)) return;
     if (!r) m.fields.filter(x => x.type === 'auto').forEach(x => { data[x.key] = recs(mod).reduce((mx, y) => Math.max(mx, num(y[x.key])), 0) + 1; });
     const btn = $('#fsave'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
