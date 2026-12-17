@@ -68,3 +68,15 @@ Compared with a screen recording of the old software's Family and Beneficiary pa
 - "Check Name in SIR 2002 Voter List" button in the beneficiary form and page, opening the CEO Telangana SIR 2002 page (https://ceotelangana.nic.in/SIR_2002.html) in a new tab.
 - Beneficiary list: Applications button on each row (pop-up with "+ Add Application"), and an "Added from / to" date filter on the date the record was added (`dateFilter: true` in schema.js; Download Excel follows it).
 - No new fields or stored values, so no data or rules changes.
+
+## 17 Dec 2026: organisation settings and richer master lists
+
+Compared with a screen recording of the old software's Settings menu.
+
+- Master → Upload Logo is now the organisation settings page, like the old one: App, Receipt & Voucher, Thermal printer and Applicant logos; WhatsApp and calling numbers, a note and NGO cash opening balance; and rules: PAN mandatory for receipts, beneficiary Aadhaar No mandatory, duplicate Aadhaar (Allow, Warn, Block), 10-digit mobile numbers, image quality (Normal, HD) and Qurbani days shown. Stored in settings `org`.
+- The logos and contact numbers print at the top of record pages. Receipts have a Thermal print button (80 mm). The dashboard shows Cash in hand when an opening balance is set.
+- Beneficiaries gained an Aadhaar No field (`aadhaarNo`), checked for 12 digits and duplicates.
+- Master lists have an Active switch: switched-off options stay on old records but are not offered in forms. Each option shows who added or changed it and when. Lists over 12 options get a search box.
+- Extra details per option, as in the old software: Bank Branch (bank, account no, IFSC, opening balance), Qurbani Area Allotment (district, area code, linked beneficiary area, rep name and mobile, map link, Day 1 to 3 allotted, notes), Financial Year (from and to dates), Area Code (district, code, map link), Division (area code, assembly constituency, ward), Sub-Division (area code, assignee, description, house nos), MP Constituency (code), Assembly Constituency (MP constituency, code), Ward No (assembly constituency, ward number), Other Question Category (manual number) and Other Questions (Option 1 to 4, manual number). Questions with options become dropdowns.
+- Old options not carried over because this app has no matching feature: Guardian/Sponsor ID, Aadhaar on receipts, On Behalf Of, other org types, donor login (banner, redirect, notes, sponsors), Qurbani tracking page, payment link generation and route message.
+- `firestore.rules`: custom roles with Master edit may also change `org`. Needs publishing by hand.

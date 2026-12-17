@@ -34,7 +34,7 @@ service cloud.firestore {
     // Settings parts a custom role may change, by the Settings pages it was given "edit" on.
     function settingKeys() {
       return (perm('set_plan', 'edit') ? ['projectName', 'subtitle'] : [])
-        .concat(perm('set_master', 'edit') ? ['masters', 'logo', 'choices'] : [])
+        .concat(perm('set_master', 'edit') ? ['masters', 'logo', 'choices', 'org'] : [])
         .concat(perm('set_beneficiary', 'edit') ? ['choices', 'benMasters'] : [])
         .concat(perm('set_gateways', 'edit') ? ['gateways', 'templates', 'campaigns'] : []);
     }

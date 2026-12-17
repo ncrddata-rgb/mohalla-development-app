@@ -105,6 +105,26 @@ a { color: var(--accent); }
 .mst-jump { display: none; }
 .logo-box { display: grid; place-items: center; width: 160px; height: 160px; border: 1px dashed var(--line); border-radius: 12px; background: var(--sunken); margin-bottom: 12px; }
 .logo-box img { max-width: 140px; max-height: 140px; object-fit: contain; }
+.logo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px; margin-bottom: 18px; }
+.logo-card { display: grid; gap: 6px; align-content: start; border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--surface); }
+.logo-card .logo-box { width: 120px; height: 120px; margin: 4px 0; }
+.logo-card .logo-box img { max-width: 104px; max-height: 104px; }
+.rule { display: flex; justify-content: space-between; align-items: center; gap: 10px 18px; flex-wrap: wrap; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.rule .opts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; }
+.rule .opts label { display: inline-flex; gap: 6px; align-items: center; }
+#orgf section { margin-bottom: 18px; }
+.opt-row.mrow { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.mrow.is-off .mname { color: var(--muted); text-decoration: line-through; }
+.mrow .mdet { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.switch { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.switch input { width: 34px; height: 18px; appearance: none; -webkit-appearance: none; border-radius: 9px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; margin: 0; }
+.switch input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::after { left: 18px; }
+.switch input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ro .switch input, .ro .rule input, .ro #orgf input, .ro #orgf textarea { pointer-events: none; }
+.print-head { display: none; }
+@media (max-width: 640px) { .opt-row.mrow { grid-template-columns: minmax(0, 1fr) auto auto; } .opt-row.mrow > span:first-child { grid-column: 1 / -1; } }
 @media (max-width: 860px) { .mst { grid-template-columns: 1fr; } .mst-nav { display: none; } .mst-jump { display: block; margin-bottom: 4px; } }
 .set-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
 .set-tabs a { padding: 8px 12px; text-decoration: none; color: var(--muted); font-weight: 500; border-bottom: 2px solid transparent; margin-bottom: -1px; }
@@ -335,6 +355,8 @@ td.acts .row-btns { display: inline-flex; gap: 2px; margin-right: 4px; vertical-
 .gbtn { display: inline-flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
 @media print {
+  .print-head { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #bbb; padding-bottom: 8px; margin-bottom: 12px; }
+  .print-head img { width: 64px; height: 64px; object-fit: contain; }
   .topbar, .side, .banner, .no-print, .hide-btn, .toast, td.acts { display: none !important; }
   .shell { display: block; } body { background: #fff; }
   .dsec-body[hidden] { display: block !important; }
@@ -417,6 +439,31 @@ function masterList(id, under) {
   const old = masterUses(id).map(u => state.settings?.choices?.[`${u.mod}.${u.fld.key}`]).find(c => Array.isArray(c) && c.length);
   return old || d.defaults || [];
 }
+// Master options can carry extra details and be switched off (Active). Both live in the list's
+// bag beside the lists: `_details[<list key>]` and `_off[<list key>]`.
+const masterBag = id => state.settings?.[masterDef(id)?.store || 'masters'] || {};
+function masterOff(id, under) {
+  const d = masterDef(id), off = masterBag(id)._off || {};
+  if (!d) return new Set();
+  if (!d.parent || under) return new Set(off[masterKey(id, under)] || []);
+  return new Set(Object.entries(off).filter(([k]) => k.startsWith(id + ':')).flatMap(([, v]) => v || []));
+}
+function masterDetail(id, name, under) {
+  const d = masterDef(id), det = masterBag(id)._details || {};
+  if (!d) return null;
+  const keys = d.parent && !under ? Object.keys(det).filter(k => k.startsWith(id + ':')) : [masterKey(id, under)];
+  for (const k of keys) { const x = (Array.isArray(det[k]) ? det[k] : []).find(y => y.name === name); if (x) return x; }
+  return null;
+}
+// Choices offered in add and edit forms leave out options switched off; a record's own value is still shown.
+const formChoices = (mod, fld, under) => { const cs = choicesOf(mod, fld, under); if (!fld.master) return cs; const off = masterOff(fld.master, under); return off.size ? cs.filter(c => !off.has(c)) : cs; };
+// Organisation settings (Settings → Master → Upload Logo), kept in settings/main `org`.
+const org = () => state.settings?.org || {};
+const orgImg = k => { const v = org()[k] || ''; return typeof v === 'string' && v.startsWith('data:image/') ? v : ''; };
+const isReq = (mod, x) => !!x.req || (mod === 'beneficiaries' && x.key === 'aadhaarNo' && org().benAadhaarReq === 'Yes');
+const onlyDigits = v => String(v ?? '').replace(/\D/g, '');
+const isMobile10 = v => { const d = onlyDigits(v); return d.length === 10 || (d.length === 12 && d.startsWith('91')); };
+const masterCols = d => (d.cols || []).filter(c => !c.day || (Array.isArray(org().qurbaniDays) ? org().qurbaniDays : [1, 2, 3]).includes(c.day));
 const logoUrl = () => { const v = state.settings?.logo || ''; return v.startsWith('data:image/') ? v : ''; };
 const linkRec = (to, id) => to === 'members' ? state.members.find(m => m.email === id) : byId(to, id);
 const linkTitle = (to, id) => { const r = linkRec(to, id); return r ? titleOf(to, r) : ''; };
@@ -943,8 +990,9 @@ function viewRecord(main, mod, id) {
   };
   main.innerHTML = `
     <p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p>
+    ${printHead(mod)}
     <div class="section-head"><div><h1>${esc(titleOf(mod, r))}</h1><p class="small">${esc(m.one)}${r.updatedAt ? ` · last changed ${esc(fmtWhen(r.updatedAt))}${r.updatedBy ? ' by ' + esc(memberName(r.updatedBy)) : ''}` : ''}</p></div>
-      <div class="row-actions no-print">${can.edit(mod) ? '<button class="btn primary" id="edit">Edit</button>' : ''}${can.del(mod) ? '<button class="btn danger" id="del">Delete</button>' : ''}${can.print(mod) ? '<button class="btn" onclick="print()">Print</button>' : ''}</div></div>
+      <div class="row-actions no-print">${can.edit(mod) ? '<button class="btn primary" id="edit">Edit</button>' : ''}${can.del(mod) ? '<button class="btn danger" id="del">Delete</button>' : ''}${can.print(mod) ? '<button class="btn" onclick="print()">Print</button>' : ''}${mod === 'receipts' && can.print(mod) ? '<button class="btn" id="thermal">Thermal print</button>' : ''}</div></div>
     ${groups.map((gr, i) => gr.label && groups.length > 1 ? `<div class="dsec-head"><h2>${esc(gr.label)}</h2>${mod === 'beneficiaries' && gr.label === 'SIR voter list' ? `<a class="btn sm no-print" href="${SIR_2002_URL}" target="_blank" rel="noopener">Check Name in SIR 2002 Voter List ↗</a>` : ''}</div>${dl(gr.fields)}` : dl(gr.fields)).join('')}
     ${eligSection(mod, r)}
     ${fileFields.map(x => `<div class="dsec-head"><h2>${esc(x.label)}</h2></div><div class="files" data-files="${x.key}" style="margin-bottom:18px"><span class="muted small">Loading…</span></div>`).join('')}
@@ -952,6 +1000,7 @@ function viewRecord(main, mod, id) {
   wireHide(main);
   $('#edit', main)?.addEventListener('click', () => openForm(mod, id));
   $('#del', main)?.addEventListener('click', () => confirmDelete(mod, id));
+  $('#thermal', main)?.addEventListener('click', () => thermalPrint(r));
   main.onclick = e => {
     const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, om === 'beneficiaries' && key === 'family' ? benPreset(id) : om === 'applications' && key === 'beneficiary' ? { beneficiary: id, family: r.family || '' } : { [key]: id }); }
     const ed = e.target.closest('[data-editrel]'); if (ed) { const [om, rid] = ed.dataset.editrel.split('|'); return openForm(om, rid); }
@@ -999,13 +1048,14 @@ function shrink(file) {
   return new Promise((res, rej) => {
     const r = new FileReader(); r.onerror = rej;
     r.onload = () => { const img = new Image(); img.onerror = () => rej(new Error('That image could not be read.')); img.onload = () => {
-      let max = 1280, q = 0.72, out = '';
+      const hd = org().imageQuality === 'HD', cap = hd ? 800000 : 300000;
+      let max = hd ? 2048 : 1280, q = hd ? 0.85 : 0.72, out = '';
       for (let n = 0; n < 6; n++) {
         const s = Math.min(1, max / Math.max(img.width, img.height));
         const c = document.createElement('canvas'); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         out = c.toDataURL('image/jpeg', q);
-        if (out.length < 300000) break;
+        if (out.length < cap) break;
         max *= 0.8; q = Math.max(0.5, q - 0.06);
       }
       res(out);
@@ -1021,15 +1071,15 @@ dlg.addEventListener('close', () => { dlg.className = ''; if (state.ready) rende
 function openDialog(html, cls = '') { dlg.onclick = null; dlg.className = cls; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); return dlg; }
 
 function inputFor(mod, x, v) {
-  const id = `f-${x.key}`, req = x.req ? ' required' : '';
-  const lab = `<span>${esc(x.label)}${x.req ? ' <span class="req">*</span>' : ''}${x.type === 'money' ? ' (₹)' : x.type === 'pct' ? ' (%)' : ''}</span>`;
+  const rq = isReq(mod, x), id = `f-${x.key}`, req = rq ? ' required' : '';
+  const lab = `<span>${esc(x.label)}${rq ? ' <span class="req">*</span>' : ''}${x.type === 'money' ? ' (₹)' : x.type === 'pct' ? ' (%)' : ''}</span>`;
   const full = x.full || x.type === 'long' ? ' full' : '';
   switch (x.type) {
     case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
     case 'questions': return questionsInput(x, v);
     case 'select': if (x.master && !choicesOf(mod, x).length && !x.parentKey) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
-      return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...choicesOf(mod, x), ...(v && !choicesOf(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
-    case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...choicesOf(mod, x), ...vs.filter(c => !choicesOf(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
+      return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
+    case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
     case 'link': {
       const opts = x.to === 'members' ? state.members.filter(m => !m.disabled).map(m => [m.email, m.name || m.email]) : recs(x.to).map(r => [r.id, titleOf(x.to, r)]);
@@ -1049,7 +1099,7 @@ function inputFor(mod, x, v) {
 function linkDeps(form, mod, fields) {
   const deps = fields.filter(x => x.parentKey && form.elements[x.key] && form.elements[x.parentKey]);
   const fill = x => {
-    const el = form.elements[x.key], v = el.value, cs = choicesOf(mod, x, form.elements[x.parentKey].value || undefined);
+    const el = form.elements[x.key], v = el.value, cs = formChoices(mod, x, form.elements[x.parentKey].value || undefined);
     el.innerHTML = '<option value=""></option>' + [...cs, ...(v && !cs.includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('');
   };
   deps.forEach(x => {
@@ -1123,9 +1173,10 @@ function viewForm(main, mod, id) {
   $('#freset').onclick = () => { if (confirm('Clear your changes and start this form again?')) viewForm(main, mod, id); };
   form.onsubmit = async e => {
     e.preventDefault();
-    const miss = m.fields.find(x => x.req && !String(form.elements[x.key]?.value || '').trim());
+    const miss = m.fields.find(x => isReq(mod, x) && !String(form.elements[x.key]?.value || '').trim());
     if (miss) { form.elements[miss.key].focus(); return toast(`Please fill in ${miss.label}.`); }
     const data = readForm(form, m.fields);
+    if (orgBlocks(mod, data, id, form)) return;
     if (!r) m.fields.filter(x => x.type === 'auto').forEach(x => { data[x.key] = recs(mod).reduce((mx, y) => Math.max(mx, num(y[x.key])), 0) + 1; });
     const btn = $('#fsave'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
     try {
@@ -1144,12 +1195,49 @@ function viewForm(main, mod, id) {
     } catch (err) { console.error(err); btn.disabled = false; btn.textContent = label; toast(err.code === 'permission-denied' ? 'The database did not allow this change for your role.' : 'Could not save. Check your connection and try again.'); }
   };
 }
+// Rules from the organisation settings (Settings → Master → Upload Logo). True means: don't save.
+function orgBlocks(mod, data, id, form) {
+  const o = org(), stop = (key, msg) => { form.elements[key]?.focus?.(); toast(msg); return true; };
+  if (o.mobile10 === 'Yes') for (const x of MODS[mod].fields.filter(x => x.type === 'phone' && data[x.key])) if (!isMobile10(data[x.key])) return stop(x.key, `${x.label} must be a 10-digit mobile number.`);
+  if (mod === 'beneficiaries' && data.aadhaarNo) {
+    const d = onlyDigits(data.aadhaarNo);
+    if (d.length !== 12) return stop('aadhaarNo', 'Aadhaar No must have 12 digits.');
+    const rule = o.dupAadhaar || 'Warn';
+    const dup = rule !== 'Allow' && recs('beneficiaries').find(b => b.id !== id && onlyDigits(b.aadhaarNo) === d);
+    if (dup && rule === 'Block') return stop('aadhaarNo', `This Aadhaar No is already on ${titleOf('beneficiaries', dup)}.`);
+    if (dup && !confirm(`This Aadhaar No is already on ${titleOf('beneficiaries', dup)}. Save anyway?`)) return true;
+  }
+  if (mod === 'receipts' && o.receiptPanReq === 'Yes' && data.status !== 'Cancelled') {
+    if (!data.donor) return stop('donor', 'Please choose the donor. Receipts need a donor with a PAN.');
+    if (!String(byId('donors', data.donor)?.pan || '').trim()) return stop('donor', "This donor has no PAN yet. Add it on the donor's page first.");
+  }
+  return false;
+}
 // A new progress update moves its work's progress to the newest reported figure.
 async function afterSave(mod, id, data) {
   if (mod !== 'progressUpdates' || !data.work || data.progress === '' || !can.edit('works')) return;
   const latest = recs('progressUpdates').filter(u => u.work === data.work && u.id !== id && (u.updateDate || '') > (data.updateDate || ''));
   const w = byId('works', data.work);
   if (!latest.length && w && num(w.progress) !== num(data.progress)) await store.save('works', data.work, { progress: num(data.progress) });
+}
+// The name, logo and contact numbers at the top of printed record pages
+function printHead(mod) {
+  const o = org(), img = (['receipts', 'vouchers'].includes(mod) && orgImg('receiptLogo')) || (mod === 'applications' && orgImg('applicantLogo')) || logoUrl();
+  const contact = [o.callingNo && 'Phone ' + o.callingNo, o.whatsappNo && 'WhatsApp ' + o.whatsappNo].filter(Boolean).join(' · ');
+  return `<div class="print-head">${img ? `<img src="${esc(img)}" alt="">` : ''}<div><b>${esc(appName())}</b>${contact ? `<br><span class="small">${esc(contact)}</span>` : ''}${o.note ? `<br><span class="small">${esc(o.note)}</span>` : ''}</div></div>`;
+}
+// A small receipt for an 80 mm thermal printer, printed from a hidden frame
+function thermalPrint(r) {
+  const o = org(), img = orgImg('thermalLogo') || orgImg('receiptLogo') || logoUrl();
+  const row = (k, v) => v || v === 0 ? `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>` : '';
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt ${esc(r.receiptNo || '')}</title><style>@page{size:80mm auto;margin:3mm}body{font:12px/1.35 monospace;width:74mm;margin:0;color:#000}img{display:block;margin:0 auto 4px;max-width:40mm;max-height:24mm;filter:grayscale(1)}h1{font-size:14px;text-align:center;margin:0}p{text-align:center;margin:2px 0}table{width:100%;border-collapse:collapse;margin-top:6px}td{padding:1px 0;vertical-align:top}td+td{text-align:right}.tot td{border-top:1px dashed #000;font-weight:bold;padding-top:3px}</style></head><body>
+    ${img ? `<img src="${esc(img)}" alt="">` : ''}<h1>${esc(appName())}</h1>${o.callingNo ? `<p>Ph ${esc(o.callingNo)}</p>` : ''}<p><b>${r.status === 'Cancelled' ? 'CANCELLED RECEIPT' : 'RECEIPT'}</b></p>
+    <table>${row('Receipt No', r.receiptNo)}${row('Date', fmtDate(r.receiptDate))}${row('Donor', linkTitle('donors', r.donor))}${row('Type', r.receiptType)}${row('Mode', r.paymentMode)}${row('Reference', r.paymentReference)}${row('Qurbani shares', r.qurbaniShares)}<tr class="tot"><td>Amount</td><td>${esc(fmtMoney(r.amount))}</td></tr></table>
+    ${o.note ? `<p style="margin-top:6px">${esc(o.note)}</p>` : ''}<p>Thank you</p></body></html>`;
+  const f = document.createElement('iframe');
+  f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+  f.srcdoc = html; document.body.appendChild(f);
 }
 function confirmDelete(mod, id) {
   const m = MODS[mod], r = byId(mod, id);
@@ -1230,8 +1318,10 @@ function viewDashboard(main) {
     { label: 'Bills paid', n: sum(recs('bills').filter(b => b.status === 'Paid'), 'netAmount'), href: '#m/bills' },
     { label: 'Donations', n: sum(receiptsOk, 'amount'), href: '#m/receipts' },
     { label: 'Vouchers paid', n: sum(recs('vouchers').filter(v => v.status === 'Paid'), 'amount'), href: '#m/vouchers' },
-    { label: 'Aid disbursed', n: sum(recs('applications').filter(a => a.status === 'Disbursed'), 'amountApproved'), href: '#m/applications' }
-  ].map((x, i) => ({ ...x, show: fmtMoney(x.n), c: CHART_COLORS[i % CHART_COLORS.length] }));
+    { label: 'Aid disbursed', n: sum(recs('applications').filter(a => a.status === 'Disbursed'), 'amountApproved'), href: '#m/applications' },
+    // Cash in hand: the opening balance from Settings plus cash donations, less cash vouchers paid
+    org().cashOpening !== '' && org().cashOpening != null && can.view('receipts') && can.view('vouchers') && { label: 'Cash in hand', n: num(org().cashOpening) + sum(receiptsOk.filter(x => x.paymentMode === 'Cash'), 'amount') - sum(recs('vouchers').filter(v => v.status === 'Paid' && v.paymentMode === 'Cash'), 'amount'), href: '#m/receipts' }
+  ].filter(Boolean).map((x, i) => ({ ...x, show: fmtMoney(x.n), c: CHART_COLORS[i % CHART_COLORS.length] }));
   const show = m => can.view(m);
   const updated = new Date(dashUi.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const kpis = [
@@ -1477,13 +1567,22 @@ function eligValInput(mod, x) {
 // Answers to Other Questions (Beneficiary Data Master), grouped by category
 function questionsInput(x, v) {
   const ans = v && typeof v === 'object' ? v : {};
-  const cats = masterList('otherQuestionCategory');
-  const groups = cats.map(c => ({ c, qs: masterList('otherQuestions', c) })).filter(g => g.qs.length);
+  // Ordered by Manual Number where one is given; questions and categories switched off are left out unless answered.
+  const order = (id, under) => (a, b) => (+masterDetail(id, a, under)?.manualNumber || 1e9) - (+masterDetail(id, b, under)?.manualNumber || 1e9);
+  const offC = masterOff('otherQuestionCategory');
+  const cats = masterList('otherQuestionCategory').filter(c => !offC.has(c)).sort(order('otherQuestionCategory'));
+  const groups = cats.map(c => { const off = masterOff('otherQuestions', c); return { c, qs: masterList('otherQuestions', c).filter(q => !off.has(q) || (ans[q] ?? '') !== '').sort(order('otherQuestions', c)) }; }).filter(g => g.qs.length);
   const asked = new Set(groups.flatMap(g => g.qs));
   const extra = Object.keys(ans).filter(q => !asked.has(q) && ans[q] !== '');
   if (extra.length) groups.push({ c: 'Earlier questions', qs: extra });
   if (!groups.length) return `<p class="full small muted">No other questions yet. An Admin adds them under Settings → Beneficiary Data Master → Other Questions.</p>`;
-  return groups.map(g => `<div class="full q-cat">${esc(g.c)}</div>${g.qs.map(q => `<label class="full"><span>${esc(q)}</span><input class="field" data-q="${esc(q)}" value="${esc(ans[q] ?? '')}"></label>`).join('')}`).join('');
+  // A question with answer options (Option 1 to 4) is a dropdown; otherwise a text box.
+  const input = (q, c) => {
+    const d = c === 'Earlier questions' ? null : masterDetail('otherQuestions', q, c), v = ans[q] ?? '';
+    const opts = d ? ['option1', 'option2', 'option3', 'option4'].map(k => String(d[k] || '').trim()).filter(Boolean) : [];
+    return opts.length ? `<select class="field" data-q="${esc(q)}"><option value=""></option>${[...opts, ...(v && !opts.includes(v) ? [v] : [])].map(o => `<option ${o === v ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>` : `<input class="field" data-q="${esc(q)}" value="${esc(v)}">`;
+  };
+  return groups.map(g => `<div class="full q-cat">${esc(g.c)}</div>${g.qs.map(q => `<label class="full"><span>${esc(q)}</span>${input(q, g.c)}</label>`).join('')}`).join('');
 }
 function questionsShow(v) {
   const ans = v && typeof v === 'object' ? Object.entries(v).filter(([, a]) => a !== '' && a != null) : [];
@@ -1521,59 +1620,155 @@ function setMaster(body, d) {
   const list = d.parent && !under ? [] : [...masterList(d.id, under)];
   const rowsOf = mod => mod === 'members' ? state.members : recs(mod);
   const used = c => uses.reduce((s, u) => s + rowsOf(u.mod).filter(r => r[u.fld.key] === c && (!u.fld.parentKey || !r[u.fld.parentKey] || r[u.fld.parentKey] === under)).length, 0);
-  const bag = d.store || 'masters';
-  const edited = Array.isArray(state.settings?.[bag]?.[k]);
+  const bag = d.store || 'masters', all = state.settings?.[bag] || {};
+  const edited = Array.isArray(all[k]);
+  const det = Array.isArray(all._details?.[k]) ? all._details[k] : [];
+  const off = new Set(all._off?.[k] || []);
+  const cols = masterCols(d);
+  const info = c => det.find(x => x.name === c) || {};
   const where = uses.map(u => `${u.mod === 'members' ? 'Users' : MODS[u.mod].label} → ${u.fld.label}`);
+  const detText = (f, v) => f.type === 'money' ? fmtMoney(v) : f.type === 'num' ? fmtNum(v) : f.type === 'date' ? fmtDate(v) : f.type === 'link' ? linkTitle(f.to, v) : String(v).length > 80 ? String(v).slice(0, 80) + '…' : String(v);
+  const summary = c => { const x = info(c); return cols.filter(f => x[f.key] !== '' && x[f.key] != null).map(f => f.type === 'url' ? `<a href="${esc(/^https?:\/\//i.test(x[f.key]) ? x[f.key] : '#')}" target="_blank" rel="noopener">${esc(f.label)} ↗</a>` : `${esc(f.label)}: ${esc(detText(f, x[f.key]))}`).join(' · '); };
+  const meta = c => { const x = info(c), p = []; if (x.createdAt) p.push(`Added ${fmtDate(x.createdAt)}${x.createdBy ? ' by ' + memberName(x.createdBy) : ''}`); if (x.updatedAt) p.push(`changed ${fmtDate(x.updatedAt)}${x.updatedBy ? ' by ' + memberName(x.updatedBy) : ''}`); return esc(p.join(', ')); };
+  const offCount = list.filter(c => off.has(c)).length;
   body.innerHTML = `
-    <p class="note">${d.about ? esc(d.about) + ' ' : ''}${where.length ? `Used in ${esc(where.join(', '))}.` : ''}${d.parent ? ` Each ${esc(parentDef.label.toLowerCase())} has its own list, so choose the ${esc(parentDef.label.toLowerCase())} first.` : ''} To change an option's wording, add the new wording and remove the old one. Records that already use the old option keep it.</p>
+    <p class="note">${d.about ? esc(d.about) + ' ' : ''}${where.length ? `Used in ${esc(where.join(', '))}.` : ''}${d.parent ? ` Each ${esc(parentDef.label.toLowerCase())} has its own list, so choose the ${esc(parentDef.label.toLowerCase())} first.` : ''} Switch an option off under Active to stop offering it in forms; records that already use it keep it. To change an option's wording, add the new wording and remove the old one.</p>
     ${d.parent && under ? `<div class="filters"><label class="small muted">${esc(parentDef.label)} <select class="field" id="under">${parentList.map(p => `<option ${p === under ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label></div>` : ''}
     <section>
-      <div class="dsec-head"><h2>${esc(d.label)}${under ? ` in ${esc(under)}` : ''}</h2><span class="small muted">${list.length} ${list.length === 1 ? 'option' : 'options'}${edited ? '' : ' · default list'}</span></div>
-      ${d.parent && !under ? `<p class="empty">Add a ${esc(parentDef.label.toLowerCase())} first, under <a href="#settings/master/${parentDef.id}">${esc(parentDef.label)}</a>.</p>` : `
-      <div id="opts">${list.length ? list.map((c, i) => `<div class="opt-row"><span>${esc(c)} <span class="used">${used(c) ? `· used in ${used(c)}` : ''}</span></span>
-        <span class="row-actions"><button class="btn sm ghost" data-up="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button class="btn sm ghost" data-down="${i}" ${i < list.length - 1 ? '' : 'disabled'} title="Move down">↓</button></span>
+      <div class="dsec-head"><h2>${esc(d.label)}${under ? ` in ${esc(under)}` : ''}</h2><span class="small muted">${list.length} ${list.length === 1 ? 'option' : 'options'}${offCount ? ` · ${offCount} switched off` : ''}${edited ? '' : ' · default list'}</span></div>
+      ${d.parent && !under ? `<p class="empty">Add a ${esc(parentDef.label.toLowerCase())} first, under <a href="#settings/${parentDef.store === 'benMasters' ? 'beneficiary' : 'master'}/${parentDef.id}">${esc(parentDef.label)}</a>.</p>` : `
+      ${list.length > 12 ? `<div class="filters"><input type="search" class="field" id="mSearch" placeholder="Search ${esc(d.label.toLowerCase())}" aria-label="Search this list" style="flex:1"></div>` : ''}
+      <div id="opts">${list.length ? list.map((c, i) => `<div class="opt-row mrow ${off.has(c) ? 'is-off' : ''}" data-name="${esc(c.toLowerCase())}"><span><span class="mname">${esc(c)}</span> <span class="used">${used(c) ? `· used in ${used(c)}` : ''}</span>
+          ${cols.length && summary(c) ? `<span class="mdet">${summary(c)}</span>` : ''}${meta(c) ? `<span class="mdet">${meta(c)}</span>` : ''}</span>
+        <label class="switch" title="Active options are offered in forms"><input type="checkbox" data-act="${i}" ${off.has(c) ? '' : 'checked'} aria-label="${esc(c)} is active">Active</label>
+        <span class="row-actions">${cols.length ? `<button class="btn sm ghost" data-det="${i}">Details</button>` : ''}<button class="btn sm ghost" data-up="${i}" ${i ? '' : 'disabled'} title="Move up">↑</button><button class="btn sm ghost" data-down="${i}" ${i < list.length - 1 ? '' : 'disabled'} title="Move down">↓</button></span>
         <button class="btn sm ghost danger" data-rm="${i}">Remove</button></div>`).join('') : '<p class="empty">No options yet. Add the first one below.</p>'}</div>
-      <form id="addOpt" class="filters" style="margin-top:12px"><input class="field" name="v" placeholder="New ${esc(d.label.toLowerCase())}" style="flex:1"><button class="btn">+ Add</button></form>
+      ${cols.length ? `<div style="margin-top:12px"><button class="btn primary" id="addDet">+ Add ${esc(d.label)}</button></div>` : `<form id="addOpt" class="filters" style="margin-top:12px"><input class="field" name="v" placeholder="New ${esc(d.label.toLowerCase())}" style="flex:1"><button class="btn">+ Add</button></form>`}
       ${edited && (d.parent ? d.defaults?.[under] : d.defaults)?.length ? '<button class="btn sm ghost" id="resetList">Go back to the default list</button>' : ''}`}
     </section>`;
-  const save = async next => {
-    try { await store.saveSettings({ [bag]: { ...(state.settings?.[bag] || {}), [k]: next } }); toast('List saved.'); }
-    catch (e) { console.error(e); toast('Could not save. Only Admins can change lists.'); }
+  // Saves the list (null keeps it as it is), its details and its switched-off options together.
+  const save = async (next, nextDet = det, nextOff = off) => {
+    try {
+      await store.saveSettings({ [bag]: { ...all, [k]: next ?? all[k] ?? null, _details: { ...(all._details || {}), [k]: nextDet }, _off: { ...(all._off || {}), [k]: [...nextOff] } } });
+      toast('List saved.'); return true;
+    } catch (e) { console.error(e); toast('Could not save. Your role cannot change this list.'); return false; }
   };
+  const stamp = (x, isNew) => ({ ...x, ...(isNew ? { createdBy: state.user.email, createdAt: new Date().toISOString() } : { updatedBy: state.user.email, updatedAt: new Date().toISOString() }) });
   $('#under')?.addEventListener('change', e => { masterUnder[d.id] = e.target.value; setMaster(body, d); });
   if (d.parent && !under) return;
+  $('#mSearch')?.addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); $$('#opts .mrow', body).forEach(r => { r.hidden = q && !r.dataset.name.includes(q); }); });
+  // Add or edit one option with its details, in a pop-up
+  const editDetail = i => {
+    const name = i == null ? '' : list[i], x = i == null ? {} : info(name);
+    openDialog(`<form id="mdf" novalidate><div class="dlg-head"><h2>${i == null ? 'Add' : 'Edit'} ${esc(d.label)}</h2><button type="button" class="btn sm" data-close>Cancel</button></div>
+      <div class="dlg-body"><div class="form">${i == null ? `<label class="full"><span>Name <span class="req">*</span></span><input class="field" name="_name" required></label>` : `<p class="full"><b>${esc(name)}</b></p>`}${cols.map(f => inputFor(null, f, x[f.key] ?? '')).join('')}</div></div>
+      <div class="dlg-foot"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary">Save</button></div></form>`);
+    $('#mdf').onsubmit = async e => {
+      e.preventDefault();
+      const f = e.target, v = i == null ? f.elements._name.value.trim() : name;
+      if (!v) { f.elements._name.focus(); return toast('Please fill in Name.'); }
+      if (i == null && list.some(c => c.toLowerCase() === v.toLowerCase())) return toast('That option is already in the list.');
+      const vals = readForm(f, cols);
+      const rest = det.filter(y => y.name !== v);
+      const row = i == null ? stamp({ name: v, ...vals }, true) : stamp({ ...x, name: v, ...vals });
+      if (await save(i == null ? [...list, v] : null, [...rest, row])) dlg.close();
+    };
+  };
+  $('#addDet')?.addEventListener('click', () => editDetail(null));
   $('#opts').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.det) return editDetail(+b.dataset.det);
     const next = [...list];
-    if (b.dataset.up) { const i = +b.dataset.up; [next[i - 1], next[i]] = [next[i], next[i - 1]]; }
-    else if (b.dataset.down) { const i = +b.dataset.down; [next[i + 1], next[i]] = [next[i], next[i + 1]]; }
-    else if (b.dataset.rm) { const c = list[+b.dataset.rm]; if (used(c) && !confirm(`"${c}" is used in ${used(c)} record(s). Those records keep it, but it won't be offered for new entries. Remove it?`)) return; next.splice(+b.dataset.rm, 1); }
-    save(next);
+    if (b.dataset.up) { const i = +b.dataset.up; [next[i - 1], next[i]] = [next[i], next[i - 1]]; return save(next); }
+    if (b.dataset.down) { const i = +b.dataset.down; [next[i + 1], next[i]] = [next[i], next[i + 1]]; return save(next); }
+    if (b.dataset.rm) {
+      const c = list[+b.dataset.rm];
+      if (used(c) && !confirm(`"${c}" is used in ${used(c)} record(s). Those records keep it, but it won't be offered for new entries. Remove it?`)) return;
+      next.splice(+b.dataset.rm, 1);
+      const o2 = new Set(off); o2.delete(c);
+      save(next, det.filter(y => y.name !== c), o2);
+    }
   };
-  $('#addOpt').onsubmit = e => { e.preventDefault(); const v = e.target.v.value.trim(); if (!v) return; if (list.some(c => c.toLowerCase() === v.toLowerCase())) return toast('That option is already in the list.'); save([...list, v]); };
-  $('#resetList')?.addEventListener('click', async () => { await store.saveSettings({ [bag]: { ...(state.settings?.[bag] || {}), [k]: null } }); toast('Back to the default list.'); });
+  $('#opts').onchange = e => {
+    const t = e.target.closest('[data-act]'); if (!t) return;
+    const c = list[+t.dataset.act], o2 = new Set(off);
+    if (t.checked) o2.delete(c); else o2.add(c);
+    save(null, det, o2);
+  };
+  $('#addOpt')?.addEventListener('submit', e => {
+    e.preventDefault(); const v = e.target.v.value.trim(); if (!v) return;
+    if (list.some(c => c.toLowerCase() === v.toLowerCase())) return toast('That option is already in the list.');
+    save([...list, v], [...det.filter(y => y.name !== v), stamp({ name: v }, true)]);
+  });
+  $('#resetList')?.addEventListener('click', async () => { await store.saveSettings({ [bag]: { ...all, [k]: null } }); toast('Back to the default list.'); });
 }
 
-// The logo is shrunk in the browser and kept in the settings document (Firebase Storage needs the
-// paid plan). It shows in the top bar, as the browser tab icon and on the sign-in page.
+// Organisation settings, on the old software's "Upload Logo" page: logos, contact details and the rules
+// the forms follow. Logos are shrunk in the browser and kept in the settings document (Firebase Storage
+// needs the paid plan). The app logo stays at settings/main `logo`; the rest is settings/main `org`.
+const ORG_LOGOS = [
+  ['logo', 'App logo', 'Top bar, browser tab, sign-in page and printed pages.'],
+  ['receiptLogo', 'Receipt & Voucher logo', 'Printed receipts and vouchers.'],
+  ['thermalLogo', 'Thermal printer receipt logo', 'Small receipts for a thermal printer. A black-and-white logo prints best.'],
+  ['applicantLogo', 'Applicant logo', 'Printed applications.']
+];
 function setLogo(body) {
-  const cur = logoUrl();
+  const o = org(), img = k => k === 'logo' ? logoUrl() : orgImg(k);
+  const radios = (name, opts, cur) => `<span class="opts" role="radiogroup">${opts.map(v => `<label><input type="radio" name="${name}" value="${esc(v)}" ${v === cur ? 'checked' : ''}>${esc(v)}</label>`).join('')}</span>`;
+  const rule = (name, label, help, opts, def) => `<div class="rule"><div><b>${esc(label)}</b><br><span class="small muted">${esc(help)}</span></div>${radios(name, opts, o[name] || def)}</div>`;
+  const days = Array.isArray(o.qurbaniDays) ? o.qurbaniDays : [1, 2, 3];
   body.innerHTML = `
-    <p class="note">Choose a PNG, JPG or WebP image. It is resized to fit 256 by 256 pixels and shows in the top bar, the browser tab and the sign-in page. A square logo on a plain or transparent background looks best.</p>
-    <section><div class="dsec-head"><h2>App logo</h2><span class="small muted">${cur ? 'Uploaded' : 'No logo yet'}</span></div>
-      <div class="logo-box">${cur ? `<img src="${esc(cur)}" alt="Current logo">` : '<span class="small muted">No logo</span>'}</div>
-      <div class="row-actions"><label class="btn primary">${cur ? 'Change logo' : 'Upload logo'}<input type="file" id="logoIn" accept="image/png,image/jpeg,image/webp" hidden></label>
-        ${cur ? '<button class="btn danger" id="logoRm">Remove logo</button>' : ''}</div></section>`;
-  $('#logoIn').onchange = async e => {
-    const file = e.target.files[0]; if (!file) return;
+    <p class="note">Organisation settings: logos, contact details and rules that the forms follow. Logos are resized in the browser; a square logo on a plain or transparent background looks best.</p>
+    <section><div class="dsec-head"><h2>Logos</h2></div>
+      <div class="logo-grid">${ORG_LOGOS.map(([k, label, help]) => `<div class="logo-card"><b>${esc(label)}</b><span class="small muted">${esc(help)}</span>
+        <div class="logo-box">${img(k) ? `<img src="${esc(img(k))}" alt="${esc(label)}">` : '<span class="small muted">No logo</span>'}</div>
+        <div class="row-actions"><label class="btn sm primary">${img(k) ? 'Change' : 'Upload'}<input type="file" data-logo="${k}" accept="image/png,image/jpeg,image/webp" hidden></label>${img(k) ? `<button class="btn sm danger" data-logorm="${k}">Remove</button>` : ''}</div></div>`).join('')}</div></section>
+    <form id="orgf" novalidate>
+      <section><div class="dsec-head"><h2>Contact details</h2></div>
+        <div class="form" style="grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))">
+          <label>WhatsApp No<input class="field" type="tel" name="whatsappNo" value="${esc(o.whatsappNo || '')}"></label>
+          <label>Calling No<input class="field" type="tel" name="callingNo" value="${esc(o.callingNo || '')}"></label>
+          <label>NGO Cash Opening Balance (₹)<input class="field" type="number" step="any" name="cashOpening" value="${esc(o.cashOpening ?? '')}"></label>
+          <label class="full">Note<textarea class="field" name="note" placeholder="Printed under the name on receipts and other printed pages">${esc(o.note || '')}</textarea></label>
+        </div>
+        <p class="small muted">The phone numbers and note print at the top of record pages. The cash opening balance adds a "Cash in hand" figure to the dashboard: opening balance plus cash donations, less cash vouchers paid.</p></section>
+      <section><div class="dsec-head"><h2>Receipt details</h2></div>
+        ${rule('receiptPanReq', 'PAN Card is mandatory', 'A receipt can only be saved for a donor whose PAN is filled in.', ['Yes', 'No'], 'No')}</section>
+      <section><div class="dsec-head"><h2>Beneficiary add form</h2></div>
+        ${rule('benAadhaarReq', 'Beneficiary Aadhaar No is mandatory', 'The beneficiary form will not save without a 12-digit Aadhaar No.', ['Yes', 'No'], 'No')}
+        ${rule('dupAadhaar', 'Duplicate Aadhaar', 'What happens when the Aadhaar No is already on another beneficiary.', ['Allow', 'Warn', 'Block'], 'Warn')}</section>
+      <section><div class="dsec-head"><h2>Mobile number restriction</h2></div>
+        ${rule('mobile10', 'Mobile Number Restricted With 10 Digits', 'Every phone number in every form must have 10 digits. +91 in front is allowed.', ['Yes', 'No'], 'No')}</section>
+      <section><div class="dsec-head"><h2>Image compress quality</h2></div>
+        ${rule('imageQuality', 'Image Quality', 'Normal keeps photos small (about 300 KB each). HD keeps more detail (up to about 800 KB each) and fills the free storage faster.', ['Normal', 'HD'], 'Normal')}</section>
+      <section><div class="dsec-head"><h2>Qurbani receipts</h2></div>
+        <div class="rule"><div><b>Show / Hide Days</b><br><span class="small muted">Days shown in Qurbani Area Allotment.</span></div><span class="opts">${[1, 2, 3].map(n => `<label><input type="checkbox" name="qurbaniDays" value="${n}" ${days.includes(n) ? 'checked' : ''}>Day ${n}</label>`).join('')}</span></div></section>
+      <div class="pf-foot"><span class="spacer"></span><button class="btn primary">Save</button></div>
+    </form>`;
+  const tooBig = url => JSON.stringify(state.settings || {}).length + url.length > 900000;
+  $$('[data-logo]', body).forEach(inp => { inp.onchange = async e => {
+    const k = inp.dataset.logo, file = e.target.files[0]; if (!file) return;
     if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return toast('Please choose a PNG, JPG or WebP image.');
     try {
-      const url = await shrinkImage(file, 256);
-      if (url.length > 300000) return toast('That image is too detailed. Please try a simpler or smaller logo.');
-      await store.saveSettings({ logo: url }); toast('Logo saved.');
-    } catch (err) { console.error(err); toast('Could not use that image. Please try another one.'); }
+      const url = await shrinkImage(file, k === 'logo' ? 256 : 200);
+      if (url.length > (k === 'logo' ? 300000 : 100000)) return toast('That image is too detailed. Please try a simpler or smaller logo.');
+      if (tooBig(url)) return toast('The settings are nearly full. Please use a smaller logo or remove another one first.');
+      await store.saveSettings(k === 'logo' ? { logo: url } : { org: { ...org(), [k]: url } }); toast('Logo saved.');
+    } catch (err) { console.error(err); toast(err.code === 'permission-denied' ? 'Your role cannot change logos.' : 'Could not use that image. Please try another one.'); }
+  }; });
+  $$('[data-logorm]', body).forEach(b => { b.onclick = async () => {
+    const k = b.dataset.logorm; if (!confirm('Remove this logo?')) return;
+    await store.saveSettings(k === 'logo' ? { logo: null } : { org: { ...org(), [k]: null } }); toast('Logo removed.');
+  }; });
+  $('#orgf').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, out = { ...org() };
+    ['whatsappNo', 'callingNo', 'note'].forEach(k => { out[k] = f.elements[k].value.trim(); });
+    out.cashOpening = f.elements.cashOpening.value === '' ? '' : Number(f.elements.cashOpening.value);
+    ['receiptPanReq', 'benAadhaarReq', 'dupAadhaar', 'mobile10', 'imageQuality'].forEach(k => { out[k] = f.querySelector(`[name=${k}]:checked`)?.value || ''; });
+    out.qurbaniDays = $$('[name=qurbaniDays]:checked', f).map(i => +i.value);
+    try { await store.saveSettings({ org: out }); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Your role cannot change these settings.'); }
   };
-  $('#logoRm')?.addEventListener('click', async () => { if (!confirm('Remove the logo?')) return; await store.saveSettings({ logo: null }); toast('Logo removed.'); });
 }
 function shrinkImage(file, max) {
   return new Promise((ok, bad) => {
