@@ -17,12 +17,18 @@ const DONOR_TYPES = ['Individual', 'Corporate / CSR', 'Trust / Foundation', 'NRI
 const FOLLOW_UP = ['Scheduled', 'Follow-up Needed', 'Pledged', 'Collected', 'Not Interested'];
 const FIN_YEARS = ['2024-25', '2025-26', '2026-27'];
 
-// f(key, label, type, options) where options can hold: choices, to (linked module), full (whole row), req (required)
+// f(key, label, type, options) where options can hold: choices, to (linked module), full (whole row), req (required),
+// show: [key, value] (only shown in the form while that field has that value), def (starting value on a new record),
+// radio (show the choices as round buttons; any choice list that starts with 'Yes' is shown this way anyway),
+// legacy (kept for old records: left out of the form unless the record already has a value)
 const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
 const sel = (key, label, choices, o = {}) => f(key, label, 'select', { choices, ...o });
 const multi = (key, label, choices, o = {}) => f(key, label, 'multi', { choices, ...o });
 const link = (key, label, to, o = {}) => f(key, label, 'link', { to, ...o });
 const sec = label => ({ section: label });
+// Shown only after the field `key` is answered Yes
+const ifYes = key => ({ show: [key, 'Yes'] });
+const fix = (key, label, choices) => multi(key, label, choices, { full: true, ...ifYes(key.replace(/Corrections$/, '')) });
 
 window.SCHEMA = {
   // Tones for choice pills. Any choice not listed is shown in the neutral tone.
@@ -138,7 +144,7 @@ window.SCHEMA = {
         sec('House and amenities'),
         sel('residentType', 'Resident Type', ['Own House', 'Rented', 'Living with Relatives', 'Government Quarters', 'Other']),
         sel('houseType', 'House Type', ['Pucca', 'Semi-Pucca', 'Kutcha', 'Hut / Temporary', 'Apartment']),
-        sel('electricity', 'Electricity', YN), sel('waterConnection', 'Water Connection', YN), sel('toilet', 'Toilet', YN),
+        sel('electricity', 'Electricity', YN), sel('waterConnection', 'Water Connection', YN, { def: 'No' }), sel('toilet', 'Toilet', YN, { def: 'No' }),
         sel('cookingFuel', 'Cooking Fuel', ['LPG Gas', 'Other Fuel (wood, kerosene)']),
         f('notes', 'Notes', 'long', { full: true })
       ]
@@ -149,7 +155,7 @@ window.SCHEMA = {
       fields: [
         sec('Personal'),
         f('beneficiaryId', 'Beneficiary ID', 'auto'), f('name', 'Name', 'text', { req: true }), link('family', 'Family', 'families'),
-        sel('beneficiaryType', 'Beneficiary Type', ['Head of the Family', 'Family Member']), sel('gender', 'Gender', ['Male', 'Female', 'Other']),
+        sel('beneficiaryType', 'Beneficiary Type', ['Head of the Family', 'Family Member'], { radio: true }), sel('gender', 'Gender', ['Male', 'Female', 'Other']),
         f('mobileNo', 'Mobile No', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
         f('age', 'Age', 'num'), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
         sel('maritalStatus', 'Marital Status', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']),
@@ -165,34 +171,40 @@ window.SCHEMA = {
         f('profession', 'Profession'), f('designation', 'Designation'), f('skills', 'Skills'), multi('technicalSkills', 'Technical Skills', [], { master: 'technicalSkill', full: true }), f('searchingForAJob', 'Searching for a Job', 'check'),
         sel('workType', 'Work Type', ['Self Employed', 'Employed', 'Unemployed', 'Home Maker', 'Student', 'Retired Govt. Employee', 'NA']),
         sec('Documents'),
-        sel('voterId', 'Voter ID', YNA), multi('voterIdCorrections', 'Voter ID Corrections', ['Name', 'Father / Husband Name', 'Date of Birth', 'Change of Address', 'Gender']),
-        sel('aadhaarCard', 'Aadhaar Card', YNA), f('aadhaarNo', 'Aadhaar No'), sel('inRationCard', 'In Ration Card', ['Yes', 'Have to Add', 'NA']),
-        multi('rationCardCorrections', 'Ration Card Corrections', ['Name', 'Father Name', 'Mother Name', 'Date of Birth']),
-        sel('birthCertificate', 'Birth Certificate', YN), multi('birthCertificateCorrections', 'Birth Certificate Corrections', ['Name', "Father's Name", "Mother's Name", 'Date of Birth', 'Gender', 'Birth Place']),
-        sel('passport', 'Passport', YN), multi('passportCorrections', 'Passport Corrections', ['Name', 'Father Name', 'Mother Name', 'Spouse Name', 'Date of Birth', 'Address Update', 'ECR / ECNR']),
+        sel('aadhaarCard', 'Aadhaar Card', YNA), f('aadhaarNo', 'Aadhaar No', 'text', ifYes('aadhaarCard')),
+        fix('aadhaarCardCorrections', 'Aadhaar Card Corrections', ['Name', 'Father / Husband Name', 'Date of Birth', 'Address', 'Bio Metric Update', 'Mobile Number Update', 'Gender']),
+        sel('inRationCard', 'In Ration Card', ['Yes', 'Have to Add', 'NA']),
+        multi('rationCardCorrections', 'Ration Card Corrections', ['Name', 'Father Name', 'Mother Name', 'Date of Birth'], { full: true, ...ifYes('inRationCard') }),
+        sel('birthCertificate', 'Birth Certificate', YN), fix('birthCertificateCorrections', 'Birth Certificate Corrections', ['Name', "Father's Name", "Mother's Name", 'Date of Birth', 'Gender', 'Birth Place']),
+        sel('passport', 'Passport', YN), fix('passportCorrections', 'Passport Corrections', ['Name', 'Father Name', 'Mother Name', 'Spouse Name', 'Date of Birth', 'Address Update', 'ECR / ECNR']),
+        sel('bankDetails', 'Bank Details', YN),
+        sel('bankAccountType', 'Bank A/C Type', ['Savings', 'Current', 'Jan Dhan (PMJDY)', 'Salary', 'Joint', 'Other'], ifYes('bankDetails')),
+        fix('bankDetailsCorrections', 'Bank Details Corrections', ['Name', "Father / Husband's Name", 'Change Photo (if required)', 'Address Update', 'Change of Nominee', 'Change of Mobile Number']),
+        sel('voterId', 'Voter ID', YNA), fix('voterIdCorrections', 'Voter ID Corrections', ['Name', 'Father / Husband Name', 'Date of Birth', 'Change of Address', 'Gender']),
         sel('panCard', 'PAN Card', YNA), sel('drivingLicense', 'Driving License', YNA),
-        multi('drivingLicenseCorrections', 'Driving License Corrections', ['Name', 'Father Name', 'Date of Birth', 'Address']), sel('bankDetails', 'Bank Details', YN),
+        fix('drivingLicenseCorrections', 'Driving License Corrections', ['Name', 'Father Name', 'Date of Birth', 'Address']),
         sec('SIR voter list'),
         sel('inSir2002VoterList', 'In SIR 2002 Voter List', YN), sel('sirRelationship', 'SIR Relationship', ['Self', 'Father', 'Mother', 'Husband', 'Wife', 'Grandparent', 'Other']),
         f('nameOfTheRelative', 'Name of the Relative'), f('voterEpicNo', 'Voter EPIC No'),
-        sel('sir1PensionPaymentOrder', 'SIR 1 Pension Payment Order', YN), sel('sir2GovtIdBefore1987', 'SIR 2 Govt ID before 1.7.1987', YN),
-        sel('sir3BirthCertificate', 'SIR 3 Birth Certificate', YN), sel('sir4Passport', 'SIR 4 Passport', YN), sel('sir5ClassXCertificate', 'SIR 5 Class X Certificate', YN),
-        sel('sir6PermanentResidenceCertificate', 'SIR 6 Permanent Residence Certificate', YN), sel('sir7CasteCertificate', 'SIR 7 Caste Certificate', YN),
-        sel('sir8NrcCertificate', 'SIR 8 NRC Certificate', YN), sel('sir9FamilyRegister', 'SIR 9 Family Register', YN),
-        sel('sir10LandOrHouseAllotment', 'SIR 10 Land or House Allotment by Govt', YN), sel('sir11ForestRightCertificate', 'SIR 11 Forest Right Certificate', YN),
-        sel('sir12AadhaarCard', 'SIR 12 Aadhaar Card', YN),
-        multi('sirDocumentsNeedingCorrection', 'SIR Documents Needing Correction', ['Pension Payment Order', 'Govt ID before 1.7.1987', 'Birth Certificate', 'Passport', 'Class X Certificate', 'Permanent Residence Certificate', 'Caste Certificate', 'NRC Certificate', 'Family Register', 'Land or House Allotment', 'Forest Right Certificate', 'Aadhaar Card'], { full: true }),
+        ...[['sir1PensionPaymentOrder', 'SIR 1 Pension Payment Order'], ['sir2GovtIdBefore1987', 'SIR 2 Govt ID before 1.7.1987'],
+          ['sir3BirthCertificate', 'SIR 3 Birth Certificate'], ['sir4Passport', 'SIR 4 Passport'], ['sir5ClassXCertificate', 'SIR 5 Class X Certificate'],
+          ['sir6PermanentResidenceCertificate', 'SIR 6 Permanent Residence Certificate'], ['sir7CasteCertificate', 'SIR 7 Caste Certificate'],
+          ['sir8NrcCertificate', 'SIR 8 NRC Certificate'], ['sir9FamilyRegister', 'SIR 9 Family Register'],
+          ['sir10LandOrHouseAllotment', 'SIR 10 Land or House Allotment by Govt'], ['sir11ForestRightCertificate', 'SIR 11 Forest Right Certificate'],
+          ['sir12AadhaarCard', 'SIR 12 Aadhaar Card']].flatMap(([k, l]) => [sel(k, l, YN), sel(k + 'Corrections', l + ': Corrections', YN, ifYes(k))]),
+        // The old single list, before each SIR document had its own Corrections answer. Kept for records that use it.
+        multi('sirDocumentsNeedingCorrection', 'SIR Documents Needing Correction (old list)', ['Pension Payment Order', 'Govt ID before 1.7.1987', 'Birth Certificate', 'Passport', 'Class X Certificate', 'Permanent Residence Certificate', 'Caste Certificate', 'NRC Certificate', 'Family Register', 'Land or House Allotment', 'Forest Right Certificate', 'Aadhaar Card'], { full: true, legacy: true }),
         sec('Health'),
-        sel('anyHealthIssues', 'Any Health Issues', YN), f('healthIssues', 'Health Issues'), f('healthRemark', 'Health Remark', 'long', { full: true }),
-        sel('takingMedicinesAsPrescribed', 'Taking Medicines as Prescribed', YN), f('monthlyMedicalExpense', 'Monthly Medical Expense', 'money'),
+        sel('anyHealthIssues', 'Any Health Issues', YN), f('healthIssues', 'Health Issues', 'text', ifYes('anyHealthIssues')), f('healthRemark', 'Health Remark', 'long', { full: true, ...ifYes('anyHealthIssues') }),
+        sel('takingMedicinesAsPrescribed', 'Taking Medicines as Prescribed', YN, ifYes('anyHealthIssues')), f('monthlyMedicalExpense', 'Monthly Medical Expense', 'money', ifYes('anyHealthIssues')),
         sec('Disability'),
-        sel('disabled', 'Disabled', YN), sel('disabilityType', 'Disability Type', ['Locomotor', 'Visual', 'Hearing and Speech', 'Intellectual', 'Mental Illness', 'Multiple', 'Other']),
-        f('disabilityPercentage', 'Disability Percentage', 'num'), sel('disabledCertificate', 'Disabled Certificate', YN), sel('disabilityPension', 'Disability Pension', YN),
-        f('disabilityRemarks', 'Disability Remarks', 'long', { full: true }),
+        sel('disabled', 'Disabled', YN), sel('disabilityType', 'Disability Type', ['Locomotor', 'Visual', 'Hearing and Speech', 'Intellectual', 'Mental Illness', 'Multiple', 'Other'], ifYes('disabled')),
+        f('disabilityPercentage', 'Disability Percentage', 'num', ifYes('disabled')), sel('disabledCertificate', 'Disabled Certificate', YN, ifYes('disabled')), sel('disabilityPension', 'Disability Pension', YN, ifYes('disabled')),
+        f('disabilityRemarks', 'Disability Remarks', 'long', { full: true, ...ifYes('disabled') }),
         sec('Other questions'),
         f('otherAnswers', 'Other Questions', 'questions', { full: true }),
         sec('Volunteering and remarks'),
-        sel('interestedToVolunteer', 'Interested to Volunteer', YN), f('aboutActivity', 'About Activity', 'long', { full: true }), f('remarks', 'Remarks', 'long', { full: true })
+        sel('interestedToVolunteer', 'Interested to Volunteer', YN), f('aboutActivity', 'About Activity', 'long', { full: true, ...ifYes('interestedToVolunteer') }), f('remarks', 'Remarks', 'long', { full: true })
       ]
     },
     applications: {
