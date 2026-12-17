@@ -91,3 +91,18 @@ From a second screen recording of the old software's Add Beneficiary and Add Fam
 - New families start with Water Connection and Toilet on No.
 - Each form section has its own Reset button.
 - No Firestore rules change: the rules don't list record fields.
+
+## 17 Dec 2026: full end-to-end test and fixes
+
+Tested every page as Admin, Engineer, Viewer and a custom role in demo mode (about 120 automated checks: add, check, edit, delete and Excel in all 16 modules, the family and beneficiary flow, rules from organisation settings, uploads, search, filters, sorting, dashboard, every Settings page, backup and import, phone width and speed with 12,000 records), and tested the database rules in the Firebase emulator (36 checks). Fixed:
+
+- Phones: the list pages were wider than the screen, so "+ Add" and "Download Excel" were off to the right. The page now fits and only the table scrolls sideways.
+- Beneficiary Aadhaar No mandatory (organisation setting) blocked saving even when Aadhaar Card was No or Not Applicable. A follow-up field that is not on view is no longer required.
+- Saving a form could empty a link that wasn't in the dropdown: a disabled person (such as a work's Engineer), a removed record, or a module the person's role can't open. The saved link is now kept.
+- Checks before saving: percentages must be 0 to 100, numbers and amounts can't be below 0, email addresses must look like one, and a Receipt No, Voucher No, Bill No or Work ID already used asks before saving a second one.
+- Long lists: lists show 200 rows at a time with "Show 200 more"; search, filters, totals and Excel still cover every row. Look-ups by id and by linked record are indexed. A 6,000-beneficiary list went from about 1.3 s to under 0.1 s to open, and searching no longer stalls.
+- List filters also offer values that records use but the dropdown no longer lists (older or imported values).
+- Live updates from other users no longer wipe what someone is typing on the App details, Upload Logo (organisation) and gateway setting forms, or take the cursor out of a list's search box.
+- Family ID and Beneficiary ID download to Excel as numbers.
+- Clearer messages when a save is refused on a few Settings buttons (logo remove, back to default list, remove person) instead of failing silently.
+- `firestore.rules`: custom roles given "edit" on a Settings page could not save anything there (the rules went over Firebase's limit on look-ups per request); the role is now read once. A person whose access is turned off now sees "Access has been turned off" instead of "not on the team list". A custom role that may delete records may also delete their photos, so its deletes no longer fail. Needs publishing by hand.
