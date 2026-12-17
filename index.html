@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261128160939">
+<meta name="app-build" content="20261217175132">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -310,6 +310,19 @@ dialog::backdrop { background: rgba(10,15,12,.45); }
 .form.pf-grid .full { grid-column: 1 / -1; }
 .pf-foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line); }
 .pf-foot .spacer { flex: 1; }
+.pf-next { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13.5px; }
+.pf-next > span { color: var(--muted); font-size: 12.5px; }
+.pf-next label { display: inline-flex; gap: 6px; align-items: center; }
+.sir-check { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: -4px 0 12px; }
+/* row buttons on the family and beneficiary lists */
+.ico-btn { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--accent); font-size: 12px; cursor: pointer; }
+.ico-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: color-mix(in srgb, var(--accent) 25%, transparent); }
+.ico-btn svg { flex: none; }
+td.acts .row-btns { display: inline-flex; gap: 2px; margin-right: 4px; vertical-align: middle; }
+.dates { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
+.dates input { padding: 6px 8px; }
+.dlg-sub { margin: 2px 0 0; }
+@media (max-width: 560px) { .dlg-head:has(.dlg-sub) { flex-wrap: wrap; } }
 .form label, .form fieldset { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; min-width: 0; }
 .form .full { grid-column: 1 / -1; }
 .form .field { width: 100%; color: var(--fg); font-size: 14px; }
@@ -794,12 +807,77 @@ function plainVal(fld, v) {
   return String(v);
 }
 
+/* ---------- families, members and applications (the flow of the old software) ---------- */
+const APPROVED = ['Approved', 'Disbursed'];
+const famMembers = id => recs('beneficiaries').filter(b => b.family === id).sort((a, b) => num(a.beneficiaryId) - num(b.beneficiaryId));
+const famApps = id => recs('applications').filter(a => a.family === id);
+const benApps = id => recs('applications').filter(a => a.beneficiary === id);
+const SIR_2002_URL = 'https://ceotelangana.nic.in/SIR_2002.html';
+const ICON = {
+  members: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
+  addMember: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+  apps: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>'
+};
+const ico = k => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
+// Extra columns worked out from other modules, shown after the schema's list columns.
+const LIST_EXTRAS = {
+  families: [
+    { label: 'Applied', val: r => famApps(r.id).length },
+    { label: 'Approved', val: r => famApps(r.id).filter(a => APPROVED.includes(a.status)).length }
+  ]
+};
+// Buttons at the start of each row's action cell.
+function rowBtns(mod, r) {
+  const b = (act, k, label, text = '') => `<button type="button" class="ico-btn" data-${act}="${esc(r.id)}" title="${esc(label)}" aria-label="${esc(label)}">${ico(k)}${text}</button>`;
+  if (mod === 'families') return [
+    can.view('beneficiaries') && b('members', 'members', 'Family members', `<span class="num">${famMembers(r.id).length}</span>`),
+    can.add('beneficiaries') && b('addmember', 'addMember', 'Add a family member')
+  ].filter(Boolean).join('');
+  if (mod === 'beneficiaries' && can.view('applications')) return b('apps', 'apps', 'Applications', `<span class="num">${benApps(r.id).length}</span>`);
+  return '';
+}
+// What a new beneficiary of this family starts with: the family, its mobile number, and the
+// head of the family's name when nobody has been added as head yet.
+function benPreset(famId) {
+  const f = byId('families', famId) || {}, hasHead = famMembers(famId).some(b => b.beneficiaryType === 'Head of the Family');
+  return { family: famId, mobileNo: f.phone || '', whatsAppOnMobile: !!f.whatsAppOnMobile, beneficiaryType: hasHead ? 'Family Member' : 'Head of the Family', ...(hasHead ? {} : { name: f.headOfFamily || '' }) };
+}
+const sirCheck = () => `<div class="sir-check"><a class="btn sm" href="${SIR_2002_URL}" target="_blank" rel="noopener">Check Name in SIR 2002 Voter List ↗</a><span class="small muted">Opens the Chief Electoral Officer, Telangana website in a new tab. Search there, then answer "In SIR 2002 Voter List" below.</span></div>`;
+const goTo = hash => { if (dlg.open) dlg.close(); location.hash = hash; };
+function membersDialog(famId) {
+  const f = byId('families', famId); if (!f) return;
+  const list = famMembers(famId);
+  const rows = list.map(b => `<tr><td class="num">${esc(b.beneficiaryId ?? '')}</td><td><a href="${recHref('beneficiaries', b.id)}" data-go="${recHref('beneficiaries', b.id)}">${esc(titleOf('beneficiaries', b))}</a></td><td>${pill(b.beneficiaryType)}</td><td class="num">${esc(b.age ?? '')}</td>
+    <td class="acts"><button type="button" class="btn sm ghost" data-go="${recHref('beneficiaries', b.id)}">View</button>${can.edit('beneficiaries') ? `<button type="button" class="btn sm ghost" data-benedit="${esc(b.id)}">Edit</button>` : ''}${can.view('applications') ? `<button type="button" class="btn sm ghost" data-apps="${esc(b.id)}">Applications <span class="num">${benApps(b.id).length}</span></button>` : ''}</td></tr>`).join('');
+  openDialog(`<div class="dlg-head"><div><h2>Family Members</h2><p class="small muted dlg-sub">${esc(titleOf('families', f))}${f.familyId ? ` · Family ID ${esc(f.familyId)}` : ''}</p></div>
+      <span class="row-actions">${can.add('beneficiaries') ? '<button type="button" class="btn sm primary" id="mAdd">+ Add Beneficiary</button>' : ''}<button type="button" class="btn sm" data-close>Close</button></span></div>
+    <div class="dlg-body">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Beneficiary ID</th><th>Name</th><th>Type</th><th>Age</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No members added yet. Use "+ Add Beneficiary" to add the head of the family first.</p>'}</div>`);
+  $('#mAdd', dlg)?.addEventListener('click', () => { dlg.close(); openForm('beneficiaries', null, benPreset(famId)); });
+  dlg.onclick = e => {
+    const g = e.target.closest('[data-go]'); if (g) { e.preventDefault(); return goTo(g.dataset.go); }
+    const ed = e.target.closest('[data-benedit]'); if (ed) { dlg.close(); return openForm('beneficiaries', ed.dataset.benedit); }
+    const ap = e.target.closest('[data-apps]'); if (ap) return appsDialog(ap.dataset.apps);
+  };
+}
+function appsDialog(benId) {
+  const b = byId('beneficiaries', benId); if (!b) return;
+  const list = benApps(benId);
+  const rows = list.map(a => `<tr class="click" data-go="${recHref('applications', a.id)}"><td>${esc(titleOf('applications', a))}</td><td>${esc(a.aidType || '')}</td><td>${esc(fmtDate(a.appliedDate))}</td><td class="r">${a.amountRequested ? fmtMoney(a.amountRequested) : ''}</td><td class="r">${a.amountApproved ? fmtMoney(a.amountApproved) : ''}</td><td>${pill(a.status)}</td></tr>`).join('');
+  openDialog(`<div class="dlg-head"><div><h2>Applications</h2><p class="small muted dlg-sub">${esc(titleOf('beneficiaries', b))}${b.beneficiaryId ? ` · Beneficiary ID ${esc(b.beneficiaryId)}` : ''}</p></div>
+      <span class="row-actions">${can.add('applications') ? '<button type="button" class="btn sm primary" id="aAdd">+ Add Application</button>' : ''}<button type="button" class="btn sm" data-close>Close</button></span></div>
+    <div class="dlg-body">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Title</th><th>Aid Type</th><th>Applied</th><th class="r">Requested</th><th class="r">Approved</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No applications for this beneficiary yet.</p>'}</div>`);
+  $('#aAdd', dlg)?.addEventListener('click', () => { dlg.close(); openForm('applications', null, { beneficiary: benId, family: b.family || '' }); });
+  dlg.onclick = e => { const g = e.target.closest('[data-go]'); if (g) goTo(g.dataset.go); };
+}
+
 /* ---------- list page ---------- */
 let listUi = {};
+const dayMs = (iso, end) => { if (!iso) return null; const d = new Date(iso + 'T00:00:00'); if (end) d.setDate(d.getDate() + 1); return d.getTime(); };
 function viewList(main, mod) {
   const m = MODS[mod];
-  const ui = listUi[mod] = listUi[mod] || { q: '', f: {}, sort: m.sort || [m.list[0], 'asc'] };
+  const ui = listUi[mod] = listUi[mod] || { q: '', f: {}, from: '', to: '', sort: m.sort || [m.list[0], 'asc'] };
   const cols = m.list.map(k => fieldOf(mod, k)).filter(Boolean);
+  const extras = LIST_EXTRAS[mod] || [];
   const filters = (m.filters || []).map(k => fieldOf(mod, k)).filter(Boolean);
   const optsFor = fl => {
     if (fl.type === 'link') { const used = [...new Set(recs(mod).map(r => r[fl.key]).filter(Boolean))]; return used.map(id => [id, linkTitle(fl.to, id) || '(removed)']).sort((a, b) => a[1].localeCompare(b[1])); }
@@ -810,25 +888,30 @@ function viewList(main, mod) {
       <div class="row-actions no-print">${can.add(mod) ? `<button class="btn primary" id="add">+ Add ${esc(m.one)}</button>` : ''}${can.download(mod) ? '<button class="btn" id="xls">Download Excel</button>' : ''}</div></div>
     <div class="filters no-print"><input type="search" id="q" placeholder="Search ${esc(m.label.toLowerCase())}" value="${esc(ui.q)}" aria-label="Search">
       ${filters.map(fl => `<select data-f="${fl.key}" aria-label="${esc(fl.label)}"><option value="">${esc(fl.label)}: all</option>${optsFor(fl).map(([v, t]) => `<option value="${esc(v)}" ${ui.f[fl.key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`).join('')}
-      ${Object.values(ui.f).some(Boolean) || ui.q ? '<button class="btn sm ghost" id="clr">Clear</button>' : ''}</div>
+      ${m.dateFilter ? `<span class="dates"><label for="dFrom">Added from</label><input type="date" id="dFrom" value="${esc(ui.from)}" max="${todayISO()}"><label for="dTo">to</label><input type="date" id="dTo" value="${esc(ui.to)}" max="${todayISO()}"></span>` : ''}
+      ${Object.values(ui.f).some(Boolean) || ui.q || ui.from || ui.to ? '<button class="btn sm ghost" id="clr">Clear</button>' : ''}</div>
     <div id="sums"></div>
-    <div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th data-sort="${c.key}" class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${esc(c.label)}${ui.sort[0] === c.key ? (ui.sort[1] === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('')}<th class="no-print"></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th data-sort="${c.key}" class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${esc(c.label)}${ui.sort[0] === c.key ? (ui.sort[1] === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('')}${extras.map(x => `<th class="r">${esc(x.label)}</th>`).join('')}<th class="no-print"></th></tr></thead><tbody id="rows"></tbody></table></div>
     <div class="count" id="count"></div>`;
   const draw = () => {
     const rows = filtered(mod, ui);
-    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr class="click" data-id="${esc(r.id)}">${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}
-      <td class="acts no-print"><a class="btn sm ghost" href="${recHref(mod, r.id)}" onclick="event.stopPropagation()">View</a>${can.edit(mod) ? `<button class="btn sm ghost" data-edit="${esc(r.id)}">Edit</button>` : ''}</td></tr>`).join('')
-      : `<tr><td colspan="${cols.length + 1}" class="empty">${recs(mod).length ? 'Nothing matches these filters.' : `No ${esc(m.label.toLowerCase())} yet.`}</td></tr>`;
+    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr class="click" data-id="${esc(r.id)}">${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}${extras.map(x => `<td class="r num">${esc(x.val(r))}</td>`).join('')}
+      <td class="acts no-print">${rowBtns(mod, r) ? `<span class="row-btns">${rowBtns(mod, r)}</span>` : ''}<a class="btn sm ghost" href="${recHref(mod, r.id)}" onclick="event.stopPropagation()">View</a>${can.edit(mod) ? `<button class="btn sm ghost" data-edit="${esc(r.id)}">Edit</button>` : ''}</td></tr>`).join('')
+      : `<tr><td colspan="${cols.length + extras.length + 1}" class="empty">${recs(mod).length ? 'Nothing matches these filters.' : `No ${esc(m.label.toLowerCase())} yet.`}</td></tr>`;
     $('#count', main).textContent = `${rows.length} of ${recs(mod).length}`;
     $('#sums', main).innerHTML = (m.sum || []).length ? `<div class="sums">${m.sum.map(k => `<div><span class="small muted">${esc(fieldOf(mod, k).label)}${rows.length < recs(mod).length ? ' (shown)' : ''}</span><b class="num">${fmtMoney(rows.reduce((s, r) => s + num(r[k]), 0))}</b></div>`).join('')}</div>` : '';
   };
   draw();
   $('#q', main).oninput = e => { ui.q = e.target.value; draw(); };
   $$('[data-f]', main).forEach(s => s.onchange = () => { ui.f[s.dataset.f] = s.value; viewList(main, mod); });
-  $('#clr', main)?.addEventListener('click', () => { ui.q = ''; ui.f = {}; viewList(main, mod); });
+  $('#clr', main)?.addEventListener('click', () => { ui.q = ''; ui.f = {}; ui.from = ''; ui.to = ''; viewList(main, mod); });
+  ['dFrom', 'dTo'].forEach(idn => $('#' + idn, main)?.addEventListener('change', e => { ui[idn === 'dFrom' ? 'from' : 'to'] = e.target.value; viewList(main, mod); }));
   $$('th[data-sort]', main).forEach(th => th.onclick = () => { const k = th.dataset.sort; ui.sort = [k, ui.sort[0] === k && ui.sort[1] === 'asc' ? 'desc' : 'asc']; viewList(main, mod); });
   $('#rows', main).onclick = e => {
     const ed = e.target.closest('[data-edit]'); if (ed) return openForm(mod, ed.dataset.edit);
+    const mb = e.target.closest('[data-members]'); if (mb) return membersDialog(mb.dataset.members);
+    const am = e.target.closest('[data-addmember]'); if (am) return openForm('beneficiaries', null, benPreset(am.dataset.addmember));
+    const ap = e.target.closest('[data-apps]'); if (ap) return appsDialog(ap.dataset.apps);
     const tr = e.target.closest('tr[data-id]'); if (tr) location.hash = recHref(mod, tr.dataset.id);
   };
   $('#add', main)?.addEventListener('click', () => openForm(mod));
@@ -838,6 +921,8 @@ function filtered(mod, ui) {
   const fl = fieldsOf(mod).filter(x => x.type !== 'files');
   const q = ui.q.trim().toLowerCase();
   let rows = recs(mod).filter(r => Object.entries(ui.f).every(([k, v]) => !v || r[k] === v));
+  const from = dayMs(ui.from), to = dayMs(ui.to, true);
+  if (from != null || to != null) rows = rows.filter(r => { const t = Number(r.createdAt); return t > 0 && (from == null || t >= from) && (to == null || t < to); });
   if (q) rows = rows.filter(r => fl.some(x => String(plainVal(x, r[x.key])).toLowerCase().includes(q)));
   const [k, dir] = ui.sort, sf = fieldOf(mod, k);
   const key = r => { const v = sf ? plainVal(sf, r[k]) : r[k]; return v === '' || v == null ? null : v; };
@@ -868,7 +953,7 @@ function viewRecord(main, mod, id) {
     <p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p>
     <div class="section-head"><div><h1>${esc(titleOf(mod, r))}</h1><p class="small">${esc(m.one)}${r.updatedAt ? ` · last changed ${esc(fmtWhen(r.updatedAt))}${r.updatedBy ? ' by ' + esc(memberName(r.updatedBy)) : ''}` : ''}</p></div>
       <div class="row-actions no-print">${can.edit(mod) ? '<button class="btn primary" id="edit">Edit</button>' : ''}${can.del(mod) ? '<button class="btn danger" id="del">Delete</button>' : ''}${can.print(mod) ? '<button class="btn" onclick="print()">Print</button>' : ''}</div></div>
-    ${groups.map((gr, i) => gr.label && groups.length > 1 ? `<div class="dsec-head"><h2>${esc(gr.label)}</h2></div>${dl(gr.fields)}` : dl(gr.fields)).join('')}
+    ${groups.map((gr, i) => gr.label && groups.length > 1 ? `<div class="dsec-head"><h2>${esc(gr.label)}</h2>${mod === 'beneficiaries' && gr.label === 'SIR voter list' ? `<a class="btn sm no-print" href="${SIR_2002_URL}" target="_blank" rel="noopener">Check Name in SIR 2002 Voter List ↗</a>` : ''}</div>${dl(gr.fields)}` : dl(gr.fields)).join('')}
     ${eligSection(mod, r)}
     ${fileFields.map(x => `<div class="dsec-head"><h2>${esc(x.label)}</h2></div><div class="files" data-files="${x.key}" style="margin-bottom:18px"><span class="muted small">Loading…</span></div>`).join('')}
     ${related.map(relTable).join('')}`;
@@ -876,7 +961,7 @@ function viewRecord(main, mod, id) {
   $('#edit', main)?.addEventListener('click', () => openForm(mod, id));
   $('#del', main)?.addEventListener('click', () => confirmDelete(mod, id));
   main.onclick = e => {
-    const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, { [key]: id }); }
+    const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, om === 'beneficiaries' && key === 'family' ? benPreset(id) : om === 'applications' && key === 'beneficiary' ? { beneficiary: id, family: r.family || '' } : { [key]: id }); }
     const ed = e.target.closest('[data-editrel]'); if (ed) { const [om, rid] = ed.dataset.editrel.split('|'); return openForm(om, rid); }
     const tr = e.target.closest('tr[data-go]'); if (tr) location.hash = tr.dataset.go;
   };
@@ -941,7 +1026,7 @@ function shrink(file) {
 const dlg = $('#dlg');
 dlg.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === dlg) dlg.close(); });
 dlg.addEventListener('close', () => { dlg.className = ''; if (state.ready) render(); });
-function openDialog(html, cls = '') { dlg.className = cls; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); return dlg; }
+function openDialog(html, cls = '') { dlg.onclick = null; dlg.className = cls; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); return dlg; }
 
 function inputFor(mod, x, v) {
   const id = `f-${x.key}`, req = x.req ? ' required' : '';
@@ -999,6 +1084,18 @@ function readForm(form, fields) {
 }
 // Add and edit open as a full page in the main area: #m/<module>/new and #m/<module>/<id>/edit.
 const formPreset = {};
+// "After saving" choices at the foot of a new record's form, as in the old software.
+const NEXT_STEPS = {
+  families: [['ben', 'Proceed to Beneficiary', () => can.add('beneficiaries')], ['new', 'Add New', () => true]],
+  beneficiaries: [['member', 'Add New (same family)', () => true], ['app', 'Proceed to Application', () => can.add('applications')]]
+};
+function nextStep(mod, step, id, data) {
+  if (step === 'ben') return { mod: 'beneficiaries', preset: benPreset(id), msg: 'Family saved. Now add the head of the family.' };
+  if (step === 'new') return { mod, preset: {}, msg: `${MODS[mod].one} saved. Add the next one.` };
+  if (step === 'member') return { mod: 'beneficiaries', preset: data.family ? benPreset(data.family) : {}, msg: 'Beneficiary saved. Add the next family member.' };
+  if (step === 'app') return { mod: 'applications', preset: { beneficiary: id, family: data.family || '' }, msg: 'Beneficiary saved. Now add the application.' };
+  return null;
+}
 function openForm(mod, id, preset = {}) {
   if (id ? !can.edit(mod) : !can.add(mod)) return toast(id ? 'Your role can view this but not change it.' : 'Your role cannot add records here.');
   formPreset[mod] = preset;
@@ -1024,10 +1121,12 @@ function viewForm(main, mod, id) {
         ${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}
       </fieldset>
       <div class="pf-foot">${r && can.del(mod) ? '<button type="button" class="btn danger" id="fdel">Delete</button>' : ''}<span class="spacer"></span>
+        ${!r && (NEXT_STEPS[mod] || []).some(x => x[2]()) ? `<span class="pf-next" role="radiogroup" aria-label="After saving"><span>After saving:</span><label><input type="radio" name="_next" value="" checked>Open the record</label>${NEXT_STEPS[mod].filter(x => x[2]()).map(([v, t]) => `<label><input type="radio" name="_next" value="${v}">${esc(t)}</label>`).join('')}</span>` : ''}
         <button type="button" class="btn" id="freset">Reset</button><button class="btn primary" id="fsave">${r ? 'Update' : 'Submit'}</button><a class="btn" href="${back}" id="fcancel">Cancel</a></div>
     </form>`;
   const form = $('#rf');
   linkDeps(form, mod, m.fields);
+  if (mod === 'beneficiaries') { const h = $$('.pf-sec', form).find(x => x.textContent === 'SIR voter list'); h?.insertAdjacentHTML('afterend', sirCheck()); }
   $('#fdel')?.addEventListener('click', () => confirmDelete(mod, id));
   $('#freset').onclick = () => { if (confirm('Clear your changes and start this form again?')) viewForm(main, mod, id); };
   form.onsubmit = async e => {
@@ -1041,6 +1140,13 @@ function viewForm(main, mod, id) {
       const newId = await store.save(mod, id, data);
       await afterSave(mod, newId, data);
       delete formPreset[mod];
+      const nx = !r && nextStep(mod, form.querySelector('[name=_next]:checked')?.value, newId, data);
+      if (nx) {
+        formPreset[nx.mod] = nx.preset; toast(nx.msg);
+        const to = `#m/${nx.mod}/new`;
+        if (location.hash === to) { listUi = {}; render(); window.scrollTo(0, 0); } else location.replace(to);
+        return;
+      }
       toast(`${m.one} saved.`);
       location.replace(recHref(mod, newId));
     } catch (err) { console.error(err); btn.disabled = false; btn.textContent = label; toast(err.code === 'permission-denied' ? 'The database did not allow this change for your role.' : 'Could not save. Check your connection and try again.'); }
@@ -1852,7 +1958,7 @@ function demoData() {
     { email: 'demo.assistant@example.com', name: 'Example Assistant', role: 'role-demo1', designation: 'Testing Assistant' }
   ];
   const roles = [{ id: 'role-demo1', name: 'Testing Assistant Role', access: 'custom', perms: { dashboard: ['view'], families: ['view', 'add', 'edit', 'upload'], beneficiaries: ['view', 'add', 'edit', 'upload'], applications: ['view', 'add'], set_beneficiary: ['view'] } }];
-  const mk = (pre, list) => list.map((r, i) => ({ id: `${pre}${i + 1}`, ...r }));
+  const mk = (pre, list) => list.map((r, i) => ({ id: `${pre}${i + 1}`, createdAt: Date.now() - (list.length - i) * 3 * 864e5, ...r }));
   const data = {
     mohallas: mk('mh', [
       { name: 'Example Nagar', wardNo: '12', ulbOrMandal: 'Example Municipality', district: 'Hyderabad', type: 'Urban Slum', population: 4200, households: 860 },
