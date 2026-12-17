@@ -32,16 +32,20 @@ service cloud.firestore {
     function canUpload(mod) { return known(mod) && (isAdmin() || (isEngineer() && !finance(mod)) || perm(mod, 'upload')); }
     function stamped() { return request.resource.data.updatedBy == email(); }
     // Settings parts a custom role may change, by the Settings pages it was given "edit" on.
-    function settingKeys() {
-      return (perm('set_plan', 'edit') ? ['projectName', 'subtitle'] : [])
-        .concat(perm('set_master', 'edit') ? ['masters', 'logo', 'choices', 'org'] : [])
-        .concat(perm('set_beneficiary', 'edit') ? ['choices', 'benMasters'] : [])
-        .concat(perm('set_gateways', 'edit') ? ['gateways', 'templates', 'campaigns'] : []);
+    // The role is read once here: checking each page separately went over the database's limit
+    // on look-ups per request, which refused every settings change by a custom role.
+    function settingKeysOf(p) {
+      return ('edit' in p.get('set_plan', []) ? ['projectName', 'subtitle'] : [])
+        .concat('edit' in p.get('set_master', []) ? ['masters', 'logo', 'choices', 'org'] : [])
+        .concat('edit' in p.get('set_beneficiary', []) ? ['choices', 'benMasters'] : [])
+        .concat('edit' in p.get('set_gateways', []) ? ['gateways', 'templates', 'campaigns'] : []);
     }
+    function settingKeys() { return !builtin() && exists(roleDoc()) ? settingKeysOf(get(roleDoc()).data.get('perms', {})) : []; }
     function changedKeys() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
 
     match /members/{memberId} {
-      allow read: if isMember();
+      // Everyone may read their own record, so a person whose access is off is told so at sign-in.
+      allow read: if isMember() || (signedIn() && memberId == email());
       allow write: if isAdmin();
       // The first Admin creates their own record on first sign-in.
       allow create: if isFirstAdmin() && memberId == email();
@@ -59,7 +63,8 @@ service cloud.firestore {
       allow read: if (isMember() && builtin()) || canView(resource.data.mod);
       allow create: if canUpload(request.resource.data.mod) && request.resource.data.by == email()
                     && request.resource.data.data.size() < 900000;
-      allow delete: if canUpload(resource.data.mod);
+      // Deleting a record also deletes its photos, so a role that may delete records may delete them too.
+      allow delete: if canUpload(resource.data.mod) || canDelete(resource.data.mod);
     }
     match /{mod}/{id} {
       allow read: if canView(mod);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261217184353">
+<meta name="app-build" content="20261217190903">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -168,14 +168,14 @@ a { color: var(--accent); }
 .side a.grp-link[aria-current="page"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .side .grp-tog:hover { background: var(--sunken); }
 @media (max-width: 860px) {
-  .shell { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
   .menu-btn { display: inline-flex; }
   .side { position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; height: 100dvh; width: min(280px, 85vw); transform: translateX(-105%); transition: transform .2s; box-shadow: var(--shadow); padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
   .side.open { transform: none; }
   .scrim { position: fixed; inset: 0; background: rgba(10,15,12,.4); z-index: 35; }
   .who .name { display: none; }
 }
-main { padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); max-width: 1240px; width: 100%; }
+main { min-width: 0; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 64px max(16px, env(safe-area-inset-left, 0px)); max-width: 1240px; width: 100%; }
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
 .section-head h1 { font-size: 26px; }
 .section-head p { margin: 4px 0 0; color: var(--muted); }
@@ -416,7 +416,16 @@ const progBar = p => `<span class="prog"><span class="bar"><i style="width:${Mat
 const state = { user: null, me: null, data: {}, members: [], settings: {}, roles: [], ready: false };
 let store;
 const recs = mod => state.data[mod] || [];
-const byId = (mod, id) => recs(mod).find(r => r.id === id);
+// Look-ups by id and by linked field, built once for each batch of data (state.data is replaced on every update)
+const idx = new WeakMap();
+const index = () => { let x = idx.get(state.data); if (!x) idx.set(state.data, x = { id: {}, by: {} }); return x; };
+const byId = (mod, id) => { const x = index(); return (x.id[mod] || (x.id[mod] = new Map(recs(mod).map(r => [r.id, r])))).get(id); };
+// Records of `mod` whose field `key` links to `id`
+const linked = (mod, key, id) => {
+  const x = index(), k = mod + '.' + key;
+  if (!x.by[k]) { const m = x.by[k] = new Map(); recs(mod).forEach(r => { const v = r[key]; if (v) { if (!m.has(v)) m.set(v, []); m.get(v).push(r); } }); }
+  return x.by[k].get(id) || [];
+};
 const fieldsOf = mod => (mod === 'members' ? S.memberFields : MODS[mod].fields).filter(x => x.key);
 const fieldOf = (mod, key) => fieldsOf(mod).find(x => x.key === key);
 function titleOf(mod, r) {
@@ -657,6 +666,8 @@ async function FirebaseStore() {
   };
 }
 
+// Settings forms that someone has started typing in are not redrawn by live updates until saved.
+document.addEventListener('input', e => { const f = e.target.closest?.('#orgf, #setf, #gwf'); if (f) f.dataset.dirty = '1'; });
 /* ---------- start-up and sign-in ---------- */
 async function boot() {
   try { store = LIVE ? await FirebaseStore() : DemoStore(); }
@@ -676,7 +687,7 @@ async function boot() {
       const fresh = state.members.find(m => m.email === user.email);
       if (fresh) state.me = fresh;
       // Live updates redraw the page, except over a dialog or a form being filled in.
-      if (!$('#dlg').open && !$('#rf, #mf, #rolef')) render();
+      if (!$('#dlg').open && !$('#rf, #mf, #rolef, form[data-dirty]')) render();
     });
   });
 }
@@ -752,6 +763,8 @@ const navIcon = id => NAV_ICONS[id] ? `<svg width="18" height="18" viewBox="0 0 
 const closedGrps = new Set();
 function render() {
   const rt = route(), u = state.user;
+  // Keep typing in a list's search box when a live update redraws the page
+  const typing = document.activeElement?.id === 'q' ? [location.hash, document.activeElement.selectionStart] : null;
   const cur = rt.view === 'team' ? 'team' : rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
   const nav = (id, label, href, n) => `<a href="${href}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
   const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
@@ -782,6 +795,7 @@ function render() {
   else if (rt.view === 'settings') viewSettings(main, rt.sub, rt.item, rt.more);
   else if (rt.view === 'noaccess') main.innerHTML = '<div class="section-head"><div><h1>No access</h1><p>Your role does not include this page. Ask an Admin if you need it.</p></div></div>';
   else viewDashboard(main);
+  if (typing && typing[0] === location.hash && $('#q')) { const q = $('#q'); q.focus(); try { q.setSelectionRange(typing[1], typing[1]); } catch {} }
   $('#signout')?.addEventListener('click', () => store.signOut());
   $('#share')?.addEventListener('click', shareApp);
   const gear = $('#gear'), gm = $('#gearMenu');
@@ -855,15 +869,15 @@ function plainVal(fld, v) {
   if (fld.type === 'multi') return (Array.isArray(v) ? v : [v]).join(', ');
   if (fld.type === 'check') return v ? 'Yes' : 'No';
   if (fld.type === 'questions') return typeof v === 'object' ? Object.entries(v).map(([q, a]) => `${q} ${a}`).join('; ') : String(v);
-  if (fld.type === 'money' || fld.type === 'num' || fld.type === 'pct') return Number(v);
+  if (fld.type === 'money' || fld.type === 'num' || fld.type === 'pct' || (fld.type === 'auto' && !isNaN(v))) return Number(v);
   return String(v);
 }
 
 /* ---------- families, members and applications (the flow of the old software) ---------- */
 const APPROVED = ['Approved', 'Disbursed'];
-const famMembers = id => recs('beneficiaries').filter(b => b.family === id).sort((a, b) => num(a.beneficiaryId) - num(b.beneficiaryId));
-const famApps = id => recs('applications').filter(a => a.family === id);
-const benApps = id => recs('applications').filter(a => a.beneficiary === id);
+const famMembers = id => [...linked('beneficiaries', 'family', id)].sort((a, b) => num(a.beneficiaryId) - num(b.beneficiaryId));
+const famApps = id => linked('applications', 'family', id);
+const benApps = id => linked('applications', 'beneficiary', id);
 const SIR_2002_URL = 'https://ceotelangana.nic.in/SIR_2002.html';
 const ICON = {
   members: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>',
@@ -882,7 +896,7 @@ const LIST_EXTRAS = {
 function rowBtns(mod, r) {
   const b = (act, k, label, text = '') => `<button type="button" class="ico-btn" data-${act}="${esc(r.id)}" title="${esc(label)}" aria-label="${esc(label)}">${ico(k)}${text}</button>`;
   if (mod === 'families') return [
-    can.view('beneficiaries') && b('members', 'members', 'Family members', `<span class="num">${famMembers(r.id).length}</span>`),
+    can.view('beneficiaries') && b('members', 'members', 'Family members', `<span class="num">${linked('beneficiaries', 'family', r.id).length}</span>`),
     can.add('beneficiaries') && b('addmember', 'addMember', 'Add a family member')
   ].filter(Boolean).join('');
   if (mod === 'beneficiaries' && can.view('applications')) return b('apps', 'apps', 'Applications', `<span class="num">${benApps(r.id).length}</span>`);
@@ -924,6 +938,7 @@ function appsDialog(benId) {
 
 /* ---------- list page ---------- */
 let listUi = {};
+const LIST_PAGE = 200;
 const dayMs = (iso, end) => { if (!iso) return null; const d = new Date(iso + 'T00:00:00'); if (end) d.setDate(d.getDate() + 1); return d.getTime(); };
 function viewList(main, mod) {
   const m = MODS[mod];
@@ -933,7 +948,8 @@ function viewList(main, mod) {
   const filters = (m.filters || []).map(k => fieldOf(mod, k)).filter(Boolean);
   const optsFor = fl => {
     if (fl.type === 'link') { const used = [...new Set(recs(mod).map(r => r[fl.key]).filter(Boolean))]; return used.map(id => [id, linkTitle(fl.to, id) || '(removed)']).sort((a, b) => a[1].localeCompare(b[1])); }
-    return choicesOf(mod, fl).map(c => [c, c]);
+    // The list's options plus any other value records already use (older or imported values)
+    return [...new Set([...choicesOf(mod, fl), ...recs(mod).map(r => r[fl.key]).filter(v => typeof v === 'string' && v)])].map(c => [c, c]);
   };
   main.innerHTML = `
     <div class="section-head"><div><h1>${esc(m.label)}</h1></div>
@@ -946,20 +962,23 @@ function viewList(main, mod) {
     <div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th data-sort="${c.key}" class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${esc(c.label)}${ui.sort[0] === c.key ? (ui.sort[1] === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('')}${extras.map(x => `<th class="r">${esc(x.label)}</th>`).join('')}<th class="no-print"></th></tr></thead><tbody id="rows"></tbody></table></div>
     <div class="count" id="count"></div>`;
   const draw = () => {
-    const rows = filtered(mod, ui);
+    const all = filtered(mod, ui), rows = all.slice(0, ui.limit || LIST_PAGE), more = all.length - rows.length;
     $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr class="click" data-id="${esc(r.id)}">${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}${extras.map(x => `<td class="r num">${esc(x.val(r))}</td>`).join('')}
       <td class="acts no-print">${rowBtns(mod, r) ? `<span class="row-btns">${rowBtns(mod, r)}</span>` : ''}<a class="btn sm ghost" href="${recHref(mod, r.id)}" onclick="event.stopPropagation()">View</a>${can.edit(mod) ? `<button class="btn sm ghost" data-edit="${esc(r.id)}">Edit</button>` : ''}</td></tr>`).join('')
+      + (more > 0 ? `<tr class="more-row no-print"><td colspan="${cols.length + extras.length + 1}"><button type="button" class="btn sm" id="more">Show ${Math.min(LIST_PAGE, more)} more</button> <span class="small muted">${more} more not shown yet. Search or filter to find one quickly.</span></td></tr>` : '')
       : `<tr><td colspan="${cols.length + extras.length + 1}" class="empty">${recs(mod).length ? 'Nothing matches these filters.' : `No ${esc(m.label.toLowerCase())} yet.`}</td></tr>`;
-    $('#count', main).textContent = `${rows.length} of ${recs(mod).length}`;
-    $('#sums', main).innerHTML = (m.sum || []).length ? `<div class="sums">${m.sum.map(k => `<div><span class="small muted">${esc(fieldOf(mod, k).label)}${rows.length < recs(mod).length ? ' (shown)' : ''}</span><b class="num">${fmtMoney(rows.reduce((s, r) => s + num(r[k]), 0))}</b></div>`).join('')}</div>` : '';
+    $('#count', main).textContent = `${all.length} of ${recs(mod).length}${more > 0 ? ` (first ${rows.length} shown)` : ''}`;
+    $('#sums', main).innerHTML = (m.sum || []).length ? `<div class="sums">${m.sum.map(k => `<div><span class="small muted">${esc(fieldOf(mod, k).label)}${all.length < recs(mod).length ? ' (filtered)' : ''}</span><b class="num">${fmtMoney(all.reduce((s, r) => s + num(r[k]), 0))}</b></div>`).join('')}</div>` : '';
   };
   draw();
-  $('#q', main).oninput = e => { ui.q = e.target.value; draw(); };
-  $$('[data-f]', main).forEach(s => s.onchange = () => { ui.f[s.dataset.f] = s.value; viewList(main, mod); });
-  $('#clr', main)?.addEventListener('click', () => { ui.q = ''; ui.f = {}; ui.from = ''; ui.to = ''; viewList(main, mod); });
-  ['dFrom', 'dTo'].forEach(idn => $('#' + idn, main)?.addEventListener('change', e => { ui[idn === 'dFrom' ? 'from' : 'to'] = e.target.value; viewList(main, mod); }));
+  // Long lists are drawn in pages; typing in the search box redraws once the typing pauses
+  $('#q', main).oninput = e => { ui.q = e.target.value; ui.limit = 0; clearTimeout(draw.t); draw.t = setTimeout(draw, recs(mod).length > 500 ? 200 : 0); };
+  $$('[data-f]', main).forEach(s => s.onchange = () => { ui.f[s.dataset.f] = s.value; ui.limit = 0; viewList(main, mod); });
+  $('#clr', main)?.addEventListener('click', () => { ui.q = ''; ui.f = {}; ui.from = ''; ui.to = ''; ui.limit = 0; viewList(main, mod); });
+  ['dFrom', 'dTo'].forEach(idn => $('#' + idn, main)?.addEventListener('change', e => { ui[idn === 'dFrom' ? 'from' : 'to'] = e.target.value; ui.limit = 0; viewList(main, mod); }));
   $$('th[data-sort]', main).forEach(th => th.onclick = () => { const k = th.dataset.sort; ui.sort = [k, ui.sort[0] === k && ui.sort[1] === 'asc' ? 'desc' : 'asc']; viewList(main, mod); });
   $('#rows', main).onclick = e => {
+    if (e.target.closest('#more')) { ui.limit = (ui.limit || LIST_PAGE) + LIST_PAGE; return draw(); }
     const ed = e.target.closest('[data-edit]'); if (ed) return openForm(mod, ed.dataset.edit);
     const mb = e.target.closest('[data-members]'); if (mb) return membersDialog(mb.dataset.members);
     const am = e.target.closest('[data-addmember]'); if (am) return openForm('beneficiaries', null, benPreset(am.dataset.addmember));
@@ -995,7 +1014,7 @@ function viewRecord(main, mod, id) {
   const related = MOD_IDS.filter(om => can.view(om)).flatMap(om => MODS[om].fields.filter(x => x.type === 'link' && x.to === mod).map(x => ({ mod: om, fld: x })));
   const dl = fs => `<dl class="dl">${fs.map(x => `<div class="${x.full || x.type === 'long' ? 'full' : ''}"><dt>${esc(x.label)}</dt><dd>${show(mod, x, r[x.key], { blank: '<span class="muted">-</span>' })}</dd></div>`).join('')}</dl>`;
   const relTable = ({ mod: om, fld }) => {
-    const list = recs(om).filter(x => x[fld.key] === id);
+    const list = linked(om, fld.key, id);
     const cols = MODS[om].list.filter(k => k !== fld.key).slice(0, 5).map(k => fieldOf(om, k)).filter(Boolean);
     const add = can.add(om) ? `<button class="btn sm" data-addrel="${om}|${fld.key}">+ Add ${esc(MODS[om].one)}</button>` : '';
     const body = list.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr></thead><tbody>${list.map(x => `<tr class="click" data-go="${recHref(om, x.id)}">${cols.map(c => `<td>${show(om, c, x[c.key], { plain: true })}</td>`).join('')}<td class="acts"><a class="btn sm ghost" href="${recHref(om, x.id)}" onclick="event.stopPropagation()">View</a>${can.edit(om) ? `<button class="btn sm ghost" data-editrel="${om}|${esc(x.id)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">None yet.</p>`;
@@ -1106,14 +1125,18 @@ function inputFor(mod, x, v) {
   switch (x.type) {
     case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
     case 'questions': return questionsInput(x, v);
-    case 'select': if (x.master && !choicesOf(mod, x).length && !x.parentKey) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    // A list with no options at all yet (an empty Master list) is a text box
+    case 'select': if (x.master && !choicesOf(mod, x).length) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
       if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
     case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
     case 'link': {
       const opts = x.to === 'members' ? state.members.filter(m => !m.disabled).map(m => [m.email, m.name || m.email]) : recs(x.to).map(r => [r.id, titleOf(x.to, r)]);
-      opts.sort((a, b) => a[1].localeCompare(b[1]));
+      // Keep the saved link even when it isn't offered (a disabled person, a removed record, or a module
+      // this role can't open), so saving the form never empties it by accident.
+      if (v && !opts.some(o => o[0] === v)) opts.push([v, linkTitle(x.to, v) || (x.to === 'members' ? v : '(not available)')]);
+      opts.sort((a, b) => String(a[1]).localeCompare(String(b[1])));
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${opts.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     }
     case 'auto': return `<label class="${full}">${lab}<input class="field" value="${esc(v || 'Given when saved')}" disabled></label>`;
@@ -1127,7 +1150,7 @@ function inputFor(mod, x, v) {
 }
 // State lists only the states of the chosen Country, and District/City those of the chosen State.
 function linkDeps(form, mod, fields) {
-  const deps = fields.filter(x => x.parentKey && form.elements[x.key] && form.elements[x.parentKey]);
+  const deps = fields.filter(x => x.parentKey && form.elements[x.key]?.tagName === 'SELECT' && form.elements[x.parentKey]);
   const fill = x => {
     const el = form.elements[x.key], v = el.value, cs = formChoices(mod, x, form.elements[x.parentKey].value || undefined);
     el.innerHTML = '<option value=""></option>' + [...cs, ...(v && !cs.includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('');
@@ -1218,11 +1241,13 @@ function viewForm(main, mod, id) {
   $('#freset').onclick = () => { if (confirm('Clear your changes and start this form again?')) viewForm(main, mod, id); };
   form.onsubmit = async e => {
     e.preventDefault();
-    const miss = m.fields.find(x => isReq(mod, x) && !String(form.elements[x.key]?.value || '').trim());
+    // A follow-up question that is not on view (its question isn't answered Yes) is never required
+    const onView = x => !form.querySelector(`[data-show-for="${x.key}"]`)?.hidden;
+    const miss = m.fields.find(x => isReq(mod, x) && onView(x) && !String(form.elements[x.key]?.value || '').trim());
     if (miss) { const el = form.elements[miss.key]; (el.focus ? el : el[0])?.focus(); return toast(`Please fill in ${miss.label}.`); }
     const data = readForm(form, m.fields);
     toEmpty().forEach(x => { data[x.key] = emptyOf(x); });
-    if (orgBlocks(mod, data, id, form)) return;
+    if (badValues(mod, data, id, form) || orgBlocks(mod, data, id, form)) return;
     if (!r) m.fields.filter(x => x.type === 'auto').forEach(x => { data[x.key] = recs(mod).reduce((mx, y) => Math.max(mx, num(y[x.key])), 0) + 1; });
     const btn = $('#fsave'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
     try {
@@ -1240,6 +1265,23 @@ function viewForm(main, mod, id) {
       location.replace(recHref(mod, newId));
     } catch (err) { console.error(err); btn.disabled = false; btn.textContent = label; toast(err.code === 'permission-denied' ? 'The database did not allow this change for your role.' : 'Could not save. Check your connection and try again.'); }
   };
+}
+// Numbers, percentages and email addresses that can't be right, and numbers already used on
+// another record (receipt, voucher and bill numbers, work IDs). True means: don't save.
+const UNIQUE = { receipts: 'receiptNo', vouchers: 'voucherNo', bills: 'billNo', works: 'workId' };
+function badValues(mod, data, id, form) {
+  const stop = (key, msg) => { form.elements[key]?.focus?.(); toast(msg); return true; };
+  for (const x of MODS[mod].fields) {
+    const v = data[x.key];
+    if (v === '' || v == null) continue;
+    if (x.type === 'pct' && (v < 0 || v > 100)) return stop(x.key, `${x.label} must be between 0 and 100.`);
+    if ((x.type === 'num' || x.type === 'money') && v < 0) return stop(x.key, `${x.label} cannot be less than 0.`);
+    if (x.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return stop(x.key, `${x.label} does not look like an email address.`);
+  }
+  const k = UNIQUE[mod], v = String(data[k] ?? '').trim().toLowerCase();
+  const dup = k && v && recs(mod).find(y => y.id !== id && String(y[k] ?? '').trim().toLowerCase() === v);
+  if (dup && !confirm(`${fieldOf(mod, k).label} ${data[k]} is already used on another ${MODS[mod].one.toLowerCase()} (${titleOf(mod, dup)}). Save anyway?`)) { form.elements[k]?.focus?.(); return true; }
+  return false;
 }
 // Rules from the organisation settings (Settings → Master → Upload Logo). True means: don't save.
 function orgBlocks(mod, data, id, form) {
@@ -1287,7 +1329,7 @@ function thermalPrint(r) {
 }
 function confirmDelete(mod, id) {
   const m = MODS[mod], r = byId(mod, id);
-  const links = MOD_IDS.flatMap(om => MODS[om].fields.filter(x => x.type === 'link' && x.to === mod).map(x => recs(om).filter(y => y[x.key] === id).length)).reduce((a, b) => a + b, 0);
+  const links = MOD_IDS.flatMap(om => MODS[om].fields.filter(x => x.type === 'link' && x.to === mod).map(x => linked(om, x.key, id).length)).reduce((a, b) => a + b, 0);
   openDialog(`<div class="dlg-head"><h2>Delete this ${esc(m.one.toLowerCase())}?</h2></div>
     <div class="dlg-body"><p><b>${esc(titleOf(mod, r))}</b> and its photos and documents will be removed. This cannot be undone.</p>${links ? `<p class="muted">${links} other record${links > 1 ? 's link' : ' links'} to it. They stay, but the link will show as empty.</p>` : ''}</div>
     <div class="dlg-foot"><button class="btn" data-close>Keep it</button><button class="btn danger" id="yesdel">Delete</button></div>`, 'narrow');
@@ -1474,7 +1516,10 @@ function setPlan(body) {
       </section>
     </div>`;
   store.countFiles().then(n => { const el = $('#fileCount'); if (el) el.textContent = fmtNum(n); }).catch(() => { const el = $('#fileCount'); if (el) el.textContent = '-'; });
-  $('#setf').onsubmit = async e => { e.preventDefault(); const f = e.target; await store.saveSettings({ projectName: f.projectName.value.trim(), subtitle: f.subtitle.value.trim() }); toast('Saved.'); };
+  $('#setf').onsubmit = async e => {
+    e.preventDefault(); const f = e.target; f.removeAttribute('data-dirty');
+    try { await store.saveSettings({ projectName: f.projectName.value.trim(), subtitle: f.subtitle.value.trim() }); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Your role cannot change these settings.'); }
+  };
   if (!can.team()) return;
   $('#backup').onclick = fullBackup;
   $('#imp').onchange = e => importFile(e.target.files[0]);
@@ -1746,7 +1791,7 @@ function setMaster(body, d) {
     if (list.some(c => c.toLowerCase() === v.toLowerCase())) return toast('That option is already in the list.');
     save([...list, v], [...det.filter(y => y.name !== v), stamp({ name: v }, true)]);
   });
-  $('#resetList')?.addEventListener('click', async () => { await store.saveSettings({ [bag]: { ...all, [k]: null } }); toast('Back to the default list.'); });
+  $('#resetList')?.addEventListener('click', async () => { try { await store.saveSettings({ [bag]: { ...all, [k]: null } }); toast('Back to the default list.'); } catch (e) { console.error(e); toast('Could not save. Your role cannot change this list.'); } });
 }
 
 // Organisation settings, on the old software's "Upload Logo" page: logos, contact details and the rules
@@ -1804,7 +1849,7 @@ function setLogo(body) {
   }; });
   $$('[data-logorm]', body).forEach(b => { b.onclick = async () => {
     const k = b.dataset.logorm; if (!confirm('Remove this logo?')) return;
-    await store.saveSettings(k === 'logo' ? { logo: null } : { org: { ...org(), [k]: null } }); toast('Logo removed.');
+    try { await store.saveSettings(k === 'logo' ? { logo: null } : { org: { ...org(), [k]: null } }); toast('Logo removed.'); } catch (err) { console.error(err); toast('Could not remove the logo. Your role cannot change logos.'); }
   }; });
   $('#orgf').onsubmit = async e => {
     e.preventDefault();
@@ -1813,6 +1858,7 @@ function setLogo(body) {
     out.cashOpening = f.elements.cashOpening.value === '' ? '' : Number(f.elements.cashOpening.value);
     ['receiptPanReq', 'benAadhaarReq', 'dupAadhaar', 'mobile10', 'imageQuality'].forEach(k => { out[k] = f.querySelector(`[name=${k}]:checked`)?.value || ''; });
     out.qurbaniDays = $$('[name=qurbaniDays]:checked', f).map(i => +i.value);
+    f.removeAttribute('data-dirty');
     try { await store.saveSettings({ org: out }); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Your role cannot change these settings.'); }
   };
 }
@@ -1965,7 +2011,7 @@ function setLists(body, mods, intro) {
     save(next);
   };
   $('#addOpt').onsubmit = e => { e.preventDefault(); const v = e.target.v.value.trim(); if (!v) return; if (list.some(c => c.toLowerCase() === v.toLowerCase())) return toast('That option is already in the list.'); save([...list, v]); };
-  $('#resetList')?.addEventListener('click', async () => { const ch = { ...(state.settings?.choices || {}) }; ch[cur.k] = null; await store.saveSettings({ choices: ch }); toast('Back to the default list.'); });
+  $('#resetList')?.addEventListener('click', async () => { const ch = { ...(state.settings?.choices || {}) }; ch[cur.k] = null; try { await store.saveSettings({ choices: ch }); toast('Back to the default list.'); } catch (e) { console.error(e); toast('Could not save. Only Admins can change lists.'); } });
 }
 
 // Settings → Email, SMS & Payment Gateway, one page per item. Only public settings are kept here:
@@ -2020,6 +2066,7 @@ function setGwForm(body, sec) {
     e.preventDefault();
     const out = {}; $$('[name]', e.target).forEach(el => { out[el.name] = el.value.trim(); });
     if (Object.values(out).some(looksSecret)) return toast('That looks like a secret. Please don\'t save secrets here.');
+    e.target.removeAttribute('data-dirty');
     try { await store.saveSettings({ gateways: { ...all, [sec]: out } }); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save. Your role cannot change these settings.'); }
   };
 }
@@ -2140,7 +2187,7 @@ function memberPage(body, email) {
     if (p && !self) data.disabled = f.disabled.checked;
     try { await store.saveMember(em, data); toast('Saved.'); done(); } catch (err) { console.error(err); toast('Could not save. Only Admins can change the team.'); }
   };
-  $('#mdel')?.addEventListener('click', async () => { if (!confirm(`Remove ${p.name || p.email}? They will no longer be able to sign in.`)) return; await store.deleteMember(p.email); toast('Removed.'); done(); });
+  $('#mdel')?.addEventListener('click', async () => { if (!confirm(`Remove ${p.name || p.email}? They will no longer be able to sign in.`)) return; try { await store.deleteMember(p.email); toast('Removed.'); done(); } catch (err) { console.error(err); toast('Could not remove. Only Admins can change the team.'); } });
 }
 
 /* ---------- Excel, backup and import ---------- */
