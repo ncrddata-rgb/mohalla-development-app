@@ -57,3 +57,14 @@ Dated log of what was built and decided, oldest first.
 - Lighter colours at the owner's request: pale blue top bar with dark text, soft tinted icon squares, lighter chart colours and card edges.
 - Add and edit now open as a full page (not a pop-up) for every module and for people: #m/<module>/new, #m/<module>/<id>/edit and #settings/users/person/<email or new>. Wide multi-column grid by section, with Reset, Submit or Update, and Cancel at the bottom. Live updates don't redraw over a form being filled in.
 - Team access page (#team, Admin only, also in Settings → Users): access note, + Add person, table with name and Gmail, role, designation, phone, open items, and Edit, Enable/Disable, Invite (opens an email) and Remove. Share button beside the profile copies the app link (or opens the phone's share sheet). Disabled people are already blocked by the rules (isMember checks disabled), so no rules change.
+
+## 17 Dec 2026: family and beneficiary flow from the old software
+
+Compared with a screen recording of the old software's Family and Beneficiary pages, and added what was missing:
+
+- Family list: each row has a Members button (with the count) that opens a Family Members pop-up, and an Add member button. The pop-up lists the members with View, Edit and Applications, and "+ Add Beneficiary". New columns Applied and Approved count the family's applications (Approved counts Approved and Disbursed).
+- A new beneficiary added from a family starts with that family, its mobile number and WhatsApp tick, and "Head of the Family" with the head's name if no head has been added yet (otherwise "Family Member"). This also applies to "+ Add Beneficiary" on the family page.
+- "After saving" choices at the foot of new forms. Family: Open the record, Proceed to Beneficiary, Add New. Beneficiary: Open the record, Add New (same family), Proceed to Application.
+- "Check Name in SIR 2002 Voter List" button in the beneficiary form and page, opening the CEO Telangana SIR 2002 page (https://ceotelangana.nic.in/SIR_2002.html) in a new tab.
+- Beneficiary list: Applications button on each row (pop-up with "+ Add Application"), and an "Added from / to" date filter on the date the record was added (`dateFilter: true` in schema.js; Download Excel follows it).
+- No new fields or stored values, so no data or rules changes.

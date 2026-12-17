@@ -144,7 +144,7 @@ window.SCHEMA = {
       ]
     },
     beneficiaries: {
-      label: 'Beneficiaries', one: 'Beneficiary', title: 'name', list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'educationStatus', 'schoolClassLevel'],
+      label: 'Beneficiaries', one: 'Beneficiary', title: 'name', dateFilter: true, list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'educationStatus', 'schoolClassLevel'],
       filters: ['family', 'beneficiaryType', 'gender', 'educationStatus', 'workType'],
       fields: [
         sec('Personal'),
