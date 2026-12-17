@@ -166,7 +166,7 @@ window.SCHEMA = {
         sel('workType', 'Work Type', ['Self Employed', 'Employed', 'Unemployed', 'Home Maker', 'Student', 'Retired Govt. Employee', 'NA']),
         sec('Documents'),
         sel('voterId', 'Voter ID', YNA), multi('voterIdCorrections', 'Voter ID Corrections', ['Name', 'Father / Husband Name', 'Date of Birth', 'Change of Address', 'Gender']),
-        sel('aadhaarCard', 'Aadhaar Card', YNA), sel('inRationCard', 'In Ration Card', ['Yes', 'Have to Add', 'NA']),
+        sel('aadhaarCard', 'Aadhaar Card', YNA), f('aadhaarNo', 'Aadhaar No'), sel('inRationCard', 'In Ration Card', ['Yes', 'Have to Add', 'NA']),
         multi('rationCardCorrections', 'Ration Card Corrections', ['Name', 'Father Name', 'Mother Name', 'Date of Birth']),
         sel('birthCertificate', 'Birth Certificate', YN), multi('birthCertificateCorrections', 'Birth Certificate Corrections', ['Name', "Father's Name", "Mother's Name", 'Date of Birth', 'Gender', 'Birth Place']),
         sel('passport', 'Passport', YN), multi('passportCorrections', 'Passport Corrections', ['Name', 'Father Name', 'Mother Name', 'Spouse Name', 'Date of Birth', 'Address Update', 'ECR / ECNR']),
@@ -289,6 +289,9 @@ window.SCHEMA = {
   },
 
   // Settings → Master: lists an Admin edits, used by every field that names the list as `master`.
+  // `cols` are extra details kept for each option (like the old software's extra columns), saved in
+  // the same bag under `_details[<list key>]` as [{ name, ...cols, createdBy, createdAt, updatedBy, updatedAt }].
+  // Options switched off (Active) are listed in `_off[<list key>]`: kept on old records, not offered for new ones.
   // State belongs to a Country and District/City to a State (`parent`); their defaults are keyed by
   // the parent. Saved lists are kept in settings/main `masters`, keyed by id (or `state:India`).
   // Never change an id once live data uses it.
@@ -297,18 +300,22 @@ window.SCHEMA = {
     { id: 'state', label: 'State', parent: 'country', defaults: { India: ['Telangana'] } },
     { id: 'district', label: 'District/City', parent: 'state', defaults: { Telangana: DISTRICTS } },
     { id: 'logo', label: 'Upload Logo', kind: 'logo' },
-    { id: 'bankBranch', label: 'Bank Branch', defaults: [] },
+    { id: 'bankBranch', label: 'Bank Branch', defaults: [], cols: [f('bank', 'Bank Name'), f('accountNo', 'Account No'), f('ifsc', 'IFSC Code'), f('openingBalance', 'Bank Opening Balance', 'money')] },
     { id: 'fund', label: 'Fund', defaults: ['General Fund', 'Zakat Fund', 'Sadaqah Fund', 'Qurbani Fund', 'CSR Fund'] },
     { id: 'receiptType', label: 'Receipt Type', defaults: RECEIPT_TYPES },
     { id: 'verificationCategory', label: 'Verification Category', defaults: ['Home Visit', 'Document Check', 'Phone Verification', 'Neighbour Reference'] },
     { id: 'donorType', label: 'Donor Type', defaults: DONOR_TYPES },
     { id: 'paymentType', label: 'Payment Type', defaults: PAY },
-    { id: 'qurbaniArea', label: 'Qurbani Area Allotment', defaults: [] },
+    { id: 'qurbaniArea', label: 'Qurbani Area Allotment', defaults: [], cols: [
+      sel('district', 'District/City', [], { master: 'district' }), f('areaCode', 'Area Code'), sel('beneficiaryArea', 'Link With Beneficiary Area', [], { master: 'areaCode' }),
+      f('repName', 'Area Rep. Name'), f('repMobile', 'Area Rep. Mobile No', 'phone'), f('mapLink', 'Google Map Location', 'url'),
+      f('day1', 'Day 1 Allotted', 'num', { day: 1 }), f('day2', 'Day 2 Allotted', 'num', { day: 2 }), f('day3', 'Day 3 Allotted', 'num', { day: 3 }),
+      f('notes', 'Notes & Remarks', 'long')] },
     { id: 'zone', label: 'Zone', defaults: ['North', 'South', 'East', 'West', 'Central'] },
     { id: 'donorReject', label: 'Donor Reject', about: 'Reasons a donor visit or pledge was turned down.', defaults: ['Not interested', 'Already giving elsewhere', 'Not reachable', 'Wrong contact details'] },
     { id: 'donorDateChange', label: 'Donor Date Change', about: 'Reasons a donor visit was moved to another date.', defaults: ['Donor not available', 'Donor asked for another date', 'Staff not available', 'Holiday or festival'] },
     { id: 'followUpStatus', label: 'Follow Up Status', defaults: FOLLOW_UP },
-    { id: 'financialYear', label: 'Financial Year', defaults: FIN_YEARS }
+    { id: 'financialYear', label: 'Financial Year', defaults: FIN_YEARS, cols: [f('fromDate', 'From Date', 'date'), f('toDate', 'To Date', 'date')] }
   ],
 
   // Settings → Beneficiary Data Master: lists for family and beneficiary forms, kept in settings/main
@@ -318,15 +325,18 @@ window.SCHEMA = {
   benMasters: [
     { id: 'classification', label: 'Classification', defaults: ['General', 'BC', 'SC', 'ST', 'Minority'] },
     { id: 'technicalSkill', label: 'Technical Skill', defaults: ['Tailoring', 'Electrician', 'Plumbing', 'Driving', 'Computer Operator', 'Mobile Repair', 'Carpentry', 'Beautician', 'Welding', 'Masonry'] },
-    { id: 'otherQuestionCategory', label: 'Other Question Category', defaults: ['Household', 'Livelihood', 'Health'] },
+    { id: 'otherQuestionCategory', label: 'Other Question Category', defaults: ['Household', 'Livelihood', 'Health'], cols: [f('manualNumber', 'Manual Number', 'num')] },
     { id: 'otherQuestions', label: 'Other Questions', parent: 'otherQuestionCategory', about: 'Extra questions asked about each beneficiary, grouped by category. They appear in the beneficiary form under Other questions.',
-      defaults: { Household: ['How many children go to school?'], Livelihood: ['Main source of family income?'], Health: ['Any family member needing regular treatment?'] } },
-    { id: 'areaCode', label: 'Area Code', defaults: [] },
-    { id: 'division', label: 'Division', defaults: [] },
-    { id: 'subDivision', label: 'Sub-Division', parent: 'division', defaults: {} },
-    { id: 'mpConstituency', label: 'MP Constituency', defaults: MP },
-    { id: 'assemblyConstituency', label: 'Assembly Constituency', defaults: ['Amberpet', 'Bahadurpura', 'Chandrayangutta', 'Charminar', 'Goshamahal', 'Jubilee Hills', 'Karwan', 'Khairatabad', 'Malakpet', 'Musheerabad', 'Nampally', 'Sanathnagar', 'Secunderabad', 'Secunderabad Cantonment', 'Yakutpura'] },
-    { id: 'wardNo', label: 'Ward No', defaults: [] },
+      defaults: { Household: ['How many children go to school?'], Livelihood: ['Main source of family income?'], Health: ['Any family member needing regular treatment?'] },
+      cols: [f('option1', 'Option 1'), f('option2', 'Option 2'), f('option3', 'Option 3'), f('option4', 'Option 4'), f('manualNumber', 'Manual Number', 'num')] },
+    { id: 'areaCode', label: 'Area Code', defaults: [], cols: [sel('district', 'District/City', [], { master: 'district' }), f('code', 'Code'), f('mapLink', 'Google Map Location', 'url')] },
+    { id: 'division', label: 'Division', defaults: [], cols: [sel('areaCode', 'Area Code', [], { master: 'areaCode' }), sel('assemblyConstituency', 'Assembly Constituency', [], { master: 'assemblyConstituency' }), sel('wardNo', 'Ward No', [], { master: 'wardNo' })] },
+    { id: 'subDivision', label: 'Sub-Division', parent: 'division', defaults: {},
+      cols: [sel('areaCode', 'Area Code', [], { master: 'areaCode' }), link('assignee', 'Assignee', 'employees'), f('description', 'Description', 'long'), f('houseNos', 'House Nos', 'long')] },
+    { id: 'mpConstituency', label: 'MP Constituency', defaults: MP, cols: [f('code', 'Code')] },
+    { id: 'assemblyConstituency', label: 'Assembly Constituency', defaults: ['Amberpet', 'Bahadurpura', 'Chandrayangutta', 'Charminar', 'Goshamahal', 'Jubilee Hills', 'Karwan', 'Khairatabad', 'Malakpet', 'Musheerabad', 'Nampally', 'Sanathnagar', 'Secunderabad', 'Secunderabad Cantonment', 'Yakutpura'],
+      cols: [sel('mpConstituency', 'MP Constituency', [], { master: 'mpConstituency' }), f('code', 'Code')] },
+    { id: 'wardNo', label: 'Ward No', defaults: [], cols: [sel('assemblyConstituency', 'Assembly Constituency', [], { master: 'assemblyConstituency' }), f('number', 'Ward Number')] },
     { id: 'eligibilityTemplate', label: 'Eligibility Template', kind: 'eligibility' }
   ],
 
