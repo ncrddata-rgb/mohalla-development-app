@@ -9,6 +9,7 @@ A tracker for mohalla development works and welfare in Telangana, built the same
 ## How to work here
 
 - **Edit `src/app.html` and `schema.js` only**, then run `sh build.sh` to regenerate `index.html`. Commit them together. Never hand-edit `index.html`.
+- **Pages that aren't module lists** (Home, Day Book, Reports, Import…) are in `PAGES` in `src/app.html`, routed at `#p/...`, and listed in a menu group's `pages` in `schema.js`.
 - **Modules and fields live in `schema.js`.** Adding a field there adds it to the form, record page, search, Excel and backup. Add a module by adding it to `modules`, to `menu`, and to `known()` in `firestore.rules`.
 - **Code style:** vanilla JS in one file, no framework, bundler or npm. Small helpers, template-string HTML, `esc()` on every user value put into HTML.
 - **Libraries** live in `vendor/` and load lazily with `loadScript()`. No CDN script tags.
