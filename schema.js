@@ -125,7 +125,7 @@ window.SCHEMA = {
       ]
     },
     families: {
-      label: 'Families', one: 'Family', title: 'headOfFamily', list: ['familyId', 'headOfFamily', 'mohalla', 'phone', 'members', 'category', 'status'],
+      label: 'Families', one: 'Family', title: 'headOfFamily', idPrefix: 'FAM', list: ['familyId', 'headOfFamily', 'mohalla', 'phone', 'members', 'category', 'status'],
       filters: ['status', 'category', 'mohalla', 'rationCard'],
       fields: [
         sec('Family'),
@@ -150,7 +150,7 @@ window.SCHEMA = {
       ]
     },
     beneficiaries: {
-      label: 'Beneficiaries', one: 'Beneficiary', title: 'name', dateFilter: true, list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'educationStatus', 'schoolClassLevel'],
+      label: 'Beneficiaries', one: 'Beneficiary', title: 'name', idPrefix: 'BEN', dateFilter: true, list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'educationStatus', 'schoolClassLevel'],
       filters: ['family', 'beneficiaryType', 'gender', 'educationStatus', 'workType'],
       fields: [
         sec('Personal'),
