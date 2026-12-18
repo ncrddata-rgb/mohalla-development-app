@@ -988,7 +988,7 @@ function viewList(main, mod) {
     <div class="count" id="count"></div>`;
   const draw = () => {
     const all = filtered(mod, ui), rows = all.slice(0, ui.limit || LIST_PAGE), more = all.length - rows.length;
-    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr class="click" data-id="${esc(r.id)}">${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}${extras.map(x => `<td class="r num">${esc(x.val(r))}</td>`).join('')}
+    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.id)}">${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}${extras.map(x => `<td class="r num">${esc(x.val(r))}</td>`).join('')}
       <td class="acts no-print">${rowBtns(mod, r) ? `<span class="row-btns">${rowBtns(mod, r)}</span>` : ''}<a class="btn sm ghost" href="${recHref(mod, r.id)}" onclick="event.stopPropagation()">View</a>${can.edit(mod) ? `<button class="btn sm ghost" data-edit="${esc(r.id)}">Edit</button>` : ''}</td></tr>`).join('')
       + (more > 0 ? `<tr class="more-row no-print"><td colspan="${cols.length + extras.length + 1}"><button type="button" class="btn sm" id="more">Show ${Math.min(LIST_PAGE, more)} more</button> <span class="small muted">${more} more not shown yet. Search or filter to find one quickly.</span></td></tr>` : '')
       : `<tr><td colspan="${cols.length + extras.length + 1}" class="empty">${recs(mod).length ? 'Nothing matches these filters.' : `No ${esc(m.label.toLowerCase())} yet.`}</td></tr>`;
@@ -1008,7 +1008,6 @@ function viewList(main, mod) {
     const mb = e.target.closest('[data-members]'); if (mb) return membersDialog(mb.dataset.members);
     const am = e.target.closest('[data-addmember]'); if (am) return openForm('beneficiaries', null, benPreset(am.dataset.addmember));
     const ap = e.target.closest('[data-apps]'); if (ap) return appsDialog(ap.dataset.apps);
-    const tr = e.target.closest('tr[data-id]'); if (tr) location.hash = recHref(mod, tr.dataset.id);
   };
   $('#add', main)?.addEventListener('click', () => openForm(mod));
   $('#xls', main)?.addEventListener('click', () => downloadExcel(mod, filtered(mod, ui)));
@@ -1042,7 +1041,7 @@ function viewRecord(main, mod, id) {
     const list = linked(om, fld.key, id);
     const cols = MODS[om].list.filter(k => k !== fld.key).slice(0, 5).map(k => fieldOf(om, k)).filter(Boolean);
     const add = can.add(om) ? `<button class="btn sm" data-addrel="${om}|${fld.key}">+ Add ${esc(MODS[om].one)}</button>` : '';
-    const body = list.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr></thead><tbody>${list.map(x => `<tr class="click" data-go="${recHref(om, x.id)}">${cols.map(c => `<td>${show(om, c, x[c.key], { plain: true })}</td>`).join('')}<td class="acts"><a class="btn sm ghost" href="${recHref(om, x.id)}" onclick="event.stopPropagation()">View</a>${can.edit(om) ? `<button class="btn sm ghost" data-editrel="${om}|${esc(x.id)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">None yet.</p>`;
+    const body = list.length ? `<div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th>${esc(c.label)}</th>`).join('')}<th></th></tr></thead><tbody>${list.map(x => `<tr>${cols.map(c => `<td>${show(om, c, x[c.key], { plain: true })}</td>`).join('')}<td class="acts"><a class="btn sm ghost" href="${recHref(om, x.id)}" onclick="event.stopPropagation()">View</a>${can.edit(om) ? `<button class="btn sm ghost" data-editrel="${om}|${esc(x.id)}">Edit</button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : `<p class="empty">None yet.</p>`;
     const label = MODS[om].fields.filter(x => x.type === 'link' && x.to === mod).length > 1 ? `${MODS[om].label} (${fld.label})` : MODS[om].label;
     return secBlock(`rel-${om}-${fld.key}`, `${esc(label)} <span class="muted small num">${list.length}</span>`, body, add);
   };
@@ -1062,7 +1061,6 @@ function viewRecord(main, mod, id) {
   main.onclick = e => {
     const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, om === 'beneficiaries' && key === 'family' ? benPreset(id) : om === 'applications' && key === 'beneficiary' ? { beneficiary: id, family: r.family || '' } : { [key]: id }); }
     const ed = e.target.closest('[data-editrel]'); if (ed) { const [om, rid] = ed.dataset.editrel.split('|'); return openForm(om, rid); }
-    const tr = e.target.closest('tr[data-go]'); if (tr) location.hash = tr.dataset.go;
   };
   if (fileFields.length) loadFiles(main, mod, id, fileFields);
 }
