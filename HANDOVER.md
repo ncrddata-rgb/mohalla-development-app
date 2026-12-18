@@ -89,7 +89,7 @@ Admin, Engineer and Viewer are built in. Admins add custom roles under Settings 
 
 ## Beneficiary Data Master and gateways
 
-`SCHEMA.benMasters` works like `SCHEMA.masters` but is stored in `benMasters`. Other Questions (by category) are answered in the beneficiary field `otherAnswers` (type `questions`). Eligibility templates show on family and beneficiary pages. A master-backed select whose list is empty shows as a text box. Email, SMS & Payment Gateway has seven pages (`GW_ITEMS`); only public IDs are saved and anything that looks like a secret is refused. WhatsApp Campaign opens each message with wa.me; automatic sending needs the paid API and a server function.
+`SCHEMA.benMasters` works like `SCHEMA.masters` but is stored in `benMasters`. In the family form, choosing an Area fills the other address fields from these lists' details (`areaFill` in `src/app.html`). Other Questions (by category) are answered in the beneficiary field `otherAnswers` (type `questions`). Eligibility templates show on family and beneficiary pages. A master-backed select whose list is empty shows as a text box. Email, SMS & Payment Gateway has seven pages (`GW_ITEMS`); only public IDs are saved and anything that looks like a secret is refused. WhatsApp Campaign opens each message with wa.me; automatic sending needs the paid API and a server function.
 
 ## Master option details and Active switch
 
