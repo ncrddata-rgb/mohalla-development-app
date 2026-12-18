@@ -127,7 +127,7 @@ window.SCHEMA = {
       ]
     },
     families: {
-      label: 'Families', one: 'Family', title: 'headOfFamily', idPrefix: 'FAM', list: ['familyId', 'headOfFamily', 'mohalla', 'phone', 'members', 'category', 'status'],
+      label: 'Families', one: 'Family', title: 'headOfFamily', idPrefix: 'FAM', list: ['familyId', 'headOfFamily', 'phone', 'houseNo', 'areaCode', 'mohalla', 'members', 'monthlyIncome', 'status'],
       filters: ['status', 'category', 'mohalla', 'rationCardHeld', 'rationCard'],
       fields: [
         sec('Family'),

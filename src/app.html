@@ -892,7 +892,10 @@ const ico = k => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" st
 const LIST_EXTRAS = {
   families: [
     { label: 'Applied', val: r => famApps(r.id).length },
-    { label: 'Approved', val: r => famApps(r.id).filter(a => APPROVED.includes(a.status)).length }
+    { label: 'Approved', val: r => famApps(r.id).filter(a => APPROVED.includes(a.status)).length },
+    // As in the old software's family list
+    { label: 'Created On', val: r => r.createdAt ? fmtDate(new Date(r.createdAt).toLocaleDateString('en-CA')) : '' },
+    { label: 'Created By', val: r => r.createdBy ? memberName(r.createdBy) : '' }
   ]
 };
 // Buttons at the start of each row's action cell.

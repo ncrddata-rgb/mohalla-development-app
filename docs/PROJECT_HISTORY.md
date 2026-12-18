@@ -117,3 +117,4 @@ From a screen recording of the old software's Add Family Details page:
 - New choices: Resident Type Lease and Free; House Type RCC and Sheet. Stored values are unchanged.
 - `show` in schema.js also takes a list of values or `'!X'` (any answer except X).
 - No Firestore rules change.
+- Family list columns as in the old software: Family ID, Head of Family, Phone, House No, Area, Mohalla, Members, Monthly Income, Status, Applied, Approved, Created On, Created By.
