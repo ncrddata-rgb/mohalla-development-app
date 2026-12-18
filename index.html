@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261218222905">
+<meta name="app-build" content="20261218223205">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -167,18 +167,28 @@ a { color: var(--accent); }
 .side a.grp-link { display: flex; margin-top: 4px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
 .side a.grp-link[aria-current="page"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .side .grp-tog:hover { background: var(--sunken); }
-/* The menu button folds the side menu to a narrow strip of icons on a wide screen; hovering an icon shows its name */
+/* The menu button folds the side menu to a strip of icons on a wide screen: one icon per group.
+   Hovering an icon opens a small panel beside it with the group's name and its pages. */
+.side .gico { display: none; }
 @media (min-width: 861px) {
   .shell.side-off { grid-template-columns: 60px minmax(0, 1fr); }
   .shell.side-off .side { padding: 14px 8px 40px; overflow-x: hidden; }
-  .shell.side-off .side .lbl > span, .shell.side-off .side .n { display: none; }
-  .shell.side-off .side a, .shell.side-off .side a.grp-link { justify-content: center; padding: 9px 0; margin: 0 0 2px; width: auto; border-left: 0; border-radius: 8px; background: transparent; }
-  .shell.side-off .side a[aria-current="page"] { background: var(--accent-soft); }
-  .shell.side-off .side button.grp-tog { display: block; width: auto; height: 1px; margin: 10px 6px; padding: 0; border: 0; background: var(--line); font-size: 0; pointer-events: none; }
-  .shell.side-off .side button.grp-tog > * { display: none; }
-  .shell.side-off .side .grp-items[hidden] { display: block; }
+  .shell.side-off .side .lbl > span, .shell.side-off .side .n, .shell.side-off .side .grp-items { display: none; }
+  .shell.side-off .side a.grp-link, .shell.side-off .side button.grp-tog { display: flex; justify-content: center; align-items: center; width: 100%; padding: 9px 0; margin: 0 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
+  .shell.side-off .side button.grp-tog > span:not(.gico), .shell.side-off .side button.grp-tog > svg { display: none; }
+  .shell.side-off .side button.grp-tog .gico { display: inline-flex; }
+  .shell.side-off .side .grp-tog:hover, .shell.side-off .side .grp-tog.fly-on { background: var(--sunken); color: var(--accent); }
+  .shell.side-off .side .grp-tog.has-cur { background: var(--accent-soft); color: var(--accent); }
 }
-.side-tip { position: fixed; z-index: 50; pointer-events: none; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 6px; box-shadow: var(--shadow); white-space: nowrap; transform: translateY(-50%); }
+.side-fly { position: fixed; z-index: 50; min-width: 190px; max-height: calc(100vh - 16px); overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 6px; }
+.side-fly .fly-h { display: block; padding: 7px 10px; margin-bottom: 4px; border-radius: 7px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; text-decoration: none; }
+.side-fly .fly-h:only-child { margin: 0; }
+.side-fly a:not(.fly-h) { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 7px; color: var(--fg); text-decoration: none; font-weight: 500; }
+.side-fly a:not(.fly-h):hover { background: var(--sunken); }
+.side-fly a[aria-current="page"] { color: var(--accent); font-weight: 600; }
+.side-fly .lbl { display: inline-flex; align-items: center; gap: 10px; }
+.side-fly .lbl svg { color: var(--muted); }
+.side-fly .n { color: var(--muted); font-weight: 400; font-size: 12px; }
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .side { position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; height: 100dvh; width: min(280px, 85vw); transform: translateX(-105%); transition: transform .2s; box-shadow: var(--shadow); padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
@@ -784,6 +794,10 @@ const NAV_ICONS = {
   vouchers: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
   tasks: '<path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
   team: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  'grp:welfare': '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/><path d="M3.2 12h5.3l1.5-3 2 6 1.5-3h5.3"/>',
+  'grp:development': '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4M8 6h.01M12 6h.01M16 6h.01M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01"/>',
+  'grp:fundraising': '<circle cx="8" cy="8" r="6"/><path d="M18.1 10.4A6 6 0 1 1 10.3 18"/><path d="M7 6h1v4"/>',
+  'grp:team': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   employees: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/>'
 };
 const navIcon = id => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[id] || '<circle cx="12" cy="12" r="4"/>'}</svg>`;
@@ -792,7 +806,7 @@ const closedGrps = new Set();
 // Side menu folded to icons with the menu button on a wide screen. Kept only until the page is reloaded.
 let sideOff = false;
 function render() {
-  document.querySelector('.side-tip')?.remove();
+  document.querySelector('.side-fly')?.remove();
   const rt = route(), u = state.user;
   // Keep typing in a list's search box when a live update redraws the page
   const typing = document.activeElement?.id === 'q' ? [location.hash, document.activeElement.selectionStart] : null;
@@ -814,7 +828,7 @@ function render() {
     <div class="shell ${sideOff ? 'side-off' : ''}">
       <nav class="side" id="side" aria-label="Sections">
         ${can.view('dashboard') ? `<a href="#dashboard" aria-label="Dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
-        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
+        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span class="gico">${navIcon(NAV_ICONS['grp:' + S.menu[i].label.toLowerCase()] ? 'grp:' + S.menu[i].label.toLowerCase() : items[0])}</span><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
     </div>`;
@@ -847,22 +861,36 @@ function render() {
   if (matchMedia('(max-width: 860px)').matches) menuBtn.setAttribute('aria-expanded', 'false');
   menuBtn.onclick = () => {
     // Wide screen: fold the side menu to icons, or open it out again. Phone: slide the menu in as a drawer, or close it.
-    if (!matchMedia('(max-width: 860px)').matches) { sideOff = !sideOff; $('.shell').classList.toggle('side-off', sideOff); $('.side-tip')?.remove(); menuBtn.setAttribute('aria-expanded', String(!sideOff)); return; }
+    if (!matchMedia('(max-width: 860px)').matches) { sideOff = !sideOff; $('.shell').classList.toggle('side-off', sideOff); closeFly(); menuBtn.setAttribute('aria-expanded', String(!sideOff)); return; }
     if (side.classList.contains('open')) return closeDrawer();
     side.classList.add('open'); menuBtn.setAttribute('aria-expanded', 'true');
     const s = document.createElement('div'); s.className = 'scrim'; s.onclick = closeDrawer; document.body.appendChild(s);
   };
-  // Folded menu: show each icon's name beside it on hover
-  side.onmouseover = e => {
-    const a = e.target.closest('a'); $('.side-tip')?.remove();
-    if (!a || !sideOff || matchMedia('(max-width: 860px)').matches) return;
-    const r = a.getBoundingClientRect(), t = document.createElement('div');
-    t.className = 'side-tip'; t.textContent = a.querySelector('.lbl > span')?.textContent || '';
-    t.style.left = (r.right + 8) + 'px'; t.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(t);
+  // Folded menu: hovering (or clicking) an icon opens a panel beside it with the group's name and its pages
+  const folded = () => sideOff && !matchMedia('(max-width: 860px)').matches;
+  let flyT;
+  function closeFly() { clearTimeout(flyT); $('.side-fly')?.remove(); $$('.fly-on', side).forEach(x => x.classList.remove('fly-on')); }
+  const openFly = el => {
+    closeFly();
+    const f = document.createElement('div'); f.className = 'side-fly';
+    if (el.dataset.grp != null) f.innerHTML = `<div class="fly-h">${esc(S.menu[+el.dataset.grp].label)}</div>` + [...el.nextElementSibling.querySelectorAll('a')].map(a => a.outerHTML).join('');
+    else f.innerHTML = `<a class="fly-h" href="${esc(el.getAttribute('href'))}">${esc(el.querySelector('.lbl > span')?.textContent || '')}</a>`;
+    const r = el.getBoundingClientRect(); f.style.left = (r.right + 6) + 'px'; f.style.top = r.top + 'px';
+    f.onmouseenter = () => clearTimeout(flyT);
+    f.onmouseleave = () => { flyT = setTimeout(closeFly, 250); };
+    f.onclick = e => { if (e.target.closest('a')) closeFly(); };
+    document.body.appendChild(f); el.classList.add('fly-on');
+    const h = f.getBoundingClientRect().height; if (r.top + h > innerHeight - 8) f.style.top = Math.max(8, innerHeight - h - 8) + 'px';
   };
-  side.onmouseleave = () => $('.side-tip')?.remove();
+  side.onmouseover = e => {
+    if (!folded()) return;
+    const el = e.target.closest('a, [data-grp]'); clearTimeout(flyT);
+    if (el && !el.classList.contains('fly-on')) openFly(el);
+  };
+  side.onmouseleave = () => { flyT = setTimeout(closeFly, 250); };
   side.onclick = e => {
     const t = e.target.closest('[data-grp]');
+    if (t && folded()) { if (t.classList.contains('fly-on')) closeFly(); else openFly(t); return; }
     if (t) { const i = +t.dataset.grp, box = t.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
     if (e.target.closest('a') && side.classList.contains('open')) closeDrawer(); };
 }
