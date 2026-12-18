@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261218220427">
+<meta name="app-build" content="20261218220823">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -350,10 +350,12 @@ td.acts .row-btns { display: inline-flex; gap: 2px; margin-right: 4px; vertical-
 .dates input { padding: 6px 8px; }
 .dlg-sub { margin: 2px 0 0; }
 @media (max-width: 560px) { .dlg-head:has(.dlg-sub) { flex-wrap: wrap; } }
-.form label, .form fieldset { display: grid; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 500; min-width: 0; }
+.form label, .form fieldset { display: grid; gap: 4px; align-content: start; font-size: 12.5px; color: var(--muted); font-weight: 500; min-width: 0; }
 .form .full { grid-column: 1 / -1; }
 .form .field { width: 100%; color: var(--fg); font-size: 14px; }
 .form textarea.field { min-height: 70px; resize: vertical; }
+.form .mhint { font-weight: 400; }
+.form .mhint a { color: var(--accent); }
 .form label.chk { display: flex; align-items: center; gap: 8px; color: var(--fg); font-size: 14px; padding-top: 20px; }
 .form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 0; }
 .form fieldset legend { padding: 0 4px; }
@@ -1175,6 +1177,17 @@ function areaFill(form, mod, fields) {
     if (filled.length) toast(`Filled in from the Area: ${filled.join(', ')}. You can still change them.`);
   });
 }
+// A field fed by a Master list is always a dropdown of that list, so whatever is added under
+// Settings → Master or Beneficiary Data Master shows up in every form that uses it. While the list
+// is still empty, a note under the dropdown says where to add the options.
+function masterHint(mod, x) {
+  if (!x.master || formChoices(mod, x).length) return '';
+  const d = masterDef(x.master); if (!d) return '';
+  const page = d.store === 'benMasters' ? 'beneficiary' : 'master', where = `Settings → ${page === 'beneficiary' ? 'Beneficiary Data Master' : 'Master'} → ${d.label}`;
+  // Inside a pop-up (a Master list's own details) the note has no link, so the pop-up isn't left open behind a new page.
+  const go = mod && can.set(page, 'edit') ? `<a href="#settings/${page}/${esc(d.id)}">Add them in ${esc(where)}</a>` : `${can.set(page, 'edit') ? 'Add them' : 'An Admin can add them'} in ${esc(where)}`;
+  return `<span class="small muted mhint">No options yet. ${go}.</span>`;
+}
 const emptyOf = x => x.type === 'multi' ? [] : x.type === 'check' ? false : '';
 function inputFor(mod, x, v) {
   const rq = isReq(mod, x), id = `f-${x.key}`, req = rq ? ' required' : '';
@@ -1183,10 +1196,8 @@ function inputFor(mod, x, v) {
   switch (x.type) {
     case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
     case 'questions': return questionsInput(x, v);
-    // A list with no options at all yet (an empty Master list) is a text box
-    case 'select': if (x.master && !choicesOf(mod, x).length) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
-      if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(x.labels?.[c] ?? c)}</label>`).join('')}</div></fieldset>`; }
-      return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
+    case 'select': if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(x.labels?.[c] ?? c)}</label>`).join('')}</div></fieldset>`; }
+      return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>${masterHint(mod, x)}</label>`;
     case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
     case 'link': {
