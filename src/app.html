@@ -485,6 +485,11 @@ const orgImg = k => { const v = org()[k] || ''; return typeof v === 'string' && 
 const isReq = (mod, x) => !!x.req || (mod === 'beneficiaries' && x.key === 'aadhaarNo' && org().benAadhaarReq === 'Yes');
 const onlyDigits = v => String(v ?? '').replace(/\D/g, '');
 const isMobile10 = v => { const d = onlyDigits(v); return d.length === 10 || (d.length === 12 && d.startsWith('91')); };
+// The 10-digit mobile rule is on unless an Admin switched it off in the organisation settings.
+const mobile10On = () => org().mobile10 !== 'No';
+// While typing in a mobile number box: only digits, spaces, dashes and a leading +, and no more than
+// 10 digits (12 when it starts with +, for +91).
+const trimMobile = v => { const plus = v.trimStart().startsWith('+'), max = plus ? 12 : 10; let n = 0; return (plus ? '+' : '') + v.replace(/[^\d -]/g, '').replace(/\d/g, c => (++n <= max ? c : '')).trimStart(); };
 const masterCols = d => (d.cols || []).filter(c => !c.day || (Array.isArray(org().qurbaniDays) ? org().qurbaniDays : [1, 2, 3]).includes(c.day));
 const logoUrl = () => { const v = state.settings?.logo || ''; return v.startsWith('data:image/') ? v : ''; };
 const linkRec = (to, id) => to === 'members' ? state.members.find(m => m.email === id) : byId(to, id);
@@ -671,6 +676,7 @@ async function FirebaseStore() {
 
 // Settings forms that someone has started typing in are not redrawn by live updates until saved.
 document.addEventListener('input', e => { const f = e.target.closest?.('#orgf, #setf, #gwf'); if (f) f.dataset.dirty = '1'; });
+document.addEventListener('input', e => { const t = e.target; if (!t.matches?.('input[data-m10]') || !mobile10On()) return; const v = trimMobile(t.value); if (v !== t.value) t.value = v; });
 /* ---------- start-up and sign-in ---------- */
 async function boot() {
   try { store = LIVE ? await FirebaseStore() : DemoStore(); }
@@ -1203,7 +1209,7 @@ function inputFor(mod, x, v) {
     case 'auto': return `<label class="${full}">${lab}<input class="field" value="${esc(fmtCode(mod, v) || 'Given when saved')}" disabled></label>`;
     case 'num': case 'money': case 'pct': return `<label class="${full}">${lab}<input class="field" type="number" inputmode="decimal" step="any" ${x.type === 'pct' ? 'min="0" max="100"' : ''} id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'date': return `<label class="${full}">${lab}<input class="field" type="date" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
-    case 'phone': return `<label class="${full}">${lab}<input class="field" type="tel" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'phone': return `<label class="${full}">${lab}<input class="field" type="tel" inputmode="tel" data-m10 placeholder="10-digit mobile" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'email': return `<label class="${full}">${lab}<input class="field" type="email" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'url': return `<label class="${full}">${lab}<input class="field" type="url" placeholder="https://" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     default: return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
@@ -1360,7 +1366,7 @@ function badValues(mod, data, id, form) {
 // Rules from the organisation settings (Settings → Master → Upload Logo). True means: don't save.
 function orgBlocks(mod, data, id, form) {
   const o = org(), stop = (key, msg) => { form.elements[key]?.focus?.(); toast(msg); return true; };
-  if (o.mobile10 === 'Yes') for (const x of MODS[mod].fields.filter(x => x.type === 'phone' && data[x.key])) if (!isMobile10(data[x.key])) return stop(x.key, `${x.label} must be a 10-digit mobile number.`);
+  if (mobile10On()) for (const x of MODS[mod].fields.filter(x => x.type === 'phone' && data[x.key])) if (!isMobile10(data[x.key])) return stop(x.key, `${x.label} must be a 10-digit mobile number.`);
   if (mod === 'beneficiaries' && data.aadhaarNo) {
     const d = onlyDigits(data.aadhaarNo);
     if (d.length !== 12) return stop('aadhaarNo', 'Aadhaar No must have 12 digits.');
@@ -1903,7 +1909,7 @@ function setLogo(body) {
         ${rule('benAadhaarReq', 'Beneficiary Aadhaar No is mandatory', 'The beneficiary form will not save without a 12-digit Aadhaar No.', ['Yes', 'No'], 'No')}
         ${rule('dupAadhaar', 'Duplicate Aadhaar', 'What happens when the Aadhaar No is already on another beneficiary.', ['Allow', 'Warn', 'Block'], 'Warn')}</section>
       <section><div class="dsec-head"><h2>Mobile number restriction</h2></div>
-        ${rule('mobile10', 'Mobile Number Restricted With 10 Digits', 'Every phone number in every form must have 10 digits. +91 in front is allowed.', ['Yes', 'No'], 'No')}</section>
+        ${rule('mobile10', 'Mobile Number Restricted With 10 Digits', 'Every phone number in every form must have 10 digits, and typing stops at 10. +91 in front is allowed.', ['Yes', 'No'], 'Yes')}</section>
       <section><div class="dsec-head"><h2>Image compress quality</h2></div>
         ${rule('imageQuality', 'Image Quality', 'Normal keeps photos small (about 300 KB each). HD keeps more detail (up to about 800 KB each) and fills the free storage faster.', ['Normal', 'HD'], 'Normal')}</section>
       <section><div class="dsec-head"><h2>Qurbani receipts</h2></div>
@@ -2245,7 +2251,7 @@ function memberPage(body, email) {
       <label>Role<select class="field" name="role" ${self ? 'disabled' : ''}><optgroup label="Built in">${ROLES.map(r => `<option value="${r.id}" ${(p?.role || 'viewer') === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</optgroup>${(state.roles || []).length ? `<optgroup label="Custom roles">${state.roles.map(r => `<option value="${esc(r.id)}" ${p?.role === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</optgroup>` : ''}</select></label>
       <label>Designation<input class="field" name="designation" value="${esc(p?.designation)}"></label>
       ${inputFor('members', fieldOf('members', 'district'), p?.district || '')}
-      <label>Phone<input class="field" type="tel" name="phone" value="${esc(p?.phone)}"></label>
+      <label>Phone<input class="field" type="tel" inputmode="tel" data-m10 placeholder="10-digit mobile" name="phone" value="${esc(p?.phone)}"></label>
       ${p && !self ? `<label class="chk"><input type="checkbox" name="disabled" ${p.disabled ? 'checked' : ''}>Turn off access</label>` : ''}
     </div>${self ? '<p class="small muted">You cannot change your own role or turn off your own access.</p>' : ''}</div></fieldset>
     <div class="pf-foot">${p && !self ? '<button type="button" class="btn danger" id="mdel">Remove</button>' : ''}<span class="spacer"></span><button class="btn primary">${p ? 'Update' : 'Submit'}</button><a class="btn" href="${from}">Cancel</a></div></form>`;
@@ -2256,6 +2262,7 @@ function memberPage(body, email) {
     if (!f.name.value.trim()) return toast('Please fill in the name.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return toast('Please enter a valid Gmail address.');
     if (!p && state.members.some(m => m.email === em)) return toast('That person is already on the team.');
+    if (mobile10On() && f.phone.value.trim() && !isMobile10(f.phone.value)) { f.phone.focus(); return toast('Phone must be a 10-digit mobile number.'); }
     const data = { name: f.name.value.trim(), designation: f.designation.value.trim(), district: f.district.value, phone: f.phone.value.trim() };
     if (!self) data.role = f.role.value;
     if (p && !self) data.disabled = f.disabled.checked;
