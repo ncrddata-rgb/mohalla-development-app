@@ -118,3 +118,12 @@ From a screen recording of the old software's Add Family Details page:
 - `show` in schema.js also takes a list of values or `'!X'` (any answer except X).
 - No Firestore rules change.
 - Family list columns as in the old software: Family ID, Head of Family, Phone, House No, Area, Mohalla, Members, Monthly Income, Status, Applied, Approved, Created On, Created By.
+
+## 18 Dec 2026: Every Master list feeds its dropdowns
+
+Checked each list in Settings → Master and Beneficiary Data Master against the forms that use it.
+
+- A field that uses a Master list is now always a dropdown of that list. Before, while a list was still empty (Area Code, Division, Sub-Division, Ward No out of the box) the field was a plain text box, so options added later did not seem to arrive. While a list is empty, a note under the dropdown says where to add the options, with a link for people who may edit that Settings page.
+- Mohallas → Ward No now uses the Ward No master list (stored values unchanged; a mohalla's existing ward is kept even if it isn't in the list).
+- New list filters: Families by Area, Division and Ward No; Beneficiaries by Classification; Mohallas by Ward No and Assembly Constituency.
+- No Firestore rules change.

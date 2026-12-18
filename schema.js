@@ -52,9 +52,9 @@ window.SCHEMA = {
   modules: {
     mohallas: {
       label: 'Mohallas', one: 'Mohalla', title: 'name', list: ['name', 'wardNo', 'ulbOrMandal', 'district', 'type', 'population', 'households'],
-      filters: ['district', 'type'],
+      filters: ['district', 'type', 'wardNo', 'assemblyConstituency'],
       fields: [
-        f('name', 'Name', 'text', { req: true }), f('wardNo', 'Ward No'), f('ulbOrMandal', 'ULB or Mandal'),
+        f('name', 'Name', 'text', { req: true }), sel('wardNo', 'Ward No', [], { master: 'wardNo' }), f('ulbOrMandal', 'ULB or Mandal'),
         sel('district', 'District', DISTRICTS, { master: 'district' }), sel('zone', 'Zone', [], { master: 'zone' }), sel('assemblyConstituency', 'Assembly Constituency', [], { master: 'assemblyConstituency' }),
         sel('type', 'Type', ['Urban Slum', 'Colony', 'Basti', 'Village Habitation']),
         f('population', 'Population', 'num'), f('households', 'Households', 'num'), f('location', 'Location', 'text', { full: true })
@@ -128,7 +128,7 @@ window.SCHEMA = {
     },
     families: {
       label: 'Families', one: 'Family', title: 'headOfFamily', idPrefix: 'FAM', list: ['familyId', 'headOfFamily', 'phone', 'houseNo', 'areaCode', 'mohalla', 'members', 'monthlyIncome', 'status'],
-      filters: ['status', 'category', 'mohalla', 'rationCardHeld', 'rationCard'],
+      filters: ['status', 'category', 'mohalla', 'areaCode', 'division', 'wardNo', 'rationCardHeld', 'rationCard'],
       fields: [
         sec('Family'),
         f('familyId', 'Family ID', 'auto'), f('headOfFamily', 'Head of Family', 'text', { req: true }), link('mohalla', 'Mohalla', 'mohallas'),
@@ -161,7 +161,7 @@ window.SCHEMA = {
     },
     beneficiaries: {
       label: 'Beneficiaries', one: 'Beneficiary', title: 'name', idPrefix: 'BEN', dateFilter: true, list: ['beneficiaryId', 'name', 'family', 'beneficiaryType', 'gender', 'age', 'educationStatus', 'schoolClassLevel'],
-      filters: ['family', 'beneficiaryType', 'gender', 'educationStatus', 'workType'],
+      filters: ['family', 'beneficiaryType', 'gender', 'classification', 'educationStatus', 'workType'],
       fields: [
         sec('Personal'),
         link('family', 'Family', 'families', { hideIfSet: true }), f('beneficiaryId', 'Beneficiary ID', 'auto'), f('name', 'Name', 'text', { req: true }),
