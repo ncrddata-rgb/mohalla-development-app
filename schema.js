@@ -27,7 +27,12 @@ const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
 const sel = (key, label, choices, o = {}) => f(key, label, 'select', { choices, ...o });
 const multi = (key, label, choices, o = {}) => f(key, label, 'multi', { choices, ...o });
 const link = (key, label, to, o = {}) => f(key, label, 'link', { to, ...o });
-const sec = label => ({ section: label });
+const sec = (label, o = {}) => ({ section: label, ...o });
+// A section whose heading carries a tick box (as in the old software's Add Donor page): its fields show
+// only while the box is ticked, and are emptied on save when it is not. The box is saved as `key` (true/false).
+const togSec = (key, label, fields) => [sec(label, { toggle: key }), f(key, label, 'check', { toggle: true }), ...fields.map(x => x.show ? x : { ...x, show: [key, 'Yes'] })];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const PROFESSIONS = ['AC repair technician', 'Accountant', 'Agriculture', 'Agriculture machinery handling', 'Anganwadi worker', 'Animal husbandry', 'Arrack and liquor production', 'Bangle manufacturing', 'Beads making / piercing', 'Beautician', 'Beedi manufacture', 'Bicycle repair', 'Business', 'Car driver', 'Carpentry', 'Carpet weaving', 'Cashew processing', 'Catering', 'Chef / Bawarchi', 'Chikan work', 'Cine service', 'Civil servant', 'Cloth printing', 'Coaching service', 'Coir processing / manufacture', 'Construction worker', 'Doctor', 'Drummer', 'Electrician', 'Engineer', 'Function hall worker', 'Gardening and parks maintenance', 'Garment manufacture', 'GHMC worker', 'Ginning', 'Glassware manufacturing', 'Goldsmith', 'Government contract labourer', 'Hair dressing', 'Heavy vehicle driver', 'Home maker', 'Hotel worker', 'Lab technician', 'Maid', 'Maistry / Mason', 'Mechanic', 'Mehendi artist', 'Mobile repair technician', 'Newspaper hawker', 'Nurse', 'Nursemaid / Aaya', 'Painter', 'Paper plates manufacturing worker', 'Pharmacist', 'Plumber', 'Political worker', 'Presser / Istriwala', 'Puncture repairer', 'Pushcart / Bandi', 'Retired', 'Rickshaw pulling', 'Safety pin manufacturing worker', 'Service station work', 'Sewage worker', 'Shepherding', 'Shoe shining work / Cobbler', 'Shop and establishment service', 'Small scale industries', 'Snack manufacturing worker', 'Sports shop worker', 'Stone and marble worker', 'Sweet shop worker', 'Tailor', 'Teacher', 'Tutor', 'Vegetable vendor', 'Ward boy at clinic / hospital', 'Web designer', 'Web developer', 'Welding', 'Other'];
 // Shown only after the field `key` is answered Yes
 const ifYes = key => ({ show: [key, 'Yes'] });
 const fix = (key, label, choices) => multi(key, label, choices, { full: true, ...ifYes(key.replace(/Corrections$/, '')) });
@@ -243,12 +248,59 @@ window.SCHEMA = {
     },
     donors: {
       label: 'Donors', one: 'Donor', title: 'donorName', list: ['donorName', 'donorType', 'phone', 'city', 'relationshipManager', 'status'],
-      filters: ['status', 'donorType', 'relationshipManager'],
+      filters: ['status', 'donorType', 'relationshipManager', 'zone'],
+      // Laid out like the old software's Add Donor page. Older keys (phone, city, pan, address, notes,
+      // relationshipManager, zone, status) are kept as they were, with new labels.
       fields: [
-        f('donorName', 'Donor Name', 'text', { req: true }), sel('donorType', 'Donor Type', DONOR_TYPES, { master: 'donorType' }),
-        f('phone', 'Phone', 'phone'), f('email', 'Email', 'email'), f('city', 'City'), sel('zone', 'Zone', [], { master: 'zone' }), f('pan', 'PAN'),
-        link('relationshipManager', 'Relationship Manager', 'employees'), sel('status', 'Status', ['Prospect', 'Active', 'Lapsed']),
-        f('address', 'Address', 'long', { full: true }), f('notes', 'Notes', 'long', { full: true })
+        sec('Personal Details'),
+        f('donorName', 'Name', 'text', { req: true }), f('phone', 'Mobile No.', 'phone', { req: true, wa: 'phoneWhatsApp' }), f('phoneWhatsApp', 'WhatsApp on Mobile No.', 'check', { inline: true }),
+        f('age', 'Age', 'num'),
+        sel('gender', 'Gender', ['Male', 'Female', 'Other']), sel('religion', 'Religion', ['Islam', 'Hinduism', 'Christianity', 'Sikhism', 'Buddhism', 'Jainism', 'Jewish', 'Atheism', 'Other'], { def: 'Islam' }),
+        sel('profession', 'Profession', PROFESSIONS, { master: 'profession' }), f('designation', 'Designation'),
+        sel('donorType', 'Donor Type', DONOR_TYPES, { master: 'donorType' }),
+        f('mobile2', 'Mobile No. 2', 'phone', { wa: 'mobile2WhatsApp' }), f('mobile2WhatsApp', 'WhatsApp on Mobile No. 2', 'check', { inline: true }),
+        f('mobile3', 'Mobile No. 3', 'phone', { wa: 'mobile3WhatsApp' }), f('mobile3WhatsApp', 'WhatsApp on Mobile No. 3', 'check', { inline: true }),
+        f('mobile4', 'Mobile No. 4', 'phone', { wa: 'mobile4WhatsApp' }), f('mobile4WhatsApp', 'WhatsApp on Mobile No. 4', 'check', { inline: true }),
+        f('address', 'Address', 'long', { full: true }),
+        sel('country', 'Country', [], { master: 'country', def: 'India' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }),
+        sel('city', 'District/City', DISTRICTS, { master: 'district', parentKey: 'state' }), f('email', 'Email Address', 'email'),
+        f('pinCode', 'Pincode'), f('googleMapLocation', 'Google Map Location', 'url'),
+        sel('status', 'Status', ['Prospect', 'Active', 'Lapsed']),
+        sec('ID Proof Details'),
+        f('panVerified', 'Verify PAN', 'check'), f('pan', 'PAN'),
+        sel('idProofType', 'Id Proof Type', ['Aadhaar Card', 'Passport', 'Driving License', 'Voter Id']), f('idProofNumber', 'Id Proof Number'),
+        f('idProofDocument', 'Id Proof Document', 'files', { full: true }),
+        ...togSec('amountDonation', 'Amount Donation', [
+          sel('donationTerm', 'Donation Term', ['1 month', '2 month', '3 month', '6 month', '1 year'], { radio: true }),
+          sel('collectionMode', 'Collection Mode', ['As Per Week', 'As Per Date'], { radio: true }),
+          multi('collectionWeekdays', 'Collection Days', WEEKDAYS, { show: ['collectionMode', 'As Per Week'] }),
+          multi('collectionDates', 'Collection Dates', Array.from({ length: 31 }, (_, i) => String(i + 1)), { full: true, show: ['collectionMode', 'As Per Date'] }),
+          sel('wantDonationBox', 'Want a donation box', YN, { row: true }),
+          f('donationBoxes', 'Donation Boxes', 'rows', { full: true, show: ['wantDonationBox', 'Yes'], cols: [f('boxNumber', 'Box Number'), f('remarks', 'Remarks')], addLabel: '+ Add box' }),
+          sel('collectionType', 'Collection Type', ['Pickup at Location', 'Pay Online'], { radio: true, row: true }),
+          f('preferredTime', 'Preferred Time (if any)', 'time', { show: ['collectionType', 'Pickup at Location'] })
+        ]),
+        ...togSec('bloodDonation', 'Blood Donation', [
+          f('healthStatus', 'Health Status'), sel('bloodGroup', 'Blood Group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']),
+          multi('bloodCollectionDays', 'Collection Days', WEEKDAYS), f('bloodCollectionTime', 'Collection Time', 'time')
+        ]),
+        ...togSec('loanAccountHolder', 'Loan Account Holder', [
+          f('eligibleForLoan', 'Eligible for Loan', 'check'), f('eligibleForMedicalSponsorship', 'Eligible for Medical Sponsorship', 'check')
+        ]),
+        ...togSec('notifications', 'Notifications', [
+          multi('receiveNotifications', 'Receive Notifications', ['Call', 'SMS', 'Email']), multi('whatsappNotification', 'WhatsApp Notification', ['Group', 'Personalized'])
+        ]),
+        ...togSec('monthlyMagazine', 'Monthly Magazine', [
+          multi('magazineCopy', 'Monthly Magazine', ['Soft Copy Email', 'Hard Copy (Address)'])
+        ]),
+        ...togSec('volunteer', 'Interested to be a Volunteer?', [
+          multi('volunteerAvailability', 'Volunteer Availability', ['Week Days', 'Week Ends']), multi('volunteerType', 'Volunteer Type', ['Professional Work', 'Field Work'])
+        ]),
+        ...togSec('assignExecutive', 'Assign Executive', [
+          link('relationshipManager', 'Assignee', 'employees', { empInfo: true }), sel('zone', 'Zone', [], { master: 'zone' })
+        ]),
+        sec('Remarks'),
+        f('notes', 'Remarks', 'long', { full: true })
       ]
     },
     donorVisits: {
@@ -327,6 +379,7 @@ window.SCHEMA = {
     { id: 'receiptType', label: 'Receipt Type', defaults: RECEIPT_TYPES },
     { id: 'verificationCategory', label: 'Verification Category', defaults: ['Home Visit', 'Document Check', 'Phone Verification', 'Neighbour Reference'] },
     { id: 'donorType', label: 'Donor Type', defaults: DONOR_TYPES },
+    { id: 'profession', label: 'Profession', defaults: PROFESSIONS },
     { id: 'paymentType', label: 'Payment Type', defaults: PAY },
     { id: 'qurbaniArea', label: 'Qurbani Area Allotment', defaults: [], cols: [
       sel('district', 'District/City', [], { master: 'district' }), f('areaCode', 'Area Code'), sel('beneficiaryArea', 'Link With Beneficiary Area', [], { master: 'areaCode' }),
