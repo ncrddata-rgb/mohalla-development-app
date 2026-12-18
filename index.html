@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261218221413">
+<meta name="app-build" content="20261218221951">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -53,7 +53,7 @@ a { color: var(--accent); }
 .topbar .btn.ghost:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .topbar .avatar { background: var(--accent-soft); color: var(--accent); }
 .topbar .gear-menu { color: var(--fg); }
-.menu-btn { display: none; }
+.topbar .menu-btn { display: inline-flex; padding: 6px; }
 .who { display: flex; align-items: center; gap: 8px; }
 .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 600; font-size: 12px; overflow: hidden; flex: none; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -167,9 +167,10 @@ a { color: var(--accent); }
 .side a.grp-link { display: flex; margin-top: 4px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
 .side a.grp-link[aria-current="page"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .side .grp-tog:hover { background: var(--sunken); }
+/* The menu button hides the side menu on a wide screen, so the page gets the full width */
+@media (min-width: 861px) { .shell.side-off { grid-template-columns: minmax(0, 1fr); } .shell.side-off .side { display: none; } }
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
-  .menu-btn { display: inline-flex; }
   .side { position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; height: 100dvh; width: min(280px, 85vw); transform: translateX(-105%); transition: transform .2s; box-shadow: var(--shadow); padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
   .side.open { transform: none; }
   .scrim { position: fixed; inset: 0; background: rgba(10,15,12,.4); z-index: 35; }
@@ -778,6 +779,8 @@ const NAV_ICONS = {
 const navIcon = id => NAV_ICONS[id] ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[id]}</svg>` : '';
 // Left-menu groups the person has hidden. Kept only until the page is reloaded.
 const closedGrps = new Set();
+// Side menu hidden with the menu button on a wide screen. Kept only until the page is reloaded.
+let sideOff = false;
 function render() {
   const rt = route(), u = state.user;
   // Keep typing in a list's search box when a live update redraws the page
@@ -789,7 +792,7 @@ function render() {
       <button class="btn sm" id="demoReset">Start the demo again</button></div>` : '';
   $('#app').innerHTML = `
     <header class="topbar"><div class="in">
-      <button class="btn sm ghost menu-btn" id="menuBtn" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      <button class="btn sm ghost menu-btn" id="menuBtn" aria-label="Show or hide the menu" title="Show or hide the menu" aria-controls="side" aria-expanded="${!sideOff}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       ${logoUrl() ? `<img class="brand-logo" src="${esc(logoUrl())}" alt="">` : ''}<div class="brand"><b>${esc(appName())}</b><span>${esc(state.settings?.subtitle || 'Telangana')}</span></div>
       <div class="who">${can.anySettings() ? `<div class="gear-wrap"><button class="btn sm ghost icon-gear" id="gear" aria-haspopup="menu" aria-expanded="false" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
           <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => gearSubs(x.id) ? `<a role="menuitem" href="#settings/${x.id}" data-exp="${x.id}" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" data-sub="${x.id}" hidden>${gearSubs(x.id).map(([h, l]) => `<a role="menuitem" href="${h}">${esc(l)}</a>`).join('')}</div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}<button class="btn sm ghost share-btn" id="share" title="Share the app link"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Share</span></button><div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
@@ -797,7 +800,7 @@ function render() {
         ${store.mode === 'live' ? '<button class="btn sm ghost" id="signout">Sign out</button>' : ''}</div>
     </div></header>
     ${demo}
-    <div class="shell">
+    <div class="shell ${sideOff ? 'side-off' : ''}">
       <nav class="side" id="side" aria-label="Sections">
         ${can.view('dashboard') ? `<a href="#dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
         ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
@@ -829,11 +832,19 @@ function render() {
   $('#demoAs')?.addEventListener('change', e => store.setMe(e.target.value));
   $('#demoReset')?.addEventListener('click', () => { if (confirm('Start the demo again? Your demo changes in this browser are removed.')) store.reset(); });
   const side = $('#side');
-  $('#menuBtn').onclick = () => { side.classList.add('open'); const s = document.createElement('div'); s.className = 'scrim'; s.onclick = () => { side.classList.remove('open'); s.remove(); }; document.body.appendChild(s); };
+  const menuBtn = $('#menuBtn'), closeDrawer = () => { side.classList.remove('open'); $('.scrim')?.remove(); menuBtn.setAttribute('aria-expanded', 'false'); };
+  if (matchMedia('(max-width: 860px)').matches) menuBtn.setAttribute('aria-expanded', 'false');
+  menuBtn.onclick = () => {
+    // Wide screen: hide or show the side menu. Phone: slide the menu in as a drawer, or close it.
+    if (!matchMedia('(max-width: 860px)').matches) { sideOff = !sideOff; $('.shell').classList.toggle('side-off', sideOff); menuBtn.setAttribute('aria-expanded', String(!sideOff)); return; }
+    if (side.classList.contains('open')) return closeDrawer();
+    side.classList.add('open'); menuBtn.setAttribute('aria-expanded', 'true');
+    const s = document.createElement('div'); s.className = 'scrim'; s.onclick = closeDrawer; document.body.appendChild(s);
+  };
   side.onclick = e => {
     const t = e.target.closest('[data-grp]');
     if (t) { const i = +t.dataset.grp, box = t.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
-    if (e.target.closest('a')) { side.classList.remove('open'); $('.scrim')?.remove(); } };
+    if (e.target.closest('a') && side.classList.contains('open')) closeDrawer(); };
 }
 // Share: the phone's share sheet where there is one, otherwise copy the app link.
 const appLink = () => CFG.appUrl || location.origin + location.pathname;
