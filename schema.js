@@ -164,7 +164,7 @@ window.SCHEMA = {
       filters: ['family', 'beneficiaryType', 'gender', 'educationStatus', 'workType'],
       fields: [
         sec('Personal'),
-        f('beneficiaryId', 'Beneficiary ID', 'auto'), f('name', 'Name', 'text', { req: true }), link('family', 'Family', 'families', { noForm: true }),
+        link('family', 'Family', 'families', { hideIfSet: true }), f('beneficiaryId', 'Beneficiary ID', 'auto'), f('name', 'Name', 'text', { req: true }),
         sel('beneficiaryType', 'Beneficiary Type', ['Head of the Family', 'Family Member'], { radio: true }), sel('gender', 'Gender', ['Male', 'Female', 'Other']),
         f('mobileNo', 'Mobile No', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
         f('age', 'Age', 'num'), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
