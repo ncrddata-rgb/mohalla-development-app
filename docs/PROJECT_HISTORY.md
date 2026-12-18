@@ -127,3 +127,15 @@ Checked each list in Settings → Master and Beneficiary Data Master against the
 - Mohallas → Ward No now uses the Ward No master list (stored values unchanged; a mohalla's existing ward is kept even if it isn't in the list).
 - New list filters: Families by Area, Division and Ward No; Beneficiaries by Classification; Mohallas by Ward No and Assembly Constituency.
 - No Firestore rules change.
+
+## 18 Dec 2026: search, phone lists, record summary, dashboard filter and "Needs attention", install and offline
+
+The owner's top 6 from the improvement suggestions:
+
+- **Search everything** in the top bar: any family, beneficiary, work, donor, receipt and so on by name, ID (FAM-9001, W-001), phone or number. Only modules the person's role can open are searched. On phones it is a search icon.
+- **Phone-friendly lists**: on a phone each row is a card with its column names; filters fold behind a "Filters" button and a "Sort" dropdown replaces the column headers. Desktop is unchanged.
+- **Record summary bar** under each record's title: ID, status, progress, target or due date ("Late by N days"), key amounts, Call and WhatsApp buttons for the record's mobile number, and quick "+ Add" buttons (progress update or bill on a work, family member on a family, application on a beneficiary, visit or receipt on a donor, work on a citizen request, work or family on a mohalla).
+- **Dashboard filter** by Mohalla and Financial Year: every tile, chart and list follows it, and opening a list from the dashboard starts it with the same filters.
+- **Needs attention** box at the top of the dashboard: late works, works with no progress update for 30 days, overdue tasks, applications and bills waiting over 15 days, citizen requests still New after 7 days, donor follow-ups due.
+- **Install and work offline**: the app can be added to the home screen with its own icon, opens without signal once it has been opened online, and changes made offline are kept on the phone and upload by themselves. Tested against the Firebase emulator: a work saved offline appeared on the server once back online.
+- No new fields, no stored values changed, no Firestore rules change.
