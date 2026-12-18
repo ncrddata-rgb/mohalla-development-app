@@ -20,6 +20,7 @@ const FIN_YEARS = ['2024-25', '2025-26', '2026-27'];
 // f(key, label, type, options) where options can hold: choices, to (linked module), full (whole row), req (required),
 // show: [key, value] (only shown in the form while that field has that value; value can also be a list of values,
 // or '!X' for any answer except X), def (starting value on a new record),
+// labels ({ stored value: text shown }, when the old software's wording differs from a stored value), row (start a new row in the form),
 // radio (show the choices as round buttons; any choice list that starts with 'Yes' is shown this way anyway),
 // legacy (kept for old records: left out of the form unless the record already has a value)
 const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
@@ -127,7 +128,7 @@ window.SCHEMA = {
     },
     families: {
       label: 'Families', one: 'Family', title: 'headOfFamily', idPrefix: 'FAM', list: ['familyId', 'headOfFamily', 'mohalla', 'phone', 'members', 'category', 'status'],
-      filters: ['status', 'category', 'mohalla', 'rationCard'],
+      filters: ['status', 'category', 'mohalla', 'rationCardHeld', 'rationCard'],
       fields: [
         sec('Family'),
         f('familyId', 'Family ID', 'auto'), f('headOfFamily', 'Head of Family', 'text', { req: true }), link('mohalla', 'Mohalla', 'mohallas'),
@@ -148,14 +149,14 @@ window.SCHEMA = {
         f('rentAmount', 'Rented or Lease Amount', 'money', { show: ['residentType', ['Rented', 'Lease']] }),
         sel('houseType', 'House Type', ['RCC', 'Sheet', 'Pucca', 'Semi-Pucca', 'Kutcha', 'Hut / Temporary', 'Apartment']),
         sel('electricity', 'Electricity', YN), f('avgElectricityBill', 'Average Electricity Bill', 'money', ifYes('electricity')),
-        sel('waterConnection', 'Water Connection', YN, { def: 'No' }), sel('waterConnectionType', 'Water Connection Type', ['Public', 'Own'], ifYes('waterConnection')),
-        sel('toilet', 'Toilet', YN, { def: 'No' }), sel('toiletType', 'Toilet Type', ['Common', 'Separate'], ifYes('toilet')),
-        sel('cookingFuel', 'Gas or Fuel', ['LPG Gas', 'Other Fuel (wood, kerosene)'], { radio: true }),
+        sel('waterConnection', 'Water Connection', YN, { def: 'No', row: true }), sel('waterConnectionType', 'Water Connection Type', ['Public', 'Own'], ifYes('waterConnection')),
+        sel('toilet', 'Toilet', YN, { def: 'No', row: true }), sel('toiletType', 'Toilet Type', ['Common', 'Separate'], ifYes('toilet')),
+        sel('cookingFuel', 'Gas', ['LPG Gas', 'Other Fuel (wood, kerosene)'], { radio: true, labels: { 'LPG Gas': 'Gas', 'Other Fuel (wood, kerosene)': 'Fuel' } }),
         sel('gasType', 'Gas Type', ['HP Gas', 'Bharat Gas', 'Indane'], { show: ['cookingFuel', 'LPG Gas'] }),
         sel('fuelType', 'Fuel Type', ['Coal', 'Kerosene', 'Wood'], { show: ['cookingFuel', 'Other Fuel (wood, kerosene)'] }),
-        sel('rationCard', 'Ration Card', ['Food Security Card', 'Antyodaya (AAY)', 'None'], { radio: true }),
-        multi('rationCardChanges', 'Ration Card Corrections', ['Address Update', 'New Member Inclusion', 'Member Name Deletion', 'Change of Shop', 'Circle/Division Correction (If Mistake)'], { full: true, show: ['rationCard', '!None'] }),
-        f('notes', 'Notes', 'long', { full: true })
+        sel('rationCardHeld', 'Ration Card', YN, { row: true }), sel('rationCard', 'Ration Card Type', ['Food Security Card', 'Antyodaya (AAY)', 'None'], ifYes('rationCardHeld')),
+        multi('rationCardChanges', 'Ration Card Corrections', ['Address Update', 'New Member Inclusion', 'Member Name Deletion', 'Change of Shop', 'Circle/Division Correction (If Mistake)'], { full: true, ...ifYes('rationCardHeld') }),
+        f('notes', 'Remarks', 'long', { full: true })
       ]
     },
     beneficiaries: {

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261218215608">
+<meta name="app-build" content="20261218220303">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -329,6 +329,7 @@ dialog::backdrop { background: rgba(10,15,12,.45); }
 .form.pf-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px 22px; }
 .form.pf-grid label, .form.pf-grid fieldset { font-size: 13px; color: var(--fg); font-weight: 600; }
 .form.pf-grid .full { grid-column: 1 / -1; }
+.form.pf-grid .row-start { grid-column-start: 1; }
 .pf-foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line); }
 .pf-foot .spacer { flex: 1; }
 .pf-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -853,7 +854,7 @@ function wireHide(root) {
 function show(mod, fld, v, opts = {}) {
   if (v === '' || v == null || (Array.isArray(v) && !v.length)) return opts.blank ?? '';
   switch (fld.type) {
-    case 'select': return pill(v);
+    case 'select': return pill(fld.labels?.[v] ?? v);
     case 'multi': return (Array.isArray(v) ? v : [v]).map(x => `<span class="pill">${esc(x)}</span>`).join(' ');
     case 'money': return `<span class="num">${fmtMoney(v)}</span>`;
     case 'num': return `<span class="num">${fmtNum(v)}</span>`;
@@ -1175,13 +1176,13 @@ const emptyOf = x => x.type === 'multi' ? [] : x.type === 'check' ? false : '';
 function inputFor(mod, x, v) {
   const rq = isReq(mod, x), id = `f-${x.key}`, req = rq ? ' required' : '';
   const lab = `<span>${esc(x.label)}${rq ? ' <span class="req">*</span>' : ''}${x.type === 'money' ? ' (₹)' : x.type === 'pct' ? ' (%)' : ''}</span>`;
-  const full = x.full || x.type === 'long' ? ' full' : '';
+  const full = (x.full || x.type === 'long' ? ' full' : '') + (x.row ? ' row-start' : '');
   switch (x.type) {
     case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
     case 'questions': return questionsInput(x, v);
     // A list with no options at all yet (an empty Master list) is a text box
     case 'select': if (x.master && !choicesOf(mod, x).length) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
-      if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
+      if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(x.labels?.[c] ?? c)}</label>`).join('')}</div></fieldset>`; }
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
     case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
