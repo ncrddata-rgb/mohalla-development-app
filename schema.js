@@ -47,12 +47,16 @@ window.SCHEMA = {
   },
 
   // Menu groups, in order. Each module id must appear in `modules` below.
+  // A group lists modules (`items`) and, after them, pages that aren't modules (`pages`, keys of PAGES in src/app.html).
   menu: [
     { label: 'Welfare', items: ['families', 'beneficiaries', 'applications', 'referrals'] },
     { label: 'Development', items: ['works', 'progressUpdates', 'bills', 'citizenRequests', 'mohallas', 'contractors'] },
-    { label: 'Fundraising', items: ['donors', 'donorVisits', 'receipts', 'vouchers'] },
-    { label: 'Team', items: ['tasks', 'employees'] }
+    { label: 'Fundraising', items: ['donors', 'donorVisits', 'projects'], pages: ['visits/manage', 'visits/mine', 'visits/collection'] },
+    { label: 'Accounts', items: ['receipts', 'vouchers', 'contra', 'vendors'], pages: ['acc/daybook', 'acc/ledger', 'acc/cash'] },
+    { label: 'Team', items: ['tasks', 'employees'], pages: ['my/tasks'] },
+    { label: 'Reports', items: [], pages: ['data', 'reports', 'export', 'import'] }
   ],
+
 
   modules: {
     mohallas: {
@@ -310,7 +314,7 @@ window.SCHEMA = {
         f('purpose', 'Purpose', 'text', { req: true, full: true }), link('donor', 'Donor', 'donors'), f('visitDate', 'Visit Date', 'date', { today: true }),
         link('visitedBy', 'Visited By', 'employees'), sel('outcome', 'Outcome', FOLLOW_UP, { master: 'followUpStatus' }),
         f('pledgedAmount', 'Pledged Amount', 'money'), f('nextFollowUp', 'Next Follow-up', 'date'),
-        sel('dateChangeReason', 'Date Change Reason', [], { master: 'donorDateChange' }), sel('rejectReason', 'Reject Reason', [], { master: 'donorReject' }), f('notes', 'Notes', 'long', { full: true })
+        sel('dateChangeReason', 'Date Change Reason', [], { master: 'donorDateChange' }), f('movedFrom', 'Moved From Date', 'date', { legacy: true }), sel('rejectReason', 'Reject Reason', [], { master: 'donorReject' }), f('notes', 'Notes', 'long', { full: true })
       ]
     },
     receipts: {
@@ -321,7 +325,7 @@ window.SCHEMA = {
         sel('receiptType', 'Receipt Type', RECEIPT_TYPES, { master: 'receiptType' }),
         f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY, { master: 'paymentType' }), f('paymentReference', 'Payment Reference'),
         sel('fund', 'Fund', [], { master: 'fund' }), sel('bankBranch', 'Bank Branch', [], { master: 'bankBranch' }), sel('financialYear', 'Financial Year', FIN_YEARS, { master: 'financialYear' }),
-        link('project', 'Project', 'works'), link('collectedBy', 'Collected By', 'employees'), f('receipt80G', '80G Receipt', 'check'),
+        link('project', 'Project', 'works'), link('sponsorProject', 'Sponsorship Project', 'projects'), link('collectedBy', 'Collected By', 'employees'), f('receipt80G', '80G Receipt', 'check'),
         sel('status', 'Status', ['Issued', 'Cancelled']),
         sec('Qurbani'),
         sel('qurbaniAnimal', 'Qurbani Animal', ['Goat', 'Sheep', 'Large Animal Share']), f('qurbaniShares', 'Qurbani Shares', 'num'), sel('qurbaniArea', 'Qurbani Area', [], { master: 'qurbaniArea' }),
@@ -336,9 +340,59 @@ window.SCHEMA = {
         sel('expenseHead', 'Expense Head', ['Project Material', 'Beneficiary Aid', 'Salaries', 'Travel', 'Office and Admin', 'Other']),
         f('amount', 'Amount', 'money'), sel('paymentMode', 'Payment Mode', PAY, { master: 'paymentType' }),
         sel('fund', 'Fund', [], { master: 'fund' }), sel('bankBranch', 'Bank Branch', [], { master: 'bankBranch' }), sel('financialYear', 'Financial Year', FIN_YEARS, { master: 'financialYear' }),
-        link('project', 'Project', 'works'), link('application', 'Application', 'applications'), link('preparedBy', 'Prepared By', 'employees'),
+        link('project', 'Project', 'works'), link('application', 'Application', 'applications'), link('vendor', 'Vendor', 'vendors'), link('preparedBy', 'Prepared By', 'employees'),
         sel('status', 'Status', ['Draft', 'Approved', 'Paid', 'Rejected']),
         f('narration', 'Narration', 'long', { full: true }), f('billCopy', 'Bill Copy', 'files', { full: true })
+      ]
+    },
+    // Fundraising projects that donors sponsor (the old software's Projects page). Development works stay in Works.
+    projects: {
+      label: 'Projects', one: 'Project', title: 'name', list: ['projectId', 'name', 'fund', 'budget', 'unitPrice', 'totalUnits', 'supervisorName', 'status'],
+      filters: ['status', 'fund'], sum: ['budget'],
+      fields: [
+        sec('Project Details'),
+        f('name', 'Name', 'text', { req: true }), f('projectId', 'Project ID'), sel('fund', 'Fund', [], { master: 'fund' }),
+        f('unitPrice', 'Unit Price', 'money'), f('totalUnits', 'Total Unit', 'num'), f('budget', 'Budget', 'money'),
+        sel('status', 'Status', ['Active', 'Previous'], { def: 'Active' }), link('donor', 'Donor', 'donors'),
+        f('description', 'Description', 'long', { full: true }), f('accountDetails', 'Account Details', 'long', { full: true }),
+        sel('country', 'Country', [], { master: 'country', def: 'India' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }),
+        sel('city', 'District/City', DISTRICTS, { master: 'district', parentKey: 'state' }), f('address', 'Address', 'long', { full: true }),
+        f('googleMapLocation', 'Google Map Location', 'url'), f('projectLink', 'Project Link', 'url'), f('paymentLink', 'Manual Payment Gateway Link', 'url'),
+        f('photo', 'Project Profile Picture', 'files', { full: true, one: true }),
+        sec('Supervisor Details'),
+        f('supervisorName', 'Name'), f('supervisorPhone', 'Mobile No.', 'phone'), f('supervisorEmail', 'Email', 'email'),
+        sec('Remarks'),
+        f('remarks', 'Remarks', 'long', { full: true })
+      ]
+    },
+    // Accounts: the people and firms vouchers pay, and money moved between cash and bank (Contra)
+    vendors: {
+      label: 'Vendors', one: 'Vendor', title: 'name', list: ['vendorId', 'name', 'serviceType', 'contactPerson', 'phone', 'status'],
+      filters: ['status', 'serviceType'], finance: true,
+      fields: [
+        sec('Vendor Details'),
+        f('name', 'Name', 'text', { req: true }), f('vendorId', 'Vendor ID', 'text', { req: true }), f('contactPerson', 'Contact Person Name'), f('serviceType', 'Service Type'),
+        sel('status', 'Status', ['Active', 'Inactive'], { def: 'Active' }),
+        sec('Contact Details'),
+        f('phone', 'Mobile No.', 'phone', { req: true }), f('email', 'Email', 'email'),
+        sel('country', 'Country', [], { master: 'country', def: 'India' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }),
+        sel('city', 'District/City', DISTRICTS, { master: 'district', parentKey: 'state' }), f('address', 'Address', 'long', { full: true }),
+        f('googleMapLocation', 'Google Map Location', 'url'), f('accountDetails', 'Account Details', 'long', { full: true }), f('gstin', 'GSTN'),
+        sec('Remarks'),
+        f('remarks', 'Remarks', 'long', { full: true })
+      ]
+    },
+    contra: {
+      label: 'Contra', one: 'Contra Entry', title: 'contraNo', list: ['contraNo', 'contraDate', 'contraType', 'amount', 'fromAccount', 'toAccount', 'refNo'],
+      filters: ['contraType', 'financialYear'], sort: ['contraDate', 'desc'], sum: ['amount'], finance: true,
+      fields: [
+        f('contraNo', 'Contra ID', 'text', { req: true }), f('contraDate', 'Date', 'date', { today: true, req: true }),
+        sel('contraType', 'Type', ['Deposit', 'Withdrawal', 'A/C to A/C Transfer'], { req: true, radio: true, labels: { Deposit: 'Deposit (cash into bank)', Withdrawal: 'Withdrawal (bank to cash)' } }),
+        f('amount', 'Amount', 'money', { req: true }),
+        sel('fromAccount', 'From Account', [], { master: 'bankBranch', show: ['contraType', ['Withdrawal', 'A/C to A/C Transfer']] }),
+        sel('toAccount', 'Deposited in Account', [], { master: 'bankBranch', show: ['contraType', ['Deposit', 'A/C to A/C Transfer']] }),
+        f('refNo', 'Reference Number'), sel('financialYear', 'Financial Year', FIN_YEARS, { master: 'financialYear' }),
+        f('notes', 'Notes', 'long', { full: true }), f('attachments', 'Attach files', 'files', { full: true }), f('remarks', 'Remarks', 'long', { full: true })
       ]
     },
     tasks: {
@@ -418,7 +472,7 @@ window.SCHEMA = {
   // App users (sign-in accounts). Stored in `members`, one document per lower-case email.
   roles: [
     { id: 'admin', label: 'Admin', about: 'Everything, including adding people, deleting records, finance and settings.' },
-    { id: 'engineer', label: 'Engineer', about: 'Add and edit records in every module except Receipts and Vouchers, which they can view. Cannot delete.' },
+    { id: 'engineer', label: 'Engineer', about: 'Add and edit records in every module except the Accounts ones (Receipts, Vouchers, Contra and Vendors), which they can view. Cannot delete.' },
     { id: 'viewer', label: 'Viewer', about: 'View everything, download Excel and print. Cannot change anything.' }
   ],
   memberFields: [

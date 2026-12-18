@@ -480,6 +480,82 @@ td.acts .row-btns { display: inline-flex; gap: 2px; margin-right: 4px; vertical-
 .gate h1 { font-size: 28px; }
 .gbtn { display: inline-flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
+/* Pages added from the old software: Home tiles, bell, profile, donor visits, accounts books, data dashboard, reports, import */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; }
+.tile { display: flex; gap: 14px; align-items: center; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s; }
+.tile:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
+.tile-ico { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.tile-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile-t b { font-family: var(--font-display); font-size: 16px; }
+.tile-go { color: var(--accent); font-size: 13px; margin-top: 4px; }
+.bell-wrap { position: relative; }
+.icon-bell { position: relative; }
+.bell-n { position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--late); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; line-height: 1; }
+.bell-menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 45; width: min(340px, calc(100vw - 24px)); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.bell-menu .gm-title { padding: 12px 16px; font-size: 16px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.bell-menu a { display: flex; gap: 10px; align-items: flex-start; padding: 10px 16px; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.bell-menu a:last-child { border-bottom: 0; }
+.bell-menu a:hover { background: var(--sunken); }
+.bell-menu .attn-dot { margin-top: 6px; flex: none; }
+.bell-menu .empty { padding: 14px 16px; margin: 0; }
+a.avatar { text-decoration: none; }
+.avatar.big { width: 56px; height: 56px; font-size: 18px; }
+.prof-top { display: flex; gap: 14px; align-items: center; margin-bottom: 14px; }
+.prof .form { display: grid; gap: 10px; margin-bottom: 12px; }
+.prof .form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.perm-tbl td.c, .perm-tbl th.c { text-align: center; }
+.perm-tbl .ok { color: var(--done); font-weight: 700; }
+.vstates { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.vstate { display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.vstate.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.vstate.ro { cursor: default; }
+.due-note { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--fg); }
+.bulk { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px 12px; margin-bottom: 10px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; background: color-mix(in srgb, var(--accent) 6%, var(--surface)); }
+.bulk.off { opacity: .7; }
+.bulk .bsep { width: 1px; height: 22px; background: var(--line); }
+.vcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 14px; }
+.vcard p { margin: 4px 0; }
+.vcard .vacts { margin-top: 10px; }
+.tot-line { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.acc-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 14px; margin-bottom: 18px; }
+.acc-card dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0; }
+.acc-card dt { color: var(--muted); }
+.acc-card dd { margin: 0; text-align: right; }
+.acc-card dd.in { color: var(--done); } .acc-card dd.out { color: var(--late); }
+.acc-card .cl { border-top: 1px solid var(--line); padding-top: 6px; font-weight: 700; color: var(--fg); }
+tr.tot-row td { font-weight: 700; border-top: 2px solid var(--line); background: var(--sunken); }
+tr.me-row td { background: var(--done-soft); }
+td.click { cursor: pointer; text-decoration: underline dotted; }
+.dd-block { margin-bottom: 18px; }
+.dd-h { display: flex; gap: 10px; align-items: baseline; font-size: 15px; margin: 0 0 10px; padding: 7px 12px; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; }
+.dgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 100%), 1fr)); gap: 10px; }
+.dcard { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; text-align: left; transition: box-shadow .15s; }
+.dcard:hover { box-shadow: var(--shadow); border-color: var(--accent); }
+.dcard b { font-family: var(--font-display); font-size: 24px; color: var(--accent); }
+.dcard .dc-l { font-size: 13px; color: var(--muted); }
+.dcard.zero b { color: var(--muted); }
+.sub-tabs.wrap { flex-wrap: wrap; }
+.rep-filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 10px; margin-bottom: 12px; }
+.rf { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--navy); border-radius: 10px; padding: 8px 10px 10px; display: grid; gap: 6px; }
+.rf-h { display: flex; justify-content: space-between; align-items: center; }
+.rf select[multiple] { width: 100%; }
+.chk-list { display: flex; flex-wrap: wrap; gap: 4px 12px; max-height: 160px; overflow: auto; }
+.chk { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; }
+.range { display: flex; gap: 6px; align-items: center; } .range .field { width: 100%; min-width: 0; }
+.rep-cols { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 12px; }
+.rep-cols summary { cursor: pointer; font-weight: 600; }
+.rep-cols fieldset { border: 0; border-top: 1px solid var(--line); margin: 8px 0 0; padding: 8px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.rep-cols legend { font-size: 12px; color: var(--muted); font-weight: 600; padding: 0 6px 0 0; }
+.rep-sum { color: var(--muted); }
+.rep-tbl td, .rep-tbl th { white-space: nowrap; }
+.map-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 10px; }
+.map-grid label { display: grid; gap: 3px; }
+.ok-note { background: var(--done-soft); color: var(--fg); }
+.upload-btn { cursor: pointer; }
+.field.sm { padding: 3px 6px; font-size: 13px; }
+.section-head + .ccard, .ccard + .ccard { margin-bottom: 18px; }
+@media (max-width: 640px) { .bulk .bsep { display: none; } .tile { padding: 14px; } }
+@media print { .rep-tbl td, .rep-tbl th { white-space: normal; } .dcard { break-inside: avoid; } }
 @media print {
   .print-head { display: flex; gap: 12px; align-items: center; border-bottom: 1px solid #bbb; padding-bottom: 8px; margin-bottom: 12px; }
   .print-head img { width: 64px; height: 64px; object-fit: contain; }
@@ -526,7 +602,7 @@ const pill = v => v ? `<span class="pill ${TONES[v] ? 't-' + TONES[v] : ''}">${e
 const progBar = p => `<span class="prog"><span class="bar"><i style="width:${Math.max(0, Math.min(100, num(p)))}%"></i></span><span class="num small">${Math.round(num(p))}%</span></span>`;
 
 /* ---------- state ---------- */
-const state = { user: null, me: null, data: {}, members: [], settings: {}, roles: [], ready: false };
+const state = { user: null, me: null, data: {}, members: [], settings: {}, roles: [], ready: false, unread: new Set() };
 let store;
 const recs = mod => state.data[mod] || [];
 // Look-ups by id and by linked field, built once for each batch of data (state.data is replaced on every update)
@@ -629,8 +705,8 @@ const PERM_TREE = [
   { label: 'Projects', mods: ['works', 'progressUpdates', 'bills', 'citizenRequests', 'mohallas', 'contractors'] },
   { label: 'Beneficiary Data', mods: ['families', 'beneficiaries'] },
   { label: 'Applications', mods: ['applications', 'referrals'] },
-  { label: 'Donors', mods: ['donors', 'donorVisits'] },
-  { label: 'Accounts', mods: ['receipts', 'vouchers'] },
+  { label: 'Donors', mods: ['donors', 'donorVisits', 'projects'] },
+  { label: 'Accounts', mods: ['receipts', 'vouchers', 'contra', 'vendors'] },
   { label: 'Tasks', mods: ['tasks'] },
   { label: 'Employees', mods: ['employees'] },
   { label: 'Settings', items: [
@@ -755,7 +831,9 @@ async function FirebaseStore() {
       // Only modules this person's role may view are read; the database refuses the others.
       const modSubs = {};
       const follow = () => MOD_IDS.forEach(m => {
-        if (can.view(m) && !modSubs[m]) modSubs[m] = fs.onSnapshot(col(m), s => { snap.data[m] = s.docs.map(plain); fire(); }, err);
+        if (can.view(m) && !modSubs[m]) modSubs[m] = fs.onSnapshot(col(m), s => { state.unread.delete(m); snap.data[m] = s.docs.map(plain); fire(); },
+          // A section the published database rules don't know yet (rules not re-published after an update) is shown empty, so the rest of the app still opens
+          e => { console.warn(m, e); if (e.code !== 'permission-denied') return err(e); state.unread.add(m); snap.data[m] = []; fire(); });
         else if (!can.view(m)) { if (modSubs[m]) { modSubs[m](); delete modSubs[m]; } snap.data[m] = []; }
       });
       unsubs.push(() => Object.values(modSubs).forEach(u => u()));
@@ -870,6 +948,7 @@ function route() {
     const sub = SETTINGS.some(x => x.id === want) && can.set(want) ? want : SETTINGS.find(x => can.set(x.id)).id;
     return { view: 'settings', sub, item: sub === want && id ? decodeURIComponent(id) : undefined, more: sub === want && more ? decodeURIComponent(more) : undefined };
   }
+  if (a === 'p') { const pg = pageOf(mod, id, more); if (pg) return pg.ok ? { view: 'page', ...pg } : { view: 'noaccess' }; }
   if (can.view('dashboard')) return { view: 'dashboard' };
   const first = MOD_IDS.find(m => can.view(m));
   return first ? { view: 'list', mod: first } : { view: 'noaccess' };
@@ -907,13 +986,20 @@ const navIcon = id => `<svg width="18" height="18" viewBox="0 0 24 24" fill="non
 const closedGrps = new Set();
 // Side menu folded to icons with the menu button on a wide screen. Kept only until the page is reloaded.
 let sideOff = false;
+// A live update from someone else does not redraw a page while this person is typing in one of its boxes;
+// the page catches up when they leave the box.
+let heldRender = false;
+document.addEventListener('focusout', e => { if (heldRender && e.target.closest?.('#main')) { heldRender = false; setTimeout(() => { if (!document.activeElement?.closest?.('#main input:not([type=checkbox]):not([type=radio]):not([type=file]), #main textarea')) render(); }, 0); } });
 function render() {
+  const ae = document.activeElement;
+  if (state.ready && location.hash.startsWith('#p/') && ae?.closest?.('#main') && ae.matches('input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea') && render.at === location.hash) { heldRender = true; return; }
+  render.at = location.hash;
   document.querySelector('.side-fly')?.remove();
   const rt = route(), u = state.user;
   // Keep typing in a list's search box when a live update redraws the page
   const typing = document.activeElement?.id === 'q' ? [location.hash, document.activeElement.selectionStart] : null;
   const gTyping = document.activeElement?.id === 'gq' ? document.activeElement.selectionStart : null;
-  const cur = rt.view === 'team' ? 'team' : rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
+  const cur = rt.view === 'team' ? 'team' : rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view === 'page' ? 'p:' + rt.key : rt.view;
   const nav = (id, label, href, n) => `<a href="${href}" aria-label="${esc(label)}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
   const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
       <label class="small">View as <select class="field" id="demoAs" style="padding:3px 6px">${state.members.map(m => `<option value="${esc(m.email)}" ${m.email === u.email ? 'selected' : ''}>${esc(m.name)} (${esc(roleLabel(m.role))})</option>`).join('')}</select></label>
@@ -923,8 +1009,8 @@ function render() {
       <button class="btn sm ghost menu-btn" id="menuBtn" aria-label="Show or hide the menu" title="Show or hide the menu" aria-controls="side" aria-expanded="${!sideOff}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       ${logoUrl() ? `<img class="brand-logo" src="${esc(logoUrl())}" alt="">` : ''}<div class="brand"><b>${esc(appName())}</b><span>${esc(state.settings?.subtitle || 'Telangana')}</span></div>
       ${searchBox()}
-      <div class="who">${can.anySettings() ? `<div class="gear-wrap"><button class="btn sm ghost icon-gear" id="gear" aria-haspopup="menu" aria-expanded="false" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => gearSubs(x.id) ? `<a role="menuitem" href="#settings/${x.id}" data-exp="${x.id}" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" data-sub="${x.id}" hidden>${gearSubs(x.id).map(([h, l]) => `<a role="menuitem" href="${h}">${esc(l)}</a>`).join('')}</div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}${installBtn()}<button class="btn sm ghost share-btn" id="share" title="Share the app link"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Share</span></button><div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
+      <div class="who">${bellBtn()}${can.anySettings() ? `<div class="gear-wrap"><button class="btn sm ghost icon-gear" id="gear" aria-haspopup="menu" aria-expanded="false" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => gearSubs(x.id) ? `<a role="menuitem" href="#settings/${x.id}" data-exp="${x.id}" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" data-sub="${x.id}" hidden>${gearSubs(x.id).map(([h, l]) => `<a role="menuitem" href="${h}">${esc(l)}</a>`).join('')}</div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}${installBtn()}<button class="btn sm ghost share-btn" id="share" title="Share the app link"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Share</span></button><a class="avatar" href="#p/profile" title="My profile: ${esc(u.email)}" aria-label="My profile">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</a>
         <span class="name small">${esc(u.name)}<br><span class="muted">${esc(roleLabel(role()))}</span></span>
         ${store.mode === 'live' ? '<button class="btn sm ghost" id="signout">Sign out</button>' : ''}</div>
     </div></header>
@@ -932,8 +1018,9 @@ function render() {
     <div class="banner net-off" id="netOff" role="status" ${navigator.onLine ? 'hidden' : ''}><b>You are offline.</b> You can keep working: changes are kept on this device and upload by themselves when the connection is back.</div>
     <div class="shell ${sideOff ? 'side-off' : ''}">
       <nav class="side" id="side" aria-label="Sections">
+        <a href="#p/home" aria-label="Home" class="grp grp-tog grp-link ${cur === 'p:home' ? 'has-cur' : ''}" ${cur === 'p:home' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('p:home')}<span>Home</span></span></a>
         ${can.view('dashboard') ? `<a href="#dashboard" aria-label="Dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
-        ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span class="gico">${navIcon(NAV_ICONS['grp:' + S.menu[i].label.toLowerCase()] ? 'grp:' + S.menu[i].label.toLowerCase() : items[0])}</span><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
+        ${S.menu.map(g => [...g.items.filter(m => can.view(m)), ...(g.pages || []).filter(k => PAGES[k]?.ok()).map(k => 'p:' + k)]).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span class="gico">${navIcon(NAV_ICONS['grp:' + S.menu[i].label.toLowerCase()] ? 'grp:' + S.menu[i].label.toLowerCase() : items[0])}</span><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => m.startsWith('p:') ? nav(m, PAGES[m.slice(2)].label, '#p/' + m.slice(2)) : nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
     </div>`;
@@ -943,11 +1030,13 @@ function render() {
   else if (rt.view === 'form') viewForm(main, rt.mod, rt.id);
   else if (rt.view === 'team') { main.innerHTML = '<div class="section-head"><div><h1>Team</h1></div></div><div id="teamBody"></div>'; setUsers($('#teamBody', main), 'team'); }
   else if (rt.view === 'settings') viewSettings(main, rt.sub, rt.item, rt.more);
+  else if (rt.view === 'page') PAGES[rt.key].view(main, rt.arg, rt.extra);
   else if (rt.view === 'noaccess') main.innerHTML = '<div class="section-head"><div><h1>No access</h1><p>Your role does not include this page. Ask an Admin if you need it.</p></div></div>';
   else viewDashboard(main);
   if (typing && typing[0] === location.hash && $('#q')) { const q = $('#q'); q.focus(); try { q.setSelectionRange(typing[1], typing[1]); } catch {} }
   wireSearch(gTyping);
   $('#signout')?.addEventListener('click', () => store.signOut());
+  wireBell();
   $('#share')?.addEventListener('click', shareApp);
   $('#install')?.addEventListener('click', installApp);
   const gear = $('#gear'), gm = $('#gearMenu');
@@ -1733,7 +1822,7 @@ function viewForm(main, mod, id) {
 }
 // Numbers, percentages and email addresses that can't be right, and numbers already used on
 // another record (receipt, voucher and bill numbers, work IDs). True means: don't save.
-const UNIQUE = { receipts: 'receiptNo', vouchers: 'voucherNo', bills: 'billNo', works: 'workId' };
+const UNIQUE = { receipts: 'receiptNo', vouchers: 'voucherNo', bills: 'billNo', works: 'workId', contra: 'contraNo', vendors: 'vendorId' };
 function badValues(mod, data, id, form) {
   const stop = (key, msg) => { form.elements[key]?.focus?.(); toast(msg); return true; };
   for (const x of MODS[mod].fields) {
@@ -1845,7 +1934,7 @@ const DASH_MOH = {
 };
 // The date that places a record in a financial year, when it has no Financial Year of its own ('' = date added)
 const DASH_DATE = { works: 'startDate', progressUpdates: 'updateDate', bills: 'submittedDate', citizenRequests: '', families: '', beneficiaries: '', applications: 'appliedDate',
-  referrals: 'referredDate', donors: '', donorVisits: 'visitDate', receipts: 'receiptDate', vouchers: 'voucherDate', tasks: 'dueDate' };
+  referrals: 'referredDate', donors: '', donorVisits: 'visitDate', receipts: 'receiptDate', vouchers: 'voucherDate', tasks: 'dueDate', contra: 'contraDate' };
 const isoOf = v => typeof v === 'number' && v > 0 ? new Date(v - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : typeof v === 'string' ? v.slice(0, 10) : '';
 // A date's financial year: from the From and To dates in Settings → Master → Financial Year where set, otherwise April to March (2026-27).
 function fyOf(iso) {
@@ -1885,6 +1974,17 @@ function dashListPreset(hash) {
   if (Object.keys(f).length) listPreset = { mod, f };
 }
 function needsAttention(R, t) {
+  const items = attnItems(R, t);
+  if (!items.length) return `<section class="attn attn-ok"><span class="attn-dot t-done"></span><b>Nothing needs attention right now.</b><span class="small muted">Late works, overdue tasks and long waits will show here.</span></section>`;
+  const total = items.reduce((s, x) => s + x.list.length, 0);
+  return `<section class="attn"><div class="attn-head"><h2>Needs attention</h2><span class="pill t-late">${total}</span></div>
+    ${items.map(x => { const open = openSecs.has('att-' + x.id); return `<div class="attn-row"><div class="attn-line"><span class="attn-dot t-${x.tone}"></span><span class="attn-t">${esc(x.text)}</span>
+      <button type="button" class="btn sm ghost" data-att="${x.id}" aria-expanded="${open}">${open ? 'Hide' : 'Show'}</button></div>
+      ${open ? `<div class="attn-list">${x.list.slice(0, 6).map(r => `<a class="list-row" href="${recHref(x.mod, r.id)}"><span class="t"><b>${esc(titleOf(x.mod, r))}</b><span class="small muted">${esc(x.sub(r))}</span></span></a>`).join('')}
+        ${x.list.length > 6 ? `<a class="small" href="${x.href}">and ${x.list.length - 6} more in ${esc(MODS[x.mod].label)}</a>` : ''}</div>` : ''}</div>`; }).join('')}</section>`;
+}
+// What needs attention, as a list (the dashboard box and the bell in the top bar both use it)
+function attnItems(R, t) {
   const ago = n => addDays(t, -n), items = [];
   const add = (id, mod, tone, text, list, sub, href) => { if (list.length && can.view(mod)) items.push({ id, mod, tone, text: text(list.length), list, sub, href: href || '#m/' + mod }); };
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -1905,13 +2005,7 @@ function needsAttention(R, t) {
     R('citizenRequests').filter(x => x.status === 'New' && isoOf(x.createdAt) && isoOf(x.createdAt) <= ago(7)), x => `${linkTitle('mohallas', x.mohalla) || 'No mohalla'} · added ${fmtDate(isoOf(x.createdAt))}`);
   if (!dashUi.moh) add('donor-due', 'donorVisits', 'progress', n => `${plural(n, 'donor follow-up is', 'donor follow-ups are')} due today or earlier`,
     R('donorVisits').filter(v => v.nextFollowUp && v.nextFollowUp <= t && !['Collected', 'Not Interested'].includes(v.outcome)).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)), v => `${linkTitle('donors', v.donor) || 'No donor'} · ${fmtDate(v.nextFollowUp)}`);
-  if (!items.length) return `<section class="attn attn-ok"><span class="attn-dot t-done"></span><b>Nothing needs attention right now.</b><span class="small muted">Late works, overdue tasks and long waits will show here.</span></section>`;
-  const total = items.reduce((s, x) => s + x.list.length, 0);
-  return `<section class="attn"><div class="attn-head"><h2>Needs attention</h2><span class="pill t-late">${total}</span></div>
-    ${items.map(x => { const open = openSecs.has('att-' + x.id); return `<div class="attn-row"><div class="attn-line"><span class="attn-dot t-${x.tone}"></span><span class="attn-t">${esc(x.text)}</span>
-      <button type="button" class="btn sm ghost" data-att="${x.id}" aria-expanded="${open}">${open ? 'Hide' : 'Show'}</button></div>
-      ${open ? `<div class="attn-list">${x.list.slice(0, 6).map(r => `<a class="list-row" href="${recHref(x.mod, r.id)}"><span class="t"><b>${esc(titleOf(x.mod, r))}</b><span class="small muted">${esc(x.sub(r))}</span></span></a>`).join('')}
-        ${x.list.length > 6 ? `<a class="small" href="${x.href}">and ${x.list.length - 6} more in ${esc(MODS[x.mod].label)}</a>` : ''}</div>` : ''}</div>`; }).join('')}</section>`;
+  return items;
 }
 
 function viewDashboard(main) {
@@ -2746,6 +2840,720 @@ function memberPage(body, email) {
   $('#mdel')?.addEventListener('click', async () => { if (!confirm(`Remove ${p.name || p.email}? They will no longer be able to sign in.`)) return; try { await store.deleteMember(p.email); toast('Removed.'); done(); } catch (err) { console.error(err); toast('Could not remove. Only Admins can change the team.'); } });
 }
 
+/* ---------- pages beyond the module lists, as in the old software: Home, donor visits, accounts books,
+   my tasks, data dashboard, reports, export, import and profile. Each is #p/<page>[/<arg>[/<extra>]]. ---------- */
+const anyMod = act => MOD_IDS.some(m => can[act](m));
+const accOk = () => can.view('receipts') && can.view('vouchers');
+const PAGES = {
+  home: { label: 'Home', ok: () => true, view: viewHome },
+  'visits/manage': { label: 'Manage Donor Visits', ok: () => can.edit('donorVisits') && can.view('donors'), view: viewManageVisits },
+  'visits/mine': { label: 'My Donor Visits', ok: () => can.view('donorVisits') && can.view('donors'), view: viewMyVisits },
+  'visits/collection': { label: 'Donor Collection', ok: () => can.view('donorVisits'), view: viewCollection },
+  'acc/daybook': { label: 'Day Book', ok: accOk, view: viewDayBook },
+  'acc/ledger': { label: 'Ledger', ok: accOk, view: viewLedger },
+  'acc/cash': { label: 'Cash In Hand', ok: accOk, view: viewCashInHand },
+  'my/tasks': { label: 'My Tasks', ok: () => can.view('tasks'), view: viewMyTasks },
+  data: { label: 'Data Dashboard', ok: () => dataMods().length > 0, view: viewDataDash },
+  reports: { label: 'Reports', ok: () => anyMod('view'), view: viewReports },
+  export: { label: 'Export', ok: () => anyMod('download'), view: viewExport },
+  import: { label: 'Import', ok: () => anyMod('add'), view: viewImport },
+  profile: { label: 'My Profile', ok: () => true, view: viewProfile }
+};
+function pageOf(a, b, c) {
+  const dec = v => { try { return v && decodeURIComponent(v); } catch { return v; } };
+  if (b && PAGES[a + '/' + b]) return { key: a + '/' + b, arg: dec(c), ok: PAGES[a + '/' + b].ok() };
+  if (PAGES[a]) return { key: a, arg: dec(b), extra: c, ok: PAGES[a].ok() };
+  return null;
+}
+Object.assign(NAV_ICONS, {
+  'p:home': '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  projects: '<path d="M3 21h18M5 21V8l7-5 7 5v13"/><path d="M9 21v-6h6v6"/>',
+  vendors: '<path d="M3 9h18l-2-5H5z"/><path d="M5 9v11h14V9M9 20v-6h6v6"/>',
+  contra: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>',
+  'p:visits/manage': '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2 2 4-4"/>',
+  'p:visits/mine': '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  'p:visits/collection': '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+  'p:acc/daybook': '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/>',
+  'p:acc/ledger': '<path d="M3 3h18v18H3zM3 9h18M9 21V9"/>',
+  'p:acc/cash': '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  'p:my/tasks': '<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
+  'p:data': '<path d="M3 3v18h18"/><rect x="7" y="11" width="3" height="6"/><rect x="12" y="7" width="3" height="10"/><rect x="17" y="13" width="3" height="4"/>',
+  'p:reports': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 17v-3M12 17v-6M16 17v-4"/>',
+  'p:export': '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  'p:import': '<path d="M12 15V3M7 8l5-5 5 5M4 21h16"/>',
+  'grp:accounts': '<path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2z"/><path d="M8 9h8M8 13h6"/>',
+  'grp:reports': '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>'
+});
+const svgI = (path, size = 18) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const pageHead = (title, sub, actions = '') => `<div class="section-head"><div><h1>${esc(title)}</h1>${sub ? `<p>${sub}</p>` : ''}</div>${actions ? `<div class="row-actions no-print">${actions}</div>` : ''}</div>`;
+const tabsNav = (items, cur) => `<nav class="sub-tabs no-print">${items.map(([h, l, k]) => `<a href="${h}" ${k === cur ? 'aria-current="page"' : ''}>${esc(l)}</a>`).join('')}</nav>`;
+// The signed-in person's Employee record: the one whose Email is their Gmail
+const myEmp = () => recs('employees').find(e => String(e.email || '').trim().toLowerCase() === state.user?.email);
+const noEmpNote = () => `<p class="note">Your Gmail (${esc(state.user?.email || '')}) is not on any Employee record, so nothing can be listed as yours yet. ${can.edit('employees') ? 'Open your record under Team → Employees and put this Gmail in its Email field.' : 'Ask an Admin to put this Gmail in the Email field of your Employee record.'}</p>`;
+const empName = id => linkTitle('employees', id);
+// Lists from other pages open the Reports page already filtered (see viewReports)
+function openReport(mod, f) { repUi[mod] = { ...repDefault(mod), f }; location.hash = '#p/reports/' + mod; }
+const sMoney = v => v < 0 ? '−' + fmtMoney(-v) : fmtMoney(v);
+const isCash = mode => String(mode || '').trim().toLowerCase() === 'cash';
+
+/* Home: quick tiles like the old software's home page */
+function viewHome(main) {
+  const me = myEmp(), t = todayISO();
+  const myTasks = me ? recs('tasks').filter(x => x.assignedTo === me.id && MODS.tasks.openWhen.includes(x.status)) : [];
+  const myVisits = me ? recs('donorVisits').filter(v => v.visitedBy === me.id && v.visitDate === t) : [];
+  const tiles = [
+    can.view('tasks') && { ico: NAV_ICONS['p:my/tasks'], label: 'Task', sub: me ? `${myTasks.length} open for you` : `${recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status)).length} open`, href: '#p/my/tasks' },
+    PAGES['visits/mine'].ok() && { ico: NAV_ICONS['p:visits/mine'], label: 'Donor Visit', sub: me ? `${myVisits.length} for you today` : 'Visits given to you', href: '#p/visits/mine' },
+    can.add('receipts') && { ico: NAV_ICONS.receipts, label: 'Add Receipt', sub: `${recs('receipts').length} receipts`, add: 'receipts' },
+    can.add('receipts') && { ico: NAV_ICONS.receipts, label: 'Add Qurbani Receipt', sub: 'Receipt Type: Qurbani', add: 'receipts', preset: { receiptType: 'Qurbani' } },
+    can.add('vouchers') && { ico: NAV_ICONS.vouchers, label: 'Add Voucher', sub: `${recs('vouchers').length} vouchers`, add: 'vouchers' },
+    can.add('families') && { ico: NAV_ICONS.families, label: 'Add Family', sub: `${recs('families').length} families`, add: 'families' },
+    can.add('donors') && { ico: NAV_ICONS.donors, label: 'Add Donor', sub: `${recs('donors').length} donors`, add: 'donors' },
+    can.add('applications') && { ico: NAV_ICONS.applications, label: 'Add Application', sub: `${recs('applications').length} applications`, add: 'applications' },
+    can.view('referrals') && { ico: NAV_ICONS.referrals, label: 'Referred', sub: `${recs('referrals').filter(x => ['New', 'Verifying'].includes(x.status)).length} to check`, href: '#m/referrals' },
+    PAGES['visits/manage'].ok() && { ico: NAV_ICONS['p:visits/manage'], label: 'Manage Donor Visit', sub: `${recs('donorVisits').filter(v => v.visitDate === t).length} today`, href: '#p/visits/manage' },
+    PAGES['visits/collection'].ok() && { ico: NAV_ICONS['p:visits/collection'], label: 'Donor Collection', sub: 'Done, rejected, pending', href: '#p/visits/collection' },
+    can.add('works') && { ico: NAV_ICONS.works, label: 'Add Work', sub: `${recs('works').length} works`, add: 'works' },
+    can.add('progressUpdates') && { ico: NAV_ICONS.progressUpdates, label: 'Add Progress Update', sub: 'Photos and stage', add: 'progressUpdates' },
+    can.add('citizenRequests') && { ico: NAV_ICONS.citizenRequests, label: 'Add Citizen Request', sub: `${recs('citizenRequests').filter(x => x.status === 'New').length} new`, add: 'citizenRequests' }
+  ].filter(Boolean);
+  homeTiles = tiles;
+  main.innerHTML = `${pageHead(`Welcome, ${state.me?.name || state.user?.name || ''}`, `${esc(appName())} · ${esc(fmtDate(t))}`)}
+    <div class="tiles">${tiles.map((x, i) => `<a class="tile" ${x.href ? `href="${x.href}"` : `href="#" data-tile="${i}"`}><span class="tile-ico">${svgI(x.ico, 26)}</span><span class="tile-t"><b>${esc(x.label)}</b><span class="small muted">${esc(x.sub)}</span><span class="tile-go">${x.add ? 'Open form' : 'View details'} →</span></span></a>`).join('')}</div>
+    ${tiles.length ? '' : '<p class="empty">Your role has no pages to show here yet. Ask an Admin.</p>'}`;
+  main.onclick = e => { const a = e.target.closest('[data-tile]'); if (!a) return; e.preventDefault(); const x = homeTiles[+a.dataset.tile]; openForm(x.add, null, x.preset); };
+}
+let homeTiles = [];
+
+/* Notifications: the bell in the top bar lists what needs attention and what is due for this person */
+function bellItems() {
+  const t = todayISO(), me = myEmp();
+  const items = attnItems(recs, t).map(x => ({ text: x.text, href: x.href, tone: x.tone, n: x.list.length }));
+  if (me && can.view('tasks')) { const n = recs('tasks').filter(x => x.assignedTo === me.id && MODS.tasks.openWhen.includes(x.status) && x.dueDate && x.dueDate <= t).length; if (n) items.unshift({ text: `${n} of your tasks ${n === 1 ? 'is' : 'are'} due today or earlier`, href: '#p/my/tasks', tone: 'late', n }); }
+  if (me && PAGES['visits/mine'].ok()) { const n = recs('donorVisits').filter(v => v.visitedBy === me.id && v.visitDate === t && !v.outcome).length; if (n) items.unshift({ text: `${n} donor visit${n === 1 ? '' : 's'} for you today`, href: '#p/visits/mine', tone: 'progress', n }); }
+  if (PAGES['visits/manage'].ok()) { const n = recs('donorVisits').filter(v => v.rejectReason && v.outcome !== 'Not Interested').length; if (n) items.push({ text: `${n} donor visit${n === 1 ? ' is' : 's are'} waiting for you to approve a reject`, href: '#p/visits/manage', tone: 'hold', n }); }
+  if (role() === 'admin' && state.unread.size) items.unshift({ text: `${[...state.unread].map(m => MODS[m].label).join(', ')} can't be opened until the updated database rules are published`, href: '#settings/plan', tone: 'late', n: 1 });
+  return items;
+}
+function bellBtn() {
+  const items = bellItems(), n = items.reduce((s, x) => s + x.n, 0);
+  return `<div class="bell-wrap"><button class="btn sm ghost icon-bell" id="bell" aria-haspopup="true" aria-expanded="false" title="Notifications" aria-label="Notifications${n ? `: ${n}` : ''}">${svgI('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>', 19)}${n ? `<span class="bell-n num">${n > 99 ? '99+' : n}</span>` : ''}</button>
+    <div class="bell-menu" id="bellMenu" hidden><div class="gm-title">Notifications</div>${items.length ? items.map(x => `<a href="${x.href}"><span class="attn-dot t-${x.tone}"></span><span>${esc(x.text)}</span></a>`).join('') : '<p class="empty">Nothing new. Late works, overdue tasks and your visits for today show here.</p>'}</div></div>`;
+}
+let bellDocWired = false;
+function wireBell() {
+  const b = $('#bell'), m = $('#bellMenu'); if (!b) return;
+  b.onclick = e => { e.stopPropagation(); m.hidden = !m.hidden; b.setAttribute('aria-expanded', String(!m.hidden)); };
+  m.onclick = e => { if (e.target.closest('a')) m.hidden = true; };
+  if (!bellDocWired) { bellDocWired = true; document.addEventListener('click', e => { if (!e.target.closest('.bell-wrap')) { const mm = $('#bellMenu'); if (mm) mm.hidden = true; $('#bell')?.setAttribute('aria-expanded', 'false'); } }); }
+}
+
+/* My Profile: who you are, what your role lets you do; name, phone, designation and district can be changed */
+function viewProfile(main) {
+  const u = state.user, me = state.members.find(m => m.email === u.email) || state.me || {}, emp = myEmp();
+  const rows = PERM_ITEMS.filter(it => !it.key.startsWith('set_') || role() === 'admin' || (permsOf(role())[it.key] || []).length);
+  const tick = (it, a) => it.acts.includes(a) ? (has(it.key, a) ? '<span class="ok" aria-label="Yes">✓</span>' : '<span class="muted" aria-label="No">·</span>') : '';
+  main.innerHTML = `${pageHead('My Profile', 'Your details on the team list and what your role can do.', `${store.mode === 'live' ? '<button class="btn" id="pOut">Sign out</button>' : ''}`)}
+    <div class="grid2 prof">
+      <section class="ccard"><div class="prof-top"><span class="avatar big">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</span><div><b>${esc(me.name || u.name)}</b><br><span class="small muted">${esc(u.email)}</span><br>${pill(roleLabel(role()))}</div></div>
+        <form id="pf" class="form" autocomplete="off">
+          <label>Name<input class="field" name="name" value="${esc(me.name || '')}" required></label>
+          <label>Mobile No.<input class="field" name="phone" value="${esc(me.phone || '')}" inputmode="tel" data-m10></label>
+          <label>Designation<input class="field" name="designation" value="${esc(me.designation || '')}"></label>
+          <label>District<select class="field" name="district"><option value="">Select</option>${masterList('district').map(d => `<option ${me.district === d ? 'selected' : ''}>${esc(d)}</option>`).join('')}</select></label>
+          <div class="row-actions"><button class="btn primary" id="pSave">Save my details</button></div>
+        </form>
+        <p class="small muted">Employee record: ${emp ? `<a href="${recHref('employees', emp.id)}">${esc(titleOf('employees', emp))}</a>` : 'none linked to your Gmail yet'}.</p>
+        <p class="small muted">Password: you sign in with your Google account, so there is no separate password here. To change it, use <a href="https://myaccount.google.com/security" target="_blank" rel="noopener">Google Account → Security</a>.</p></section>
+      <section class="ccard"><div class="cc-head"><h3>What your role can do</h3></div>${role() === 'admin' ? '<p>Admin: everything, including the team, settings and deleting records.</p>' : ''}
+        <div class="tbl-wrap"><table class="perm-tbl"><thead><tr><th>Section</th>${MOD_ACTS.map(a => `<th class="c">${esc(a[0].toUpperCase() + a.slice(1))}</th>`).join('')}</tr></thead><tbody>
+        ${rows.map(it => `<tr><td>${esc(it.label)}</td>${MOD_ACTS.map(a => `<td class="c">${tick(it, a)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+    </div>`;
+  $('#pOut', main)?.addEventListener('click', () => store.signOut());
+  $('#pf', main).onsubmit = async e => {
+    e.preventDefault(); const f = e.target;
+    if (mobile10On() && f.phone.value.trim() && !isMobile10(f.phone.value)) { f.phone.focus(); return toast('Mobile No. must be a 10-digit mobile number.'); }
+    const b = $('#pSave', main); b.disabled = true;
+    try { await store.saveMember(u.email, { name: f.name.value.trim(), phone: f.phone.value.trim(), designation: f.designation.value.trim(), district: f.district.value }); toast('Your details are saved.'); }
+    catch (err) { console.error(err); toast(err.code === 'permission-denied' ? 'The database did not allow this yet. An Admin needs to publish the updated database rules.' : 'Could not save. Check your connection.'); }
+    b.disabled = false;
+  };
+}
+
+/* My Tasks: tasks given to me, and tasks I gave to others */
+function viewMyTasks(main, tab = 'mine') {
+  const me = myEmp(), t = todayISO();
+  const list = tab === 'given' ? recs('tasks').filter(x => x.createdBy === state.user.email) : me ? recs('tasks').filter(x => x.assignedTo === me.id) : [];
+  const openFirst = [...list].sort((a, b) => (MODS.tasks.openWhen.includes(b.status) - MODS.tasks.openWhen.includes(a.status)) || (a.dueDate || '9').localeCompare(b.dueDate || '9'));
+  const stCh = choicesOf('tasks', fieldOf('tasks', 'status'));
+  main.innerHTML = `${pageHead('My Tasks', 'Tasks and events given to you, and the ones you gave to others.', can.add('tasks') ? '<button class="btn primary" id="tAdd">+ Add Task/Event</button>' : '')}
+    ${tabsNav([['#p/my/tasks/mine', 'My Task/Event', 'mine'], ['#p/my/tasks/given', 'My Given Task/Event', 'given'], ['#m/tasks', 'All Tasks & Events', 'all']], tab)}
+    ${tab !== 'given' && !me ? noEmpNote() : ''}
+    <div class="tbl-wrap as-cards"><table><thead><tr><th>Title</th><th>Type</th><th>${tab === 'given' ? 'Assignee' : 'Given by'}</th><th>Due</th><th>Priority</th><th>Status</th><th class="no-print"></th></tr></thead><tbody>
+    ${openFirst.length ? openFirst.map(x => `<tr><td class="c-title" data-label="Title"><a href="${recHref('tasks', x.id)}">${esc(titleOf('tasks', x))}</a>${x.notes ? `<br><span class="small muted ell">${esc(x.notes)}</span>` : ''}</td><td data-label="Type">${esc(x.type || '')}</td>
+      <td data-label="${tab === 'given' ? 'Assignee' : 'Given by'}">${esc(tab === 'given' ? empName(x.assignedTo) || 'Unassigned' : memberName(x.createdBy) || '')}</td>
+      <td data-label="Due">${esc(fmtDate(x.dueDate))}${x.dueDate && x.dueDate < t && MODS.tasks.openWhen.includes(x.status) ? ' ' + pill('Late') : ''}</td><td data-label="Priority">${pill(x.priority)}</td>
+      <td data-label="Status">${can.edit('tasks') ? `<select class="field sm" data-tst="${esc(x.id)}" aria-label="Status">${[...new Set([...stCh, x.status].filter(Boolean))].map(s => `<option ${s === x.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : pill(x.status)}</td>
+      <td class="acts no-print"><a class="btn sm ghost" href="${recHref('tasks', x.id)}">View</a></td></tr>`).join('') : `<tr><td colspan="7" class="empty">${tab === 'given' ? 'You have not given any tasks yet.' : 'No tasks for you.'}</td></tr>`}</tbody></table></div>`;
+  $('#tAdd', main)?.addEventListener('click', () => openForm('tasks', null, tab === 'mine' && me ? { assignedTo: me.id } : {}));
+  $$('[data-tst]', main).forEach(s => s.onchange = async () => { try { await store.save('tasks', s.dataset.tst, { status: s.value }); toast('Status changed to ' + s.value + '.'); } catch (e) { console.error(e); toast('Could not change the status.'); } });
+}
+
+/* Donor visits: plan the day's collection visits, give them to staff, and see how the day went */
+const VISIT_STATES = ['Not Assigned', 'Not Action', 'Completed', 'Follow-up', 'Waiting for Reject', 'Rejected'];
+function visitState(v) {
+  if (v.outcome === 'Collected') return 'Completed';
+  if (v.outcome === 'Not Interested') return 'Rejected';
+  if (v.rejectReason) return 'Waiting for Reject';
+  if (!v.visitedBy) return 'Not Assigned';
+  return !v.outcome || v.outcome === 'Scheduled' ? 'Not Action' : 'Follow-up';
+}
+const STATE_TONE = { Completed: 'done', Rejected: 'late', 'Waiting for Reject': 'hold', 'Not Assigned': 'planned', 'Not Action': 'progress', 'Follow-up': 'progress' };
+const statePill = s => `<span class="pill t-${STATE_TONE[s] || 'planned'}">${esc(s)}</span>`;
+// Donors whose Amount Donation schedule falls on this date (a week day or a date of the month)
+function donorsDue(date) {
+  const d = new Date(date + 'T00:00:00'), wd = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d.getDay()], dm = String(d.getDate());
+  return recs('donors').filter(x => x.amountDonation && x.collectionType !== 'Pay Online' && x.status !== 'Lapsed' && (
+    (x.collectionMode === 'As Per Week' && (x.collectionWeekdays || []).includes(wd)) || (x.collectionMode === 'As Per Date' && (x.collectionDates || []).includes(dm))));
+}
+const lastCollected = donorId => linked('donorVisits', 'donor', donorId).filter(v => v.outcome === 'Collected').reduce((m, v) => (v.visitDate || '') > (m?.visitDate || '') ? v : m, null);
+const boxNos = d => (Array.isArray(d?.donationBoxes) ? d.donationBoxes : []).map(b => b.boxNumber).filter(Boolean).join(', ');
+const visUi = { date: '', emp: '', zone: '', st: '', sel: new Set() };
+function dateBar(date, base) {
+  return `<div class="dash-filters no-print"><button class="btn sm" data-day="-1" title="Day before">‹</button><input type="date" class="field" id="vDate" value="${esc(date)}" aria-label="Date"><button class="btn sm" data-day="1" title="Day after">›</button>
+    <button class="btn sm ghost" data-day="today">Today</button><button class="btn sm ghost" data-day="yesterday">Yesterday</button><b>${esc(new Date(date + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }))}</b></div>`;
+}
+function wireDateBar(main, date, base) {
+  $('#vDate', main).onchange = e => { if (e.target.value) location.hash = base + e.target.value; };
+  $$('[data-day]', main).forEach(b => b.onclick = () => { const v = b.dataset.day; location.hash = base + (v === 'today' ? todayISO() : v === 'yesterday' ? addDays(todayISO(), -1) : addDays(date, +v)); });
+}
+function viewManageVisits(main, date) {
+  date = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : todayISO();
+  if (visUi.date !== date) { visUi.date = date; visUi.sel.clear(); }
+  const all = recs('donorVisits').filter(v => v.visitDate === date);
+  const counts = Object.fromEntries(VISIT_STATES.map(s => [s, all.filter(v => visitState(v) === s).length]));
+  const moved = recs('donorVisits').filter(v => v.movedFrom === date).length;
+  const list = all.filter(v => (!visUi.emp || v.visitedBy === visUi.emp) && (!visUi.st || visitState(v) === visUi.st) && (!visUi.zone || byId('donors', v.donor)?.zone === visUi.zone));
+  const have = new Set(all.map(v => v.donor)), due = donorsDue(date).filter(d => !have.has(d.id));
+  const emps = recs('employees').filter(e => e.status !== 'Inactive').sort((a, b) => titleOf('employees', a).localeCompare(titleOf('employees', b)));
+  const zones = [...new Set([...masterList('zone'), ...recs('donors').map(d => d.zone).filter(Boolean)])];
+  [...visUi.sel].forEach(id => { if (!list.some(v => v.id === id)) visUi.sel.delete(id); });
+  const nSel = visUi.sel.size;
+  main.innerHTML = `${pageHead('Manage Donor Visits', 'Plan each day\'s collection visits, give them to staff, move them to another day, and approve rejects.', `${can.add('donorVisits') ? '<button class="btn" id="vAdd">+ Add Donor Visit</button>' : ''}<a class="btn" href="#p/visits/collection/${date}">Donor Collection</a>`)}
+    ${dateBar(date)}
+    <div class="vstates">${VISIT_STATES.map(s => `<button type="button" class="vstate ${visUi.st === s ? 'on' : ''}" data-vst="${esc(s)}">${statePill(s)}<b class="num">${counts[s]}</b></button>`).join('')}<span class="vstate ro"><span class="pill">Moved to another day</span><b class="num">${moved}</b></span></div>
+    ${due.length && can.add('donorVisits') ? `<div class="note due-note"><b>${due.length} donor${due.length === 1 ? '' : 's'} due for collection on this day</b> have no visit yet (from their Amount Donation schedule): ${due.slice(0, 8).map(d => esc(titleOf('donors', d))).join(', ')}${due.length > 8 ? ` and ${due.length - 8} more` : ''}. <button class="btn sm primary" id="vMake">Create ${due.length} visit${due.length === 1 ? '' : 's'}</button></div>` : ''}
+    <div class="filters no-print">
+      <select class="field" id="vEmp" aria-label="Assignee"><option value="">All assignees</option>${emps.map(e => `<option value="${esc(e.id)}" ${visUi.emp === e.id ? 'selected' : ''}>${esc(titleOf('employees', e))}</option>`).join('')}</select>
+      <select class="field" id="vZone" aria-label="Zone"><option value="">All zones</option>${zones.map(z => `<option ${visUi.zone === z ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select>
+      ${visUi.emp || visUi.zone || visUi.st ? '<button class="btn sm ghost" id="vClr">Clear</button>' : ''}
+    </div>
+    <div class="bulk no-print ${nSel ? '' : 'off'}"><b>${nSel} selected</b>
+      <select class="field" id="bEmp" aria-label="Give to"><option value="">Give to…</option>${emps.map(e => `<option value="${esc(e.id)}">${esc(titleOf('employees', e))}</option>`).join('')}</select><button class="btn sm" data-bulk="assign" ${nSel ? '' : 'disabled'}>Assign</button>
+      <button class="btn sm" data-bulk="remove" ${nSel ? '' : 'disabled'}>Remove assignee</button>
+      <span class="bsep"></span><input type="date" class="field" id="bDate" aria-label="New date" min="${todayISO()}"><select class="field" id="bWhy" aria-label="Reason"><option value="">Reason…</option>${masterList('donorDateChange').map(x => `<option>${esc(x)}</option>`).join('')}</select><button class="btn sm" data-bulk="date" ${nSel ? '' : 'disabled'}>Change date</button>
+      <span class="bsep"></span><button class="btn sm" data-bulk="reject" ${nSel ? '' : 'disabled'} title="Marks the visits Not Interested">Approve reject</button><button class="btn sm" data-bulk="undo" ${nSel ? '' : 'disabled'} title="Clears the reject reason and the outcome">Back to pending</button></div>
+    <div class="tbl-wrap as-cards"><table><thead><tr><th class="no-print"><input type="checkbox" id="vAll" aria-label="Select all" ${list.length && nSel === list.length ? 'checked' : ''}></th><th>Donor</th><th>Mobile No.</th><th>Address / Zone</th><th>Box Numbers</th><th>Purpose</th><th>Assignee</th><th>Status</th><th>Reasons</th><th>Last Completed</th><th class="no-print"></th></tr></thead><tbody>
+    ${list.length ? list.map(v => { const d = byId('donors', v.donor) || {}, lc = lastCollected(v.donor), s = visitState(v); return `<tr>
+      <td class="no-print"><input type="checkbox" data-vsel="${esc(v.id)}" ${visUi.sel.has(v.id) ? 'checked' : ''} aria-label="Select"></td>
+      <td class="c-title" data-label="Donor">${v.donor ? `<a href="${recHref('donors', v.donor)}">${esc(titleOf('donors', d))}</a>` : '—'}${d.preferredTime ? `<br><span class="small muted">Preferred ${esc(d.preferredTime)}</span>` : ''}</td>
+      <td data-label="Mobile No.">${[d.phone, d.mobile2, d.mobile3, d.mobile4].filter(Boolean).map(p => show('donors', { type: 'phone' }, p)).join('<br>')}</td>
+      <td data-label="Address / Zone">${esc(d.address || '')}${d.zone ? `<br><span class="small muted">${esc(d.zone)}</span>` : ''}${d.googleMapLocation ? ` ${show('donors', { type: 'url' }, d.googleMapLocation)}` : ''}</td>
+      <td data-label="Box Numbers">${esc(boxNos(d))}</td><td data-label="Purpose">${esc(v.purpose || '')}</td><td data-label="Assignee">${esc(empName(v.visitedBy) || '')}</td>
+      <td data-label="Status">${statePill(s)}${v.outcome && !['Collected', 'Not Interested'].includes(v.outcome) ? ` <span class="small muted">${esc(v.outcome)}</span>` : ''}</td>
+      <td data-label="Reasons" class="small">${[v.movedFrom && `Moved from ${fmtDate(v.movedFrom)}`, v.dateChangeReason, v.rejectReason && 'Reject: ' + v.rejectReason].filter(Boolean).map(esc).join('<br>')}</td>
+      <td data-label="Last Completed">${lc ? `${esc(fmtDate(lc.visitDate))}<br><span class="small muted">${esc(empName(lc.visitedBy))}</span>` : ''}</td>
+      <td class="acts no-print"><a class="btn sm ghost" href="${recHref('donorVisits', v.id)}">View</a></td></tr>`; }).join('') : `<tr><td colspan="11" class="empty">${all.length ? 'Nothing matches these filters.' : 'No donor visits on this day.'}</td></tr>`}</tbody></table></div>`;
+  wireDateBar(main, date, '#p/visits/manage/');
+  const redo = () => render();
+  $$('[data-vst]', main).forEach(b => b.onclick = () => { visUi.st = visUi.st === b.dataset.vst ? '' : b.dataset.vst; redo(); });
+  $('#vEmp', main).onchange = e => { visUi.emp = e.target.value; redo(); };
+  $('#vZone', main).onchange = e => { visUi.zone = e.target.value; redo(); };
+  $('#vClr', main)?.addEventListener('click', () => { visUi.emp = visUi.zone = visUi.st = ''; redo(); });
+  $('#vAll', main).onchange = e => { list.forEach(v => e.target.checked ? visUi.sel.add(v.id) : visUi.sel.delete(v.id)); redo(); };
+  $$('[data-vsel]', main).forEach(c => c.onchange = () => { c.checked ? visUi.sel.add(c.dataset.vsel) : visUi.sel.delete(c.dataset.vsel); redo(); });
+  $('#vAdd', main)?.addEventListener('click', () => openForm('donorVisits', null, { visitDate: date, visitedBy: visUi.emp || '' }));
+  $('#vMake', main)?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    try { for (const d of due) await store.save('donorVisits', null, { purpose: 'Donation collection', donor: d.id, visitDate: date, visitedBy: d.relationshipManager || '', outcome: '' }); toast(`${due.length} visit${due.length === 1 ? '' : 's'} created.`); }
+    catch (err) { console.error(err); toast('Could not create all the visits. Check your connection and role.'); }
+  });
+  $$('[data-bulk]', main).forEach(b => b.onclick = async () => {
+    const ids = [...visUi.sel], k = b.dataset.bulk; let data;
+    if (k === 'assign') { const e = $('#bEmp', main).value; if (!e) return toast('Choose who to give the visits to.'); data = () => ({ visitedBy: e }); }
+    if (k === 'remove') data = () => ({ visitedBy: '' });
+    if (k === 'date') { const nd = $('#bDate', main).value, why = $('#bWhy', main).value; if (!nd) return toast('Choose the new date.'); if (nd === date) return toast('That is the same day.'); if (!why) return toast('Choose the reason for the change.'); data = v => ({ visitDate: nd, dateChangeReason: why, movedFrom: v.movedFrom || date }); }
+    if (k === 'reject') { if (ids.some(id => !byId('donorVisits', id)?.rejectReason) && !confirm('Some of the selected visits have no reject reason from the staff member. Mark them all Not Interested anyway?')) return; data = () => ({ outcome: 'Not Interested' }); }
+    if (k === 'undo') data = () => ({ outcome: '', rejectReason: '' });
+    b.disabled = true;
+    try { for (const id of ids) await store.save('donorVisits', id, data(byId('donorVisits', id) || {})); visUi.sel.clear(); toast(`${ids.length} visit${ids.length === 1 ? '' : 's'} updated.`); }
+    catch (err) { console.error(err); toast('Could not update all the visits.'); }
+    redo();
+  });
+}
+function viewMyVisits(main, date) {
+  date = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : todayISO();
+  const me = myEmp(), list = me ? recs('donorVisits').filter(v => v.visitedBy === me.id && v.visitDate === date) : [];
+  const ed = can.edit('donorVisits');
+  main.innerHTML = `${pageHead('My Donor Visits', 'The donors you are to visit on this day. Mark each one when you are done.')}${dateBar(date)}${me ? '' : noEmpNote()}
+    <div class="vcards">${list.length ? list.map(v => { const d = byId('donors', v.donor) || {}, s = visitState(v), wa = onlyDigits(d.phone); return `<section class="ccard vcard">
+      <div class="cc-head"><h3><a href="${recHref('donors', v.donor)}">${esc(titleOf('donors', d))}</a></h3>${statePill(s)}</div>
+      <p class="small">${esc(v.purpose || '')}${d.preferredTime ? ` · preferred ${esc(d.preferredTime)}` : ''}${boxNos(d) ? ` · boxes ${esc(boxNos(d))}` : ''}</p>
+      <p class="small muted">${esc(d.address || '')}${d.zone ? ` · ${esc(d.zone)}` : ''}</p>
+      <div class="row-actions">${d.phone ? `<a class="btn sm" href="tel:${esc(d.phone.replace(/[^\d+]/g, ''))}">Call</a>` : ''}${wa.length >= 10 ? `<a class="btn sm" href="https://wa.me/${wa.length === 10 ? '91' + wa : wa}" target="_blank" rel="noopener">WhatsApp</a>` : ''}${/^https?:/i.test(d.googleMapLocation || '') ? `<a class="btn sm" href="${esc(d.googleMapLocation)}" target="_blank" rel="noopener">Map</a>` : ''}</div>
+      ${ed && !['Completed', 'Rejected'].includes(s) ? `<div class="row-actions vacts"><button class="btn sm primary" data-vdone="${esc(v.id)}">Collected</button><button class="btn sm" data-vrej="${esc(v.id)}">Not interested</button><button class="btn sm" data-vmove="${esc(v.id)}">Change date</button></div>` : ''}
+      ${v.rejectReason ? `<p class="small muted">Reject reason sent: ${esc(v.rejectReason)}${s === 'Waiting for Reject' ? ' (waiting for approval)' : ''}</p>` : ''}</section>`; }).join('') : `<p class="empty">${me ? 'No donor visits for you on this day.' : ''}</p>`}</div>`;
+  wireDateBar(main, date, '#p/visits/mine/');
+  main.onclick = async e => {
+    const dn = e.target.closest('[data-vdone]'), rj = e.target.closest('[data-vrej]'), mv = e.target.closest('[data-vmove]');
+    if (dn) { const v = byId('donorVisits', dn.dataset.vdone); try { await store.save('donorVisits', v.id, { outcome: 'Collected' }); } catch (err) { console.error(err); return toast('Could not save.'); }
+      if (can.add('receipts') && confirm('Marked Collected. Make the receipt for this donation now?')) openForm('receipts', null, { donor: v.donor, collectedBy: me?.id || '', paymentMode: 'Cash' }); else toast('Marked Collected.'); }
+    if (rj || mv) {
+      const v = byId('donorVisits', (rj || mv).dataset[rj ? 'vrej' : 'vmove']), list = masterList(rj ? 'donorReject' : 'donorDateChange');
+      openDialog(`<div class="dlg-head"><h2>${rj ? 'Not interested' : 'Change the visit date'}</h2></div><form id="vf" class="dlg-body form">
+        ${mv ? `<label>New date<input type="date" class="field" name="nd" min="${todayISO()}" required></label>` : ''}
+        <label>Reason<select class="field" name="why" required><option value="">Select</option>${list.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+        ${rj ? '<p class="small muted">The reason goes to the person who manages donor visits; the visit shows as Waiting for Reject until they approve it.</p>' : ''}</form>
+        <div class="dlg-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" id="vOk">Save</button></div>`, 'narrow');
+      $('#vOk').onclick = async () => { const f = $('#vf'); if (!f.reportValidity()) return;
+        try { await store.save('donorVisits', v.id, rj ? { rejectReason: f.why.value } : { visitDate: f.nd.value, dateChangeReason: f.why.value, movedFrom: v.movedFrom || v.visitDate }); dlg.close(); toast('Saved.'); } catch (err) { console.error(err); toast('Could not save.'); } };
+    }
+  };
+}
+function viewCollection(main, date) {
+  date = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : todayISO();
+  const all = recs('donorVisits').filter(v => v.visitDate === date), moved = recs('donorVisits').filter(v => v.movedFrom === date);
+  const c = s => all.filter(v => visitState(v) === s).length;
+  const by = {}; all.forEach(v => { const k = v.visitedBy || ''; (by[k] = by[k] || []).push(v); });
+  moved.forEach(v => { const k = v.visitedBy || ''; by[k] = by[k] || []; });
+  const rows = Object.entries(by).map(([k, l]) => { const done = l.filter(v => visitState(v) === 'Completed').length; return { k, name: k ? empName(k) || '(removed)' : 'Not assigned', l, done, rej: l.filter(v => visitState(v) === 'Rejected').length, wait: l.filter(v => visitState(v) === 'Waiting for Reject').length, mv: moved.filter(v => (v.visitedBy || '') === k).length, none: l.filter(v => ['Not Action', 'Not Assigned'].includes(visitState(v))).length, pct: l.length ? done / l.length * 100 : 0 }; }).sort((a, b) => b.pct - a.pct || a.name.localeCompare(b.name));
+  main.innerHTML = `${pageHead('Donor Collection', 'How each person\'s donor visits went on this day.', `${PAGES['visits/manage'].ok() ? `<a class="btn" href="#p/visits/manage/${date}">Manage Donor Visits</a>` : ''}<button class="btn" onclick="print()">Print</button>`)}${dateBar(date)}
+    <p class="tot-line">Total visits <b class="num">${all.length}</b> · Not assigned <b class="num">${c('Not Assigned')}</b> · Completed <b class="num">${c('Completed')}</b> · Rejected <b class="num">${c('Rejected')}</b> · Waiting for reject <b class="num">${c('Waiting for Reject')}</b> · Moved to another day <b class="num">${moved.length}</b> · No action yet <b class="num">${c('Not Action')}</b></p>
+    <div class="tbl-wrap as-cards"><table><thead><tr><th>Assignee</th><th class="r">Visits</th><th class="r">Completed</th><th class="r">Rejected</th><th class="r">Waiting for Reject</th><th class="r">Date Changed</th><th class="r">No Action</th><th>Percentage</th></tr></thead><tbody>
+    ${rows.length ? rows.map(x => `<tr><td class="c-title" data-label="Assignee">${esc(x.name)}</td><td class="r num" data-label="Visits">${x.l.length}</td><td class="r num" data-label="Completed">${x.done}</td><td class="r num" data-label="Rejected">${x.rej}</td><td class="r num" data-label="Waiting for Reject">${x.wait}</td><td class="r num" data-label="Date Changed">${x.mv}</td><td class="r num" data-label="No Action">${x.none}</td><td data-label="Percentage">${progBar(x.pct)}</td></tr>`).join('') : '<tr><td colspan="8" class="empty">No donor visits on this day.</td></tr>'}</tbody></table></div>`;
+  wireDateBar(main, date, '#p/visits/collection/');
+}
+
+/* Accounts books: money in and out from receipts (not cancelled), vouchers (Paid) and contra entries */
+const accUi = { preset: 'month', from: '', to: '', acct: '', showContra: true, rGroup: 'receiptType', pGroup: 'expenseHead', graph: false, asOf: '' };
+function fyRange(fy) {
+  const d = masterDetail('financialYear', fy);
+  if (d?.fromDate && d?.toDate) return [d.fromDate, d.toDate];
+  const y = parseInt(fy, 10); return y ? [`${y}-04-01`, `${y + 1}-03-31`] : ['', ''];
+}
+function periodOf(ui) {
+  const t = todayISO(), d = new Date(t + 'T00:00:00'), iso = x => new Date(x.getTime() - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  switch (ui.preset) {
+    case 'today': return [t, t];
+    case 'yesterday': return [addDays(t, -1), addDays(t, -1)];
+    case 'week': return [iso(mon), t];
+    case 'lastweek': return [addDays(iso(mon), -7), addDays(iso(mon), -1)];
+    case 'month': return [t.slice(0, 8) + '01', t];
+    case 'lastmonth': { const x = new Date(d.getFullYear(), d.getMonth() - 1, 1), y = new Date(d.getFullYear(), d.getMonth(), 0); return [iso(x), iso(y)]; }
+    case 'custom': return [ui.from, ui.to];
+    default: return ui.preset.startsWith('fy:') ? fyRange(ui.preset.slice(3)) : ['', ''];
+  }
+}
+function periodBar(ui, opts = {}) {
+  const fys = [...new Set([...masterList('financialYear'), fyOf(todayISO())])].sort().reverse();
+  const [from, to] = periodOf(ui);
+  return `<div class="dash-filters no-print">
+    <select class="field" id="pPreset" aria-label="Date range">${[['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'This Week'], ['lastweek', 'Last Week'], ['month', 'This Month'], ['lastmonth', 'Last Month'], ...fys.map(y => ['fy:' + y, 'Financial Year ' + y]), ['custom', 'Choose dates'], ['all', 'All dates']].map(([v, l]) => `<option value="${v}" ${ui.preset === v ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+    <label class="small">From <input type="date" class="field" id="pFrom" value="${esc(from)}"></label><label class="small">To <input type="date" class="field" id="pTo" value="${esc(to)}"></label>
+    ${opts.acct ? `<select class="field" id="pAcct" aria-label="Account"><option value="">All bank accounts</option>${masterList('bankBranch').map(b => `<option ${ui.acct === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select>` : ''}
+    ${opts.extra || ''}</div><p class="print-only small">Period: ${from ? esc(fmtDate(from)) : 'the start'} to ${to ? esc(fmtDate(to)) : 'today'}${ui.acct && opts.acct ? ' · ' + esc(ui.acct) : ''}</p>`;
+}
+function wirePeriod(main, ui, redo) {
+  $('#pPreset', main).onchange = e => { ui.preset = e.target.value; if (ui.preset === 'custom') { const [f, t] = periodOf({ preset: 'month' }); ui.from = ui.from || f; ui.to = ui.to || t; } redo(); };
+  ['pFrom', 'pTo'].forEach(k => $('#' + k, main).onchange = e => { const [f, t] = periodOf(ui); ui.from = f; ui.to = t; ui[k === 'pFrom' ? 'from' : 'to'] = e.target.value; ui.preset = 'custom'; redo(); });
+  $('#pAcct', main)?.addEventListener('change', e => { ui.acct = e.target.value; redo(); });
+}
+// Every movement of money, one line per side: side 'cash' or 'bank' (with its account)
+function moneyLegs() {
+  const out = [];
+  const leg = (r, side, acct, amt) => out.push({ ...r, side, acct: side === 'bank' ? acct || '' : '', amt });
+  recs('receipts').filter(r => r.status !== 'Cancelled' && num(r.amount)).forEach(r => leg({ date: r.receiptDate || isoOf(r.createdAt), kind: 'Receipt', no: r.receiptNo, party: linkTitle('donors', r.donor) || 'Anonymous', head: r.receiptType, mode: r.paymentMode, href: recHref('receipts', r.id), by: r.collectedBy }, isCash(r.paymentMode) ? 'cash' : 'bank', r.bankBranch, num(r.amount)));
+  recs('vouchers').filter(v => v.status === 'Paid' && num(v.amount)).forEach(v => leg({ date: v.voucherDate || isoOf(v.createdAt), kind: 'Payment', no: v.voucherNo, party: v.payee || linkTitle('vendors', v.vendor), head: v.expenseHead, mode: v.paymentMode, href: recHref('vouchers', v.id), by: v.preparedBy }, isCash(v.paymentMode) ? 'cash' : 'bank', v.bankBranch, -num(v.amount)));
+  recs('contra').filter(c => num(c.amount)).forEach(c => {
+    const b = { date: c.contraDate || isoOf(c.createdAt), kind: 'Contra', no: c.contraNo, party: c.contraType, head: c.contraType, mode: '', href: recHref('contra', c.id), contra: true }, a = num(c.amount);
+    if (c.contraType === 'Deposit') { leg(b, 'cash', '', -a); leg(b, 'bank', c.toAccount, a); }
+    else if (c.contraType === 'Withdrawal') { leg(b, 'bank', c.fromAccount, -a); leg(b, 'cash', '', a); }
+    else if (c.contraType === 'A/C to A/C Transfer') { leg(b, 'bank', c.fromAccount, -a); leg(b, 'bank', c.toAccount, a); }
+  });
+  return out;
+}
+const bankOpening = acct => masterList('bankBranch').filter(b => !acct || b === acct).reduce((s, b) => s + num(masterDetail('bankBranch', b)?.openingBalance), 0);
+function viewDayBook(main) {
+  const ui = accUi, [from, to] = periodOf(ui), legs = moneyLegs().filter(l => l.side === 'cash' || !ui.acct || l.acct === ui.acct);
+  const inRange = l => (!from || l.date >= from) && (!to || l.date <= to);
+  const box = side => {
+    const ls = legs.filter(l => side === 'total' || l.side === side), base = side === 'cash' ? num(org().cashOpening) : side === 'bank' ? bankOpening(ui.acct) : num(org().cashOpening) + bankOpening(ui.acct);
+    const open = base + ls.filter(l => from && l.date < from).reduce((s, l) => s + l.amt, 0), rr = ls.filter(inRange);
+    const rec = rr.filter(l => !l.contra && l.amt > 0).reduce((s, l) => s + l.amt, 0), pay = -rr.filter(l => !l.contra && l.amt < 0).reduce((s, l) => s + l.amt, 0), con = rr.filter(l => l.contra).reduce((s, l) => s + l.amt, 0);
+    return { open, rec, pay, con, close: open + rec - pay + con };
+  };
+  const B = { Cash: box('cash'), Bank: box('bank'), Total: box('total') };
+  const rows = legs.filter(l => inRange(l) && (ui.showContra || !l.contra)).sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.no || '').localeCompare(String(b.no || ''), undefined, { numeric: true }));
+  const fm = v => v ? fmtMoney(v) : '';
+  dayRows = rows;
+  main.innerHTML = `${pageHead('Day Book', 'Opening balance, money received, money paid and closing balance, for cash and bank.', `<button class="btn" onclick="print()">Print</button>${can.download('receipts') ? '<button class="btn" id="dbXls">Download Excel</button>' : ''}`)}
+    ${periodBar(ui, { acct: true, extra: `<label class="small chk"><input type="checkbox" id="pContra" ${ui.showContra ? 'checked' : ''}> Include contra entries in the list</label>` })}
+    ${org().cashOpening === '' || org().cashOpening == null ? `<p class="note">No cash opening balance is set, so cash starts from 0. ${can.set('master', 'edit') ? 'Set it in <a href="#settings/master/logo">Settings → Master → Upload Logo</a>, and each bank\'s opening balance in <a href="#settings/master/bankBranch">Bank Branch</a>.' : ''}</p>` : ''}
+    <div class="acc-cards">${Object.entries(B).map(([k, x]) => `<section class="ccard acc-card"><div class="cc-head"><h3>${k}</h3></div>
+      <dl><dt>Opening</dt><dd class="num">${sMoney(x.open)}</dd><dt>Receipts</dt><dd class="num in">${fmtMoney(x.rec)}</dd><dt>Payments</dt><dd class="num out">${fmtMoney(x.pay)}</dd>${k !== 'Total' ? `<dt>Contra</dt><dd class="num">${sMoney(x.con)}</dd>` : ''}<dt class="cl">Closing</dt><dd class="num cl">${sMoney(x.close)}</dd></dl></section>`).join('')}</div>
+    <div class="tbl-wrap as-cards"><table><thead><tr><th>Date</th><th>Type</th><th>No.</th><th>Party</th><th>Head</th><th>Mode</th><th>Account</th><th class="r">Cash In</th><th class="r">Cash Out</th><th class="r">Bank In</th><th class="r">Bank Out</th></tr></thead><tbody>
+    ${rows.length ? rows.map(l => `<tr><td data-label="Date" class="nowrap">${esc(fmtDate(l.date))}</td><td data-label="Type">${esc(l.kind)}</td><td class="c-title nowrap" data-label="No."><a href="${l.href}">${esc(l.no || '—')}</a></td><td data-label="Party">${esc(l.party || '')}</td><td data-label="Head">${esc(l.head || '')}</td><td data-label="Mode">${esc(l.mode || '')}</td><td data-label="Account">${esc(l.acct)}</td>
+      <td class="r num" data-label="Cash In">${l.side === 'cash' ? fm(Math.max(l.amt, 0)) : ''}</td><td class="r num" data-label="Cash Out">${l.side === 'cash' ? fm(Math.max(-l.amt, 0)) : ''}</td><td class="r num" data-label="Bank In">${l.side === 'bank' ? fm(Math.max(l.amt, 0)) : ''}</td><td class="r num" data-label="Bank Out">${l.side === 'bank' ? fm(Math.max(-l.amt, 0)) : ''}</td></tr>`).join('')
+      + `<tr class="tot-row"><td colspan="7">Total</td>${[['cash', 1], ['cash', -1], ['bank', 1], ['bank', -1]].map(([s, g]) => `<td class="r num">${fmtMoney(rows.filter(l => l.side === s && l.amt * g > 0).reduce((t, l) => t + Math.abs(l.amt), 0))}</td>`).join('')}</tr>` : '<tr><td colspan="11" class="empty">No receipts, paid vouchers or contra entries in this period.</td></tr>'}</tbody></table></div>`;
+  const redo = () => render();
+  wirePeriod(main, ui, redo);
+  $('#pContra', main).onchange = e => { ui.showContra = e.target.checked; redo(); };
+  $('#dbXls', main)?.addEventListener('click', () => xlsRows(`day-book-${todayISO()}`, 'Day Book', dayRows.map(l => ({ Date: l.date, Type: l.kind, No: l.no || '', Party: l.party || '', Head: l.head || '', Mode: l.mode || '', Account: l.acct, 'Cash In': l.side === 'cash' && l.amt > 0 ? l.amt : '', 'Cash Out': l.side === 'cash' && l.amt < 0 ? -l.amt : '', 'Bank In': l.side === 'bank' && l.amt > 0 ? l.amt : '', 'Bank Out': l.side === 'bank' && l.amt < 0 ? -l.amt : '' }))));
+}
+let dayRows = [];
+async function xlsRows(name, sheet, rows) {
+  try { await loadScript('vendor/xlsx.full.min.js'); const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), sheet.slice(0, 31)); XLSX.writeFile(wb, name + '.xlsx'); }
+  catch (e) { console.error(e); toast('Could not make the Excel file.'); }
+}
+const R_GROUPS = [['receiptType', 'Receipt Type'], ['fund', 'Fund'], ['paymentMode', 'Payment Mode'], ['sponsorProject', 'Sponsorship Project'], ['project', 'Work'], ['donor', 'Donor'], ['collectedBy', 'Collected By']];
+const P_GROUPS = [['expenseHead', 'Expense Head'], ['fund', 'Fund'], ['paymentMode', 'Payment Mode'], ['vendor', 'Vendor'], ['project', 'Work'], ['application', 'Application']];
+function viewLedger(main) {
+  const ui = accUi, [from, to] = periodOf(ui), inR = d => (!from || d >= from) && (!to || d <= to);
+  const group = (mod, key, list) => {
+    const fl = fieldOf(mod, key), g = {};
+    list.forEach(r => { const k = r[key] || ''; g[k] = (g[k] || 0) + num(r.amount); });
+    return Object.entries(g).map(([k, n]) => ({ k, label: k ? (fl?.type === 'link' ? linkLabel(fl.to, k) || '(removed)' : k) : '(not given)', n })).sort((a, b) => b.n - a.n);
+  };
+  const rec = recs('receipts').filter(r => r.status !== 'Cancelled' && inR(r.receiptDate || isoOf(r.createdAt)));
+  const pay = recs('vouchers').filter(v => v.status === 'Paid' && inR(v.voucherDate || isoOf(v.createdAt)));
+  const side = (title, mod, key, groups, list, sel) => { const rows = group(mod, key, list), tot = rows.reduce((s, x) => s + x.n, 0), max = Math.max(1, ...rows.map(x => x.n));
+    return `<section class="ccard"><div class="cc-head"><h3>${title}</h3><select class="field sm no-print" id="${sel}" aria-label="Group by">${groups.map(([k, l]) => `<option value="${k}" ${k === key ? 'selected' : ''}>By ${esc(l)}</option>`).join('')}</select></div>
+      ${ui.graph && rows.length ? `<div class="hbars">${rows.map((x, i) => `<div class="hbar click" data-led="${mod}|${esc(key)}|${esc(x.k)}"><span class="hb-l" title="${esc(x.label)}">${esc(x.label)}</span><span class="hb-t"><i style="width:${Math.max(1.5, x.n / max * 100)}%;background:${CHART_COLORS[i % CHART_COLORS.length]}"></i></span><b class="num">${fmtMoney(x.n)}</b></div>`).join('')}</div>` : ''}
+      <div class="tbl-wrap"><table><thead><tr><th>Sl No</th><th>${esc(groups.find(g => g[0] === key)[1])}</th><th class="r">Amount</th></tr></thead><tbody>${rows.length ? rows.map((x, i) => `<tr class="click" data-led="${mod}|${esc(key)}|${esc(x.k)}"><td class="num">${i + 1}</td><td>${esc(x.label)}</td><td class="r num">${fmtMoney(x.n)}</td></tr>`).join('') + `<tr class="tot-row"><td colspan="2">Total Amount</td><td class="r num">${fmtMoney(tot)}</td></tr>` : '<tr><td colspan="3" class="empty">Nothing in this period.</td></tr>'}</tbody></table></div></section>`; };
+  const tr = rec.reduce((s, r) => s + num(r.amount), 0), tp = pay.reduce((s, r) => s + num(r.amount), 0);
+  main.innerHTML = `${pageHead('Ledger', 'Money received by receipt type and money paid by expense head. Click a line to see its records.', `<button class="btn ${ui.graph ? 'soft' : ''}" id="lGraph" aria-pressed="${ui.graph}">Graph</button><button class="btn" onclick="print()">Print</button>`)}
+    ${periodBar(ui)}
+    <div class="sums"><div><span class="small muted">Receipts</span><b class="num">${fmtMoney(tr)}</b></div><div><span class="small muted">Payments</span><b class="num">${fmtMoney(tp)}</b></div><div><span class="small muted">Surplus</span><b class="num">${fmtMoney(tr - tp)}</b></div></div>
+    <div class="grid2">${side('Receipts', 'receipts', ui.rGroup, R_GROUPS, rec, 'lR')}${side('Payments', 'vouchers', ui.pGroup, P_GROUPS, pay, 'lP')}</div>`;
+  const redo = () => render();
+  wirePeriod(main, ui, redo);
+  $('#lR', main).onchange = e => { ui.rGroup = e.target.value; redo(); };
+  $('#lP', main).onchange = e => { ui.pGroup = e.target.value; redo(); };
+  $('#lGraph', main).onclick = () => { ui.graph = !ui.graph; redo(); };
+  main.onclick = e => { const l = e.target.closest('[data-led]'); if (!l) return; const [mod, key, v] = l.dataset.led.split('|'), dk = mod === 'receipts' ? 'receiptDate' : 'voucherDate';
+    openReport(mod, { [key]: { in: [v] }, status: { in: mod === 'receipts' ? choicesOf(mod, fieldOf(mod, 'status')).filter(s => s !== 'Cancelled') : ['Paid'] }, ...(from || to ? { [dk]: { from, to } } : {}) }); };
+}
+function viewCashInHand(main) {
+  const ui = accUi, asOf = ui.asOf || todayISO(), upto = l => (l.date || '') <= asOf;
+  const rc = recs('receipts').filter(r => r.status !== 'Cancelled' && isCash(r.paymentMode) && (r.receiptDate || isoOf(r.createdAt)) <= asOf);
+  const vc = recs('vouchers').filter(v => v.status === 'Paid' && isCash(v.paymentMode) && (v.voucherDate || isoOf(v.createdAt)) <= asOf);
+  const people = {}; const add = (k, f, n) => { (people[k] = people[k] || { rec: 0, pay: 0 })[f] += n; };
+  rc.forEach(r => add(r.collectedBy || '', 'rec', num(r.amount))); vc.forEach(v => add(v.preparedBy || '', 'pay', num(v.amount)));
+  const me = myEmp(), rows = Object.entries(people).map(([k, x]) => ({ k, ...x, hand: x.rec - x.pay, e: byId('employees', k) })).sort((a, b) => b.hand - a.hand);
+  const cashLegs = moneyLegs().filter(l => l.side === 'cash' && upto(l)), orgCash = num(org().cashOpening) + cashLegs.reduce((s, l) => s + l.amt, 0);
+  const mine = me && people[me.id] ? people[me.id].rec - people[me.id].pay : 0;
+  main.innerHTML = `${pageHead('Cash In Hand', 'Cash each person has collected on receipts, less the cash vouchers they paid. Deposits into the bank are shown under Contra.', '<button class="btn" onclick="print()">Print</button>')}
+    <div class="dash-filters no-print"><label class="small">As of <input type="date" class="field" id="cAsOf" value="${esc(asOf)}" max="${todayISO()}"></label><button class="btn sm ghost" id="cToday">Today</button><button class="btn sm ghost" id="cYest">Yesterday</button></div>
+    <div class="kpis2">${me ? `<div class="kpi2" style="--k:#2f9465"><span class="k-txt"><span class="label">My cash in hand</span><span class="value num">${fmtMoney(mine)}</span><span class="sub">${esc(titleOf('employees', me))}</span></span></div>` : ''}
+      <div class="kpi2" style="--k:#3b6fd6"><span class="k-txt"><span class="label">Organisation cash</span><span class="value num">${sMoney(orgCash)}</span><span class="sub">Opening ${fmtMoney(num(org().cashOpening))}, plus cash received, less cash paid and deposited</span></span></div></div>
+    <div class="tbl-wrap as-cards"><table><thead><tr><th>Employee</th><th>Mobile No</th><th>Role</th><th class="r">Cash Receipts</th><th class="r">Cash Payments</th><th class="r">Cash in Hand</th></tr></thead><tbody>
+    ${rows.length ? rows.map(x => `<tr${x.k === me?.id ? ' class="me-row"' : ''}><td class="c-title" data-label="Employee">${x.k ? `<a href="${recHref('employees', x.k)}">${esc(empName(x.k) || '(removed)')}</a>` : 'Not given'}</td><td data-label="Mobile No">${x.e?.phone ? show('employees', { type: 'phone' }, x.e.phone) : ''}</td><td data-label="Role">${esc(x.e?.designation || '')}</td>
+      <td class="r num click" data-label="Cash Receipts" data-cr="${esc(x.k)}">${fmtMoney(x.rec)}</td><td class="r num click" data-label="Cash Payments" data-cp="${esc(x.k)}">${fmtMoney(x.pay)}</td><td class="r num" data-label="Cash in Hand"><b>${fmtMoney(x.hand)}</b></td></tr>`).join('') : '<tr><td colspan="6" class="empty">No cash receipts or cash vouchers yet.</td></tr>'}</tbody></table></div>`;
+  $('#cAsOf', main).onchange = e => { ui.asOf = e.target.value; render(); };
+  $('#cToday', main).onclick = () => { ui.asOf = ''; render(); };
+  $('#cYest', main).onclick = () => { ui.asOf = addDays(todayISO(), -1); render(); };
+  main.onclick = e => { const r = e.target.closest('[data-cr]'), p = e.target.closest('[data-cp]');
+    if (r) openReport('receipts', { collectedBy: { in: [r.dataset.cr] }, paymentMode: { in: ['Cash'] }, receiptDate: { from: '', to: asOf } });
+    if (p) openReport('vouchers', { preparedBy: { in: [p.dataset.cp] }, paymentMode: { in: ['Cash'] }, status: { in: ['Paid'] }, voucherDate: { from: '', to: asOf } }); };
+}
+
+/* Data Dashboard: how many records give each answer, section by section (Housing, Education, Health...) */
+const COUNTABLE = ['select', 'multi', 'check'];
+const dataMods = () => MOD_IDS.filter(m => can.view(m) && MODS[m].fields.some(x => COUNTABLE.includes(x.type) && !x.legacy));
+function dataSections(mod) {
+  const out = []; let g = { label: MODS[mod].one + ' details', fields: [] };
+  MODS[mod].fields.forEach(x => { if (x.section) { if (g.fields.length) out.push(g); g = { label: x.section, fields: [] }; } else if (COUNTABLE.includes(x.type) && !x.legacy && !x.toggle) g.fields.push(x); else if (x.toggle) g.fields.push({ ...x, type: 'check' }); });
+  if (g.fields.length) out.push(g);
+  return out;
+}
+const dataUi = { narrowKey: '', narrowVal: '' };
+function viewDataDash(main, mod, secIx) {
+  const mods = dataMods(); if (!mods.includes(mod)) mod = mods.includes('families') ? 'families' : mods[0];
+  const secs = dataSections(mod), si = Math.min(+secIx || 0, secs.length - 1);
+  const narrowF = fieldsOf(mod).filter(x => ['select', 'link'].includes(x.type) && !x.legacy);
+  if (dataUi.mod !== mod) { dataUi.mod = mod; dataUi.narrowKey = ''; dataUi.narrowVal = ''; }
+  const nf = fieldOf(mod, dataUi.narrowKey);
+  const base = recs(mod).filter(r => !nf || !dataUi.narrowVal || String(r[nf.key] ?? '') === dataUi.narrowVal);
+  const nOpts = nf ? (nf.type === 'link' ? [...new Set(recs(mod).map(r => r[nf.key]).filter(Boolean))].map(id => [id, linkLabel(nf.to, id) || '(removed)']).sort((a, b) => a[1].localeCompare(b[1])) : [...new Set([...choicesOf(mod, nf), ...recs(mod).map(r => r[nf.key]).filter(Boolean)])].map(v => [v, v])) : [];
+  const block = x => {
+    const applies = base.filter(r => !x.show || showMatch(x.show, r[x.show[0]]) || hasVal(r[x.key]));
+    const vals = x.type === 'check' ? ['Yes', 'No'] : [...new Set([...choicesOf(mod, x), ...applies.flatMap(r => Array.isArray(r[x.key]) ? r[x.key] : [r[x.key]]).filter(v => typeof v === 'string' && v)])];
+    const cnt = v => applies.filter(r => { const a = r[x.key]; if (x.type === 'check') return (v === 'Yes') === !!a; if (v === '') return !hasVal(a); return Array.isArray(a) ? a.includes(v) : a === v; }).length;
+    const cards = [...vals.map(v => [v, cnt(v)]), ...(x.type === 'check' ? [] : [['', cnt('')]])].filter(([v, n]) => n || v !== '');
+    return `<div class="dd-block"><h3 class="dd-h">${esc(x.label)} <span class="small muted">${applies.length} ${applies.length === 1 ? 'record' : 'records'}${x.show ? ' it applies to' : ''}</span></h3>
+      <div class="dgrid">${cards.map(([v, n]) => `<button type="button" class="dcard ${n ? '' : 'zero'}" data-dd="${esc(x.key)}" data-v="${esc(v)}"><span class="dc-l">${esc(v === '' ? 'Empty' : x.labels?.[v] ?? v)}</span><b class="num">${fmtNum(n)}</b><span class="small muted">${applies.length ? Math.round(n / applies.length * 100) : 0}%</span></button>`).join('')}</div></div>`;
+  };
+  main.innerHTML = `${pageHead('Data Dashboard', 'How many records give each answer. Click a number to see those records in Reports.', '<button class="btn" onclick="print()">Print</button>')}
+    <div class="dash-filters no-print"><select class="field" id="ddMod" aria-label="Module">${mods.map(m => `<option value="${m}" ${m === mod ? 'selected' : ''}>${esc(MODS[m].label)}</option>`).join('')}</select>
+      <select class="field" id="ddNk" aria-label="Narrow by"><option value="">All ${esc(MODS[mod].label.toLowerCase())} (${recs(mod).length})</option>${narrowF.map(x => `<option value="${x.key}" ${x.key === dataUi.narrowKey ? 'selected' : ''}>Only one ${esc(x.label)}</option>`).join('')}</select>
+      ${nf ? `<select class="field" id="ddNv" aria-label="${esc(nf.label)}"><option value="">Choose ${esc(nf.label)}</option>${nOpts.map(([v, l]) => `<option value="${esc(v)}" ${v === dataUi.narrowVal ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
+      <span class="small muted">${base.length} ${base.length === 1 ? 'record' : 'records'}</span></div>
+    <nav class="sub-tabs wrap no-print">${secs.map((s, i) => `<a href="#p/data/${mod}/${i}" ${i === si ? 'aria-current="page"' : ''}>${esc(s.label)}</a>`).join('')}</nav>
+    <h2 class="print-only">${esc(MODS[mod].label)}: ${esc(secs[si]?.label || '')}</h2>
+    ${secs[si] ? secs[si].fields.map(block).join('') : '<p class="empty">This module has no questions with fixed answers to count.</p>'}`;
+  $('#ddMod', main).onchange = e => { location.hash = '#p/data/' + e.target.value; };
+  $('#ddNk', main).onchange = e => { dataUi.narrowKey = e.target.value; dataUi.narrowVal = ''; render(); };
+  $('#ddNv', main)?.addEventListener('change', e => { dataUi.narrowVal = e.target.value; render(); });
+  main.onclick = e => { const c = e.target.closest('[data-dd]'); if (!c) return; const f = { [c.dataset.dd]: { in: [c.dataset.v] } }; if (nf && dataUi.narrowVal) f[nf.key] = { in: [dataUi.narrowVal] }; openReport(mod, f); };
+}
+
+/* Reports: choose filters on any field and the columns to show, then print, download or share */
+const repUi = {};
+const repFields = mod => fieldsOf(mod).filter(x => !['files', 'questions', 'rows'].includes(x.type));
+const repDefault = mod => ({ f: {}, cols: [...MODS[mod].list], sort: MODS[mod].sort || [MODS[mod].list[0], 'asc'], limit: 0 });
+const repKind = x => ['select', 'multi', 'check', 'link'].includes(x.type) ? 'in' : ['num', 'money', 'pct', 'auto', 'date'].includes(x.type) ? 'range' : 'text';
+function repMatch(mod, r, k, c) {
+  if (k === '_added') { const d = isoOf(r.createdAt); return (!c.from || (d && d >= c.from)) && (!c.to || (d && d <= c.to)); }
+  const x = fieldOf(mod, k); if (!x) return true; const v = r[k];
+  if (c.in) { if (!c.in.length) return true;
+    if (x.type === 'check') return c.in.includes(v ? 'Yes' : 'No');
+    if (x.type === 'multi') { const a = Array.isArray(v) ? v : v ? [v] : []; return c.in.some(w => w === '' ? !a.length : a.includes(w)); }
+    return c.in.includes(v == null ? '' : String(v)); }
+  if ('from' in c || 'to' in c) { if (!c.from && !c.to) return true;
+    if (x.type === 'date') { const d = String(v || '').slice(0, 10); return !!d && (!c.from || d >= c.from) && (!c.to || d <= c.to); }
+    if (v === '' || v == null) return false; const n = Number(v); return (c.from === '' || c.from == null || n >= Number(c.from)) && (c.to === '' || c.to == null || n <= Number(c.to)); }
+  if (c.q) return String(plainVal(x, v, mod)).toLowerCase().includes(c.q.toLowerCase());
+  return true;
+}
+function repRows(mod, ui) {
+  const rows = recs(mod).filter(r => Object.entries(ui.f).every(([k, c]) => repMatch(mod, r, k, c)));
+  const [k, dir] = ui.sort, sf = fieldOf(mod, k);
+  const key = r => { const v = sf ? plainVal(sf, r[k], mod) : r[k]; return v === '' || v == null ? null : v; };
+  return rows.sort((a, b) => { const x = key(a), y = key(b); if (x === y) return 0; if (x == null) return 1; if (y == null) return -1; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true }); return dir === 'asc' ? c : -c; });
+}
+const encUi = ui => btoa(unescape(encodeURIComponent(JSON.stringify({ f: ui.f, cols: ui.cols, sort: ui.sort })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const decUi = s => { try { return JSON.parse(decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/_/g, '/'))))); } catch { return null; } };
+function repFilterInput(mod, x, c) {
+  const k = repKind(x);
+  if (k === 'in') {
+    const opts = x.type === 'check' ? [['Yes', 'Yes'], ['No', 'No']] : x.type === 'link' ? [...new Set(recs(mod).map(r => r[x.key]).filter(Boolean))].map(id => [id, linkLabel(x.to, id) || '(removed)']).sort((a, b) => a[1].localeCompare(b[1]))
+      : [...new Set([...choicesOf(mod, x), ...recs(mod).flatMap(r => Array.isArray(r[x.key]) ? r[x.key] : [r[x.key]]).filter(v => typeof v === 'string' && v)])].map(v => [v, x.labels?.[v] ?? v]);
+    if (x.type !== 'check') opts.push(['', '(Empty)']);
+    return opts.length > 10 ? `<select multiple size="6" class="field" data-rin="${x.key}" aria-label="${esc(x.label)}">${opts.map(([v, l]) => `<option value="${esc(v)}" ${c.in?.includes(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><span class="small muted">Hold Ctrl (or ⌘) to pick more than one.</span>`
+      : `<div class="chk-list">${opts.map(([v, l]) => `<label class="chk"><input type="checkbox" data-rck="${x.key}" value="${esc(v)}" ${c.in?.includes(v) ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>`;
+  }
+  if (k === 'range') { const t = x.type === 'date' ? 'date' : 'number'; return `<span class="range"><input type="${t}" class="field" data-rfrom="${x.key}" value="${esc(c.from ?? '')}" aria-label="${esc(x.label)} from" placeholder="From"><span>to</span><input type="${t}" class="field" data-rto="${x.key}" value="${esc(c.to ?? '')}" aria-label="${esc(x.label)} to" placeholder="To"></span>`; }
+  return `<input class="field" data-rq="${x.key}" value="${esc(c.q || '')}" placeholder="Contains…" aria-label="${esc(x.label)} contains">`;
+}
+function viewReports(main, mod, enc) {
+  const mods = MOD_IDS.filter(m => can.view(m));
+  if (!mods.includes(mod)) mod = mods[0];
+  if (enc) { const d = decUi(enc); if (d) repUi[mod] = { ...repDefault(mod), ...d }; history.replaceState(null, '', '#p/reports/' + mod); }
+  const ui = repUi[mod] = repUi[mod] || repDefault(mod), m = MODS[mod], flds = repFields(mod);
+  ui.cols = ui.cols.filter(k => fieldOf(mod, k)); if (!ui.cols.length) ui.cols = [...m.list];
+  const rows = repRows(mod, ui), cols = ui.cols.map(k => fieldOf(mod, k)), shown = rows.slice(0, ui.limit || 500);
+  const sums = cols.filter(x => x.type === 'money');
+  const secs = []; let g = { label: m.one + ' details', fields: [] };
+  m.fields.forEach(x => { if (x.section) { if (g.fields.length) secs.push(g); g = { label: x.section, fields: [] }; } else if (flds.includes(x)) g.fields.push(x); }); if (g.fields.length) secs.push(g);
+  const active = Object.keys(ui.f);
+  const fSummary = active.map(k => { const c = ui.f[k], x = k === '_added' ? { label: 'Date added', type: 'date' } : fieldOf(mod, k); if (!x) return '';
+    const val = c.in ? c.in.map(v => v === '' ? '(Empty)' : x.type === 'link' ? linkLabel(x.to, v) || v : v).join(', ') : c.q ? `contains "${c.q}"` : [c.from && `from ${x.type === 'date' ? fmtDate(c.from) : c.from}`, c.to && `to ${x.type === 'date' ? fmtDate(c.to) : c.to}`].filter(Boolean).join(' ');
+    return val ? `${x.label}: ${val}` : ''; }).filter(Boolean);
+  main.innerHTML = `${pageHead('Reports', 'Pick the records with filters, choose the columns, then print, download or share the report.', `<button class="btn" onclick="print()">Print Statement</button>${can.download(mod) ? '<button class="btn" id="rXls">Download Excel</button>' : ''}<button class="btn" id="rShare">Share</button>`)}
+    <div class="dash-filters no-print"><select class="field" id="rMod" aria-label="Report on">${mods.map(x => `<option value="${x}" ${x === mod ? 'selected' : ''}>${esc(MODS[x].label)}</option>`).join('')}</select>
+      <select class="field" id="rAdd" aria-label="Add a filter"><option value="">+ Add a filter…</option><option value="_added" ${active.includes('_added') ? 'disabled' : ''}>Date added</option>${secs.map(s => `<optgroup label="${esc(s.label)}">${s.fields.map(x => `<option value="${x.key}" ${active.includes(x.key) ? 'disabled' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select>
+      <button class="btn sm ghost" id="rReset">Reset</button></div>
+    ${active.length ? `<div class="rep-filters no-print">${active.map(k => { const x = k === '_added' ? { key: '_added', label: 'Date added', type: 'date' } : fieldOf(mod, k); return x ? `<div class="rf"><div class="rf-h"><b>${esc(x.label)}</b><button type="button" class="btn sm ghost" data-rdel="${k}" aria-label="Remove the ${esc(x.label)} filter">✕</button></div>${repFilterInput(mod, x, ui.f[k])}</div>` : ''; }).join('')}</div>` : ''}
+    <details class="rep-cols no-print"><summary>Manage columns (${cols.length} shown)</summary><div class="row-actions"><button type="button" class="btn sm" id="cAll">All columns</button><button type="button" class="btn sm" id="cList">List columns</button></div>
+      ${secs.map(s => `<fieldset><legend>${esc(s.label)}</legend>${s.fields.map(x => `<label class="chk"><input type="checkbox" data-col="${x.key}" ${ui.cols.includes(x.key) ? 'checked' : ''}> ${esc(x.label)}</label>`).join('')}</fieldset>`).join('')}</details>
+    ${printHead(mod)}<h2 class="print-only">${esc(m.label)} report</h2>
+    <p class="rep-sum">${fmtNum(rows.length)} of ${fmtNum(recs(mod).length)} ${esc(m.label.toLowerCase())}${fSummary.length ? ` · ${fSummary.map(esc).join(' · ')}` : ''}</p>
+    ${sums.length ? `<div class="sums">${sums.map(x => `<div><span class="small muted">${esc(x.label)}</span><b class="num">${fmtMoney(rows.reduce((s, r) => s + num(r[x.key]), 0))}</b></div>`).join('')}</div>` : ''}
+    <div class="tbl-wrap"><table class="rep-tbl"><thead><tr><th class="num">#</th>${cols.map(c => `<th data-rsort="${c.key}" class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${esc(c.label)}${ui.sort[0] === c.key ? (ui.sort[1] === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('')}</tr></thead><tbody>
+    ${shown.length ? shown.map((r, i) => `<tr><td class="num"><a href="${recHref(mod, r.id)}">${i + 1}</a></td>${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${cols.length + 1}" class="empty">No records match these filters.</td></tr>`}
+    ${rows.length > shown.length ? `<tr class="no-print"><td colspan="${cols.length + 1}"><button class="btn sm" id="rMore">Show 500 more</button> <span class="small muted">${rows.length - shown.length} more. Excel and Print cover only what is shown; Download Excel has every row.</span></td></tr>` : ''}</tbody></table></div>`;
+  const redo = () => render();
+  $('#rMod', main).onchange = e => { location.hash = '#p/reports/' + e.target.value; };
+  $('#rAdd', main).onchange = e => { const k = e.target.value; if (!k) return; const x = k === '_added' ? { type: 'date' } : fieldOf(mod, k); ui.f[k] = repKind(x) === 'in' ? { in: [] } : repKind(x) === 'range' ? { from: '', to: '' } : { q: '' }; redo(); };
+  $('#rReset', main).onclick = () => { repUi[mod] = repDefault(mod); redo(); };
+  $$('[data-rdel]', main).forEach(b => b.onclick = () => { delete ui.f[b.dataset.rdel]; redo(); });
+  $$('[data-rin]', main).forEach(s => s.onchange = () => { ui.f[s.dataset.rin].in = [...s.selectedOptions].map(o => o.value); redo(); });
+  $$('[data-rck]', main).forEach(c => c.onchange = () => { const k = c.dataset.rck; ui.f[k].in = $$(`[data-rck="${k}"]`, main).filter(x => x.checked).map(x => x.value); redo(); });
+  $$('[data-rfrom]', main).forEach(i => i.onchange = () => { ui.f[i.dataset.rfrom].from = i.value; redo(); });
+  $$('[data-rto]', main).forEach(i => i.onchange = () => { ui.f[i.dataset.rto].to = i.value; redo(); });
+  $$('[data-rq]', main).forEach(i => i.onchange = () => { ui.f[i.dataset.rq].q = i.value.trim(); redo(); });
+  $$('[data-col]', main).forEach(c => c.onchange = () => { ui.cols = flds.map(x => x.key).filter(k => k === c.dataset.col ? c.checked : ui.cols.includes(k)); if (!ui.cols.length) ui.cols = [c.dataset.col]; redo(); $('.rep-cols', main).open = true; });
+  $('#cAll', main).onclick = () => { ui.cols = flds.map(x => x.key); redo(); $('.rep-cols', main).open = true; };
+  $('#cList', main).onclick = () => { ui.cols = [...m.list]; redo(); $('.rep-cols', main).open = true; };
+  $$('[data-rsort]', main).forEach(th => th.onclick = () => { const k = th.dataset.rsort; ui.sort = [k, ui.sort[0] === k && ui.sort[1] === 'asc' ? 'desc' : 'asc']; redo(); });
+  $('#rMore', main)?.addEventListener('click', () => { ui.limit = (ui.limit || 500) + 500; redo(); });
+  $('#rXls', main)?.addEventListener('click', () => xlsRows(`${mod}-report-${todayISO()}`, m.label, rows.map(r => Object.fromEntries(cols.map(x => [x.label, x.type === 'link' ? linkLabel(x.to, r[x.key]) : plainVal(x, r[x.key], mod)])))));
+  $('#rShare', main).onclick = async () => {
+    const url = `${location.origin}${location.pathname}#p/reports/${mod}/${encUi(ui)}`;
+    try { if (navigator.share && matchMedia('(max-width: 860px)').matches) await navigator.share({ title: `${m.label} report`, url }); else { await navigator.clipboard.writeText(url); toast('Report link copied. People on the team who open it see the same filters and columns.'); } }
+    catch (e) { if (e.name !== 'AbortError') prompt('Copy this report link:', url); }
+  };
+}
+
+/* Export: Excel of each module for a date range, and printing many receipts or vouchers at once */
+const expUi = { from: '', to: '', pmod: 'receipts', pFrom: '', pTo: '', pdFrom: '', pdTo: '' };
+const recDate = (mod, r) => { const k = DASH_DATE[mod]; return (k && r[k]) || isoOf(r.createdAt); };
+function viewExport(main) {
+  const ui = expUi, mods = MOD_IDS.filter(m => can.download(m));
+  const inR = (mod, r) => { const d = recDate(mod, r); return (!ui.from || (d && d >= ui.from)) && (!ui.to || (d && d <= ui.to)); };
+  const pm = ['receipts', 'vouchers'].filter(m => can.print(m) || can.download(m));
+  if (!pm.includes(ui.pmod)) ui.pmod = pm[0];
+  main.innerHTML = `${pageHead('Export', 'Download any section as an Excel file, or print many receipts or vouchers at once.')}
+    <section class="ccard"><div class="cc-head"><h3>Download Excel</h3><button class="btn sm primary" id="xAll">Download all in one file</button></div>
+      <div class="dash-filters"><label class="small">Dated from <input type="date" class="field" id="xFrom" value="${esc(ui.from)}"></label><label class="small">to <input type="date" class="field" id="xTo" value="${esc(ui.to)}"></label>${ui.from || ui.to ? '<button class="btn sm ghost" id="xClr">All dates</button>' : ''}
+        <span class="small muted">Uses each record's main date (receipt date, voucher date, visit date…) or the date it was added.</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Section</th><th class="r">Records</th><th></th></tr></thead><tbody>${mods.map(m => `<tr><td>${esc(MODS[m].label)}</td><td class="r num">${fmtNum(recs(m).filter(r => inR(m, r)).length)}</td><td class="acts"><button class="btn sm" data-xmod="${m}">Download Excel</button></td></tr>`).join('')}</tbody></table></div></section>
+    ${pm.length ? `<section class="ccard"><div class="cc-head"><h3>Receipts Print and Voucher Print</h3></div>
+      <div class="dash-filters"><select class="field" id="pMod">${pm.map(m => `<option value="${m}" ${ui.pmod === m ? 'selected' : ''}>${esc(MODS[m].label)}</option>`).join('')}</select>
+        <label class="small">No. from <input class="field" id="pnF" value="${esc(ui.pFrom)}" placeholder="${ui.pmod === 'receipts' ? 'R-0001' : 'V-0001'}" size="10"></label><label class="small">to <input class="field" id="pnT" value="${esc(ui.pTo)}" size="10"></label>
+        <label class="small">or dated from <input type="date" class="field" id="pdF" value="${esc(ui.pdFrom)}"></label><label class="small">to <input type="date" class="field" id="pdT" value="${esc(ui.pdTo)}"></label>
+        <button class="btn primary" id="pGo">Print ${fmtNum(bulkList().length)} ${esc(MODS[ui.pmod].label.toLowerCase())}</button></div>
+      <p class="small muted">Each ${esc(MODS[ui.pmod].one.toLowerCase())} prints on its own half page (A5) with your receipt logo and the amount in words.</p></section>` : ''}`;
+  const redo = () => render();
+  $('#xFrom', main).onchange = e => { ui.from = e.target.value; redo(); };
+  $('#xTo', main).onchange = e => { ui.to = e.target.value; redo(); };
+  $('#xClr', main)?.addEventListener('click', () => { ui.from = ui.to = ''; redo(); });
+  $$('[data-xmod]', main).forEach(b => b.onclick = () => downloadExcel(b.dataset.xmod, recs(b.dataset.xmod).filter(r => inR(b.dataset.xmod, r))));
+  $('#xAll', main).onclick = async () => { try { await loadScript('vendor/xlsx.full.min.js'); const wb = XLSX.utils.book_new(); mods.forEach(m => XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(sheetRows(m, recs(m).filter(r => inR(m, r)))), MODS[m].label.slice(0, 31).replace(/[\\/?*[\]:&]/g, ''))); XLSX.writeFile(wb, `export-${todayISO()}.xlsx`); } catch (e) { console.error(e); toast('Could not make the Excel file.'); } };
+  $('#pMod', main)?.addEventListener('change', e => { ui.pmod = e.target.value; redo(); });
+  [['pnF', 'pFrom'], ['pnT', 'pTo'], ['pdF', 'pdFrom'], ['pdT', 'pdTo']].forEach(([id, k]) => $('#' + id, main)?.addEventListener('change', e => { ui[k] = e.target.value.trim(); redo(); }));
+  $('#pGo', main)?.addEventListener('click', () => { const l = bulkList(); if (!l.length) return toast('Nothing matches. Check the numbers or dates.'); if (l.length > 300 && !confirm(`Print ${l.length} pages?`)) return; bulkPrint(ui.pmod, l); });
+}
+function bulkList() {
+  const ui = expUi, mod = ui.pmod; if (!mod) return [];
+  const nk = mod === 'receipts' ? 'receiptNo' : 'voucherNo', dk = mod === 'receipts' ? 'receiptDate' : 'voucherDate';
+  const cmp = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
+  return recs(mod).filter(r => (!ui.pFrom || cmp(r[nk] || '', ui.pFrom) >= 0) && (!ui.pTo || cmp(r[nk] || '', ui.pTo) <= 0) && (!ui.pdFrom || (r[dk] || '') >= ui.pdFrom) && (!ui.pdTo || (r[dk] && r[dk] <= ui.pdTo)))
+    .sort((a, b) => cmp(a[nk] || '', b[nk] || ''));
+}
+// Rupees in words, Indian style: 1,25,000 → "One Lakh Twenty Five Thousand Rupees Only"
+function inWords(n) {
+  n = Math.round(num(n)); if (!n) return 'Zero Rupees Only';
+  const a = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'], b = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const two = x => x < 20 ? a[x] : b[Math.floor(x / 10)] + (x % 10 ? ' ' + a[x % 10] : ''), three = x => (x >= 100 ? a[Math.floor(x / 100)] + ' Hundred' + (x % 100 ? ' ' : '') : '') + (x % 100 ? two(x % 100) : '');
+  const parts = [[1e7, 'Crore'], [1e5, 'Lakh'], [1e3, 'Thousand']]; let out = '';
+  for (const [d, w] of parts) { if (n >= d) { const q = Math.floor(n / d); out += (q >= 100 && d === 1e7 ? inWords(q).replace(/ Rupees Only$/, '') : three(q)) + ' ' + w + ' '; n %= d; } }
+  return (out + three(n)).trim().replace(/\s+/g, ' ') + ' Rupees Only';
+}
+function bulkPrint(mod, list) {
+  const o = org(), img = orgImg('receiptLogo') || logoUrl(), isR = mod === 'receipts';
+  const row = (k, v) => v || v === 0 ? `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>` : '';
+  const page = r => `<section class="pg"><header>${img ? `<img src="${esc(img)}" alt="">` : ''}<div><h1>${esc(appName())}</h1>${o.callingNo || o.whatsappNo ? `<p>${esc([o.callingNo && 'Phone ' + o.callingNo, o.whatsappNo && 'WhatsApp ' + o.whatsappNo].filter(Boolean).join(' · '))}</p>` : ''}</div><b class="kind">${isR ? (r.status === 'Cancelled' ? 'CANCELLED RECEIPT' : 'RECEIPT') : 'PAYMENT VOUCHER'}</b></header>
+    <table>${isR ? row('Receipt No', r.receiptNo) + row('Date', fmtDate(r.receiptDate)) + row('Received from', linkTitle('donors', r.donor) || 'Anonymous') + row('Receipt Type', r.receiptType) + row('Fund', r.fund) + row('Payment Mode', r.paymentMode) + row('Reference', r.paymentReference) + row('Project', linkTitle('projects', r.sponsorProject) || linkTitle('works', r.project)) + row('Qurbani', [r.qurbaniAnimal, r.qurbaniShares && r.qurbaniShares + ' shares', r.qurbaniArea].filter(Boolean).join(', '))
+      : row('Voucher No', r.voucherNo) + row('Date', fmtDate(r.voucherDate)) + row('Paid to', r.payee || linkTitle('vendors', r.vendor)) + row('Expense Head', r.expenseHead) + row('Fund', r.fund) + row('Payment Mode', r.paymentMode) + row('Bank', r.bankBranch) + row('Narration', r.narration) + row('Status', r.status)}
+    <tr class="amt"><th>Amount</th><td>${esc(fmtMoney(r.amount))}<br><small>${esc(inWords(r.amount))}</small></td></tr></table>
+    <footer>${isR && r.receipt80G ? '<p>Eligible under section 80G.</p>' : ''}${o.note ? `<p>${esc(o.note)}</p>` : ''}<div class="sig"><span>${isR ? 'Received by' : 'Prepared by'}: ${esc(empName(isR ? r.collectedBy : r.preparedBy))}</span><span>Signature</span></div></footer></section>`;
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(MODS[mod].label)}</title><style>@page{size:A5 landscape;margin:8mm}body{font:12px/1.4 system-ui,sans-serif;color:#000;margin:0}.pg{page-break-after:always;padding:2mm}.pg:last-child{page-break-after:auto}header{display:flex;gap:10px;align-items:center;border-bottom:1.5px solid #000;padding-bottom:6px;margin-bottom:8px}header img{width:48px;height:48px;object-fit:contain}h1{font-size:16px;margin:0}header p{margin:0}.kind{margin-left:auto;font-size:13px;letter-spacing:.05em}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:3px 6px;border-bottom:1px solid #ccc;vertical-align:top}th{width:32%;font-weight:600}.amt td{font-size:15px;font-weight:700}.amt small{font-size:11px;font-weight:400}.sig{display:flex;justify-content:space-between;margin-top:26px}footer p{margin:6px 0 0}</style></head><body>${list.map(page).join('')}</body></html>`;
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  f.onload = () => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 60000); };
+  f.srcdoc = html; document.body.appendChild(f);
+}
+
+/* Import from Excel: match the columns to fields, check every row, then add the good rows as new records */
+const impUi = { mod: '', name: '', head: [], raw: [], map: {}, busy: false, done: 0, result: null };
+const normH = s => String(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const impFields = mod => fieldsOf(mod).filter(x => !['files', 'questions', 'rows'].includes(x.type));
+function excelDate(v) {
+  if (v instanceof Date && !isNaN(v)) return new Date(v.getTime() - v.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  if (typeof v === 'number' && v > 20000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+  const s = String(v).trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  const t = Date.parse(s); return isNaN(t) ? null : new Date(t - new Date(t).getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+}
+// One spreadsheet row to a record: { data, errors, warns }
+function impRow(mod, row, used, nextAuto) {
+  const data = {}, errors = [], warns = [];
+  for (const [col, key] of Object.entries(impUi.map)) {
+    const x = fieldOf(mod, key); if (!x) continue;
+    let v = row[col]; if (v === '' || v == null) continue;
+    if (typeof v === 'string') v = v.trim(); if (v === '') continue;
+    switch (x.type) {
+      case 'num': case 'money': case 'pct': { const n = Number(String(v).replace(/[₹,\s%]/g, '')); if (isNaN(n)) errors.push(`${x.label} "${v}" is not a number`); else if (n < 0) errors.push(`${x.label} cannot be below 0`); else if (x.type === 'pct' && n > 100) errors.push(`${x.label} must be 0 to 100`); else data[key] = n; break; }
+      case 'auto': { const n = parseInt(String(v).replace(/^[A-Za-z]+-/, ''), 10); if (isNaN(n)) errors.push(`${x.label} "${v}" is not a number`); else data[key] = n; break; }
+      case 'date': { const d = excelDate(v); if (!d) errors.push(`${x.label} "${v}" is not a date`); else data[key] = d; break; }
+      case 'check': data[key] = /^(y|yes|true|1|✓)$/i.test(String(v)); break;
+      case 'multi': { const ch = choicesOf(mod, x), out = String(v).split(/[,;]/).map(s => s.trim()).filter(Boolean).map(s => ch.find(c => c.toLowerCase() === s.toLowerCase()) || s); out.filter(s => !ch.includes(s)).forEach(s => warns.push(`${x.label} "${s}" is not in the list`)); data[key] = out; break; }
+      case 'select': { const ch = choicesOf(mod, x), s = String(v), hit = ch.find(c => c.toLowerCase() === s.toLowerCase()) || Object.entries(x.labels || {}).find(([, l]) => l.toLowerCase() === s.toLowerCase())?.[0]; if (!hit && ch.length) warns.push(`${x.label} "${s}" is not in the list (kept as written)`); data[key] = hit || s; break; }
+      case 'link': { const s = String(v).toLowerCase(), list = x.to === 'members' ? state.members : recs(x.to);
+        const hit = x.to === 'members' ? list.find(p => p.email === s || String(p.name || '').toLowerCase() === s) : byId(x.to, String(v)) || list.find(r => codeOf(x.to, r).toLowerCase() === s) || list.find(r => titleOf(x.to, r).toLowerCase() === s);
+        if (hit) data[key] = x.to === 'members' ? hit.email : hit.id; else warns.push(`${x.label} "${v}" was not found, so it is left empty`); break; }
+      case 'phone': data[key] = String(v); if (mobile10On() && !isMobile10(v)) warns.push(`${x.label} "${v}" is not a 10-digit mobile number`); break;
+      case 'email': if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(v))) errors.push(`${x.label} "${v}" is not an email address`); else data[key] = String(v); break;
+      default: data[key] = String(v);
+    }
+  }
+  MODS[mod].fields.filter(x => x.key && x.def !== undefined && data[x.key] === undefined && !x.show).forEach(x => { data[x.key] = x.def; });
+  MODS[mod].fields.filter(x => x.req && x.key && !x.show && !hasVal(data[x.key])).forEach(x => errors.push(`${x.label} is required`));
+  const uk = UNIQUE[mod]; if (uk && data[uk] != null) { const k = String(data[uk]).trim().toLowerCase(); if (used.has(k)) errors.push(`${fieldOf(mod, uk).label} ${data[uk]} is already used`); else used.add(k); }
+  MODS[mod].fields.filter(x => x.type === 'auto').forEach(x => { if (data[x.key] == null) data[x.key] = nextAuto[x.key]++; else nextAuto[x.key] = Math.max(nextAuto[x.key], data[x.key] + 1); });
+  return { data, errors, warns };
+}
+function impCheck(mod) {
+  const used = new Set(UNIQUE[mod] ? recs(mod).map(r => String(r[UNIQUE[mod]] ?? '').trim().toLowerCase()).filter(Boolean) : []);
+  const nextAuto = Object.fromEntries(MODS[mod].fields.filter(x => x.type === 'auto').map(x => [x.key, recs(mod).reduce((m, y) => Math.max(m, num(y[x.key])), 0) + 1]));
+  return impUi.raw.map((row, i) => ({ i: i + 2, ...impRow(mod, row, used, nextAuto) }));
+}
+function viewImport(main, mod) {
+  const mods = MOD_IDS.filter(m => can.add(m));
+  if (!mods.includes(mod)) mod = mods.includes('families') ? 'families' : mods[0];
+  if (impUi.mod !== mod && !impUi.busy) Object.assign(impUi, { mod, name: '', head: [], raw: [], map: {}, result: null });
+  const flds = impFields(mod), checked = impUi.raw.length ? impCheck(mod) : [], good = checked.filter(r => !r.errors.length), bad = checked.filter(r => r.errors.length);
+  const mappedKeys = Object.values(impUi.map).filter(Boolean), missingReq = MODS[mod].fields.filter(x => x.req && x.key && !x.show && !mappedKeys.includes(x.key));
+  main.innerHTML = `${pageHead('Import', 'Add many records at once from an Excel or CSV file. Nothing already in the app is changed or deleted.', `<button class="btn" id="iTpl">Download a blank template</button>`)}
+    <div class="dash-filters no-print"><select class="field" id="iMod" aria-label="Import into" ${impUi.busy ? 'disabled' : ''}>${mods.map(m => `<option value="${m}" ${m === mod ? 'selected' : ''}>${esc(MODS[m].label)}</option>`).join('')}</select>
+      <label class="btn primary upload-btn">Choose Excel or CSV file<input type="file" id="iFile" accept=".xlsx,.xls,.csv" hidden ${impUi.busy ? 'disabled' : ''}></label>${impUi.name ? `<span class="small">${esc(impUi.name)}: ${impUi.raw.length} rows</span>` : '<span class="small muted">The first row must hold the column names. The template has the right ones.</span>'}</div>
+    ${impUi.result ? `<p class="note ok-note">${esc(impUi.result)} <a href="#m/${mod}">Open ${esc(MODS[mod].label)}</a></p>` : ''}
+    ${impUi.head.length ? `<section class="ccard"><div class="cc-head"><h3>1. Match the columns</h3><span class="small muted">${mappedKeys.length} of ${impUi.head.length} columns used</span></div>
+      <div class="map-grid">${impUi.head.map(h => `<label><span class="small">${esc(h)}</span><select class="field" data-map="${esc(h)}"><option value="">Skip this column</option>${flds.map(x => `<option value="${x.key}" ${impUi.map[h] === x.key ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>`).join('')}</div>
+      ${missingReq.length ? `<p class="note">Required and not matched: ${missingReq.map(x => esc(x.label)).join(', ')}. Every row will fail until a column is matched to ${missingReq.length === 1 ? 'it' : 'them'}.</p>` : ''}</section>
+    <section class="ccard"><div class="cc-head"><h3>2. Check the rows</h3><span><span class="pill t-done">${good.length} ready</span> ${bad.length ? `<span class="pill t-late">${bad.length} with problems</span>` : ''}</span></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Row</th><th>${esc(fieldOf(mod, MODS[mod].title)?.label || 'Title')}</th><th>Result</th></tr></thead><tbody>
+      ${checked.slice(0, 200).map(r => `<tr><td class="num">${r.i}</td><td>${esc(plainVal(fieldOf(mod, MODS[mod].title) || { type: 'text' }, r.data[MODS[mod].title], mod) || '')}</td><td>${r.errors.length ? `<span class="pill t-late">Will be skipped</span> <span class="small">${r.errors.map(esc).join('; ')}</span>` : r.warns.length ? `<span class="pill t-hold">Ready</span> <span class="small muted">${r.warns.map(esc).join('; ')}</span>` : '<span class="pill t-done">Ready</span>'}</td></tr>`).join('')}
+      ${checked.length > 200 ? `<tr><td colspan="3" class="small muted">The first 200 rows are shown; all ${checked.length} are checked.</td></tr>` : ''}</tbody></table></div></section>
+    <div class="row-actions"><button class="btn primary" id="iGo" ${good.length && !impUi.busy && can.add(mod) ? '' : 'disabled'}>${impUi.busy ? `Importing… <span id="iProg">${impUi.done}</span> of ${good.length}` : `Import ${good.length} ${good.length === 1 ? 'record' : 'records'}`}</button>${bad.length ? '<button class="btn" id="iBad">Download the rows with problems</button>' : ''}<button class="btn ghost" id="iClr" ${impUi.busy ? 'disabled' : ''}>Start again</button></div>` : ''}`;
+  const redo = () => render();
+  $('#iMod', main).onchange = e => { location.hash = '#p/import/' + e.target.value; };
+  $('#iTpl', main).onclick = () => xlsRows(`${mod}-import-template`, MODS[mod].label, [Object.fromEntries(flds.filter(x => x.type !== 'auto').map(x => [x.label, '']))]);
+  $('#iFile', main).onchange = async e => {
+    const file = e.target.files[0]; if (!file) return;
+    try {
+      await loadScript('vendor/xlsx.full.min.js');
+      const wb = XLSX.read(await file.arrayBuffer(), { cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]];
+      const raw = XLSX.utils.sheet_to_json(ws, { defval: '', raw: true }); const head = (XLSX.utils.sheet_to_json(ws, { header: 1 })[0] || []).map(String).filter(Boolean);
+      if (!raw.length) return toast('That file has no rows under the column names.');
+      const map = {}; head.forEach(h => { const n = normH(h), x = flds.find(f => normH(f.label) === n) || flds.find(f => normH(f.key) === n); if (x && !Object.values(map).includes(x.key)) map[h] = x.key; });
+      Object.assign(impUi, { name: file.name, head, raw: raw.filter(r => Object.values(r).some(v => v !== '' && v != null)), map, result: null });
+      redo();
+    } catch (err) { console.error(err); toast('Could not read that file. Save it as .xlsx or .csv and try again.'); }
+  };
+  $$('[data-map]', main).forEach(s => s.onchange = () => { Object.keys(impUi.map).forEach(h => { if (impUi.map[h] === s.value && h !== s.dataset.map && s.value) impUi.map[h] = ''; }); impUi.map[s.dataset.map] = s.value; redo(); });
+  $('#iClr', main)?.addEventListener('click', () => { Object.assign(impUi, { name: '', head: [], raw: [], map: {}, result: null }); redo(); });
+  $('#iBad', main)?.addEventListener('click', () => xlsRows(`${mod}-rows-with-problems`, 'Problems', bad.map(r => ({ Row: r.i, Problems: r.errors.join('; '), ...impUi.raw[r.i - 2] }))));
+  $('#iGo', main)?.addEventListener('click', async () => {
+    if (!confirm(`Add ${good.length} new ${good.length === 1 ? 'record' : 'records'} to ${MODS[mod].label}?`)) return;
+    impUi.busy = true; impUi.done = 0; redo(); let failed = 0;
+    for (const r of good) { try { await store.save(mod, null, r.data); } catch (err) { console.error(err); failed++; } impUi.done++; const p = $('#iProg'); if (p) p.textContent = impUi.done; }
+    impUi.busy = false;
+    Object.assign(impUi, { name: '', head: [], raw: [], map: {}, result: `${good.length - failed} ${good.length - failed === 1 ? 'record was' : 'records were'} added to ${MODS[mod].label}.${failed ? ` ${failed} could not be saved (check your role and connection).` : ''}${bad.length ? ` ${bad.length} rows with problems were skipped.` : ''}` });
+    render();
+  });
+}
+
+/* Projects and Vendors: amounts worked out from the receipts and vouchers that link to them */
+const sponsored = id => linked('receipts', 'sponsorProject', id).filter(r => r.status !== 'Cancelled').reduce((s, r) => s + num(r.amount), 0);
+LIST_EXTRAS.projects = [
+  { label: 'Sponsored', val: r => fmtMoney(sponsored(r.id)) },
+  { label: 'Sponsorship Balance', val: r => r.budget ? fmtMoney(num(r.budget) - sponsored(r.id)) : '' }
+];
+LIST_EXTRAS.vendors = [{ label: 'Total Amount Paid', val: r => fmtMoney(linked('vouchers', 'vendor', r.id).filter(v => v.status === 'Paid').reduce((s, v) => s + num(v.amount), 0)) }];
+
 /* ---------- Excel, backup and import ---------- */
 const loaded = {};
 const loadScript = src => loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error('Could not load ' + src)); }; document.head.appendChild(s); }));
@@ -2806,9 +3614,10 @@ function demoData() {
       { firmName: 'Demo Infra Works', contactPerson: 'Sample Contact', phone: '+91 90000 00002', registrationClass: 'Class III', status: 'Active' }
     ]),
     employees: mk('em', [
-      { name: 'Example Field Officer', designation: 'Field Officer', department: 'Field Operations', status: 'Active', joiningDate: d(-400) },
-      { name: 'Example Fundraiser', designation: 'Donor Relations', department: 'Fundraising', status: 'Active', joiningDate: d(-300) },
-      { name: 'Example Accountant', designation: 'Accountant', department: 'Accounts', status: 'Active', joiningDate: d(-500) }
+      { name: 'Example Field Officer', designation: 'Field Officer', department: 'Field Operations', status: 'Active', joiningDate: d(-400), email: 'demo.engineer@example.com', phone: '+91 90000 00011' },
+      { name: 'Example Fundraiser', designation: 'Donor Relations', department: 'Fundraising', status: 'Active', joiningDate: d(-300), phone: '+91 90000 00012' },
+      { name: 'Example Accountant', designation: 'Accountant', department: 'Accounts', status: 'Active', joiningDate: d(-500) },
+      { name: 'Demo Admin (you)', designation: 'Programme Lead', department: 'Administration', status: 'Active', joiningDate: d(-600), email: 'demo.admin@example.com' }
     ])
   };
   data.works = mk('wk', [
@@ -2851,27 +3660,43 @@ function demoData() {
     { title: 'Monthly ration kit', family: 'fm2', beneficiary: 'bn4', aidType: 'Ration Kit', appliedDate: d(-5), amountRequested: 2500, status: 'Under Verification', verifiedBy: 'em1', referral: 'rf1' }
   ]);
   data.donors = mk('dn', [
-    { donorName: 'Example Donor', donorType: 'Individual', city: 'Hyderabad', relationshipManager: 'em2', status: 'Active' },
-    { donorName: 'Sample Foundation', donorType: 'Trust / Foundation', city: 'Bengaluru', relationshipManager: 'em2', status: 'Prospect' }
+    { donorName: 'Example Donor', donorType: 'Individual', city: 'Hyderabad', relationshipManager: 'em2', status: 'Active', phone: '+91 90000 00021', address: 'House 1, Example Nagar', zone: 'North', amountDonation: true, collectionMode: 'As Per Week', collectionWeekdays: [['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date().getDay()]], collectionType: 'Pickup at Location', wantDonationBox: 'Yes', donationBoxes: [{ boxNumber: 'B-12' }], assignExecutive: true },
+    { donorName: 'Sample Foundation', donorType: 'Trust / Foundation', city: 'Bengaluru', relationshipManager: 'em2', status: 'Prospect' },
+    { donorName: 'Example Shop Owner', donorType: 'Individual', city: 'Hyderabad', relationshipManager: 'em4', status: 'Active', phone: '+91 90000 00022', address: 'Shop 4, Sample Colony', zone: 'South', amountDonation: true, collectionMode: 'As Per Date', collectionDates: [String(new Date().getDate())], collectionType: 'Pickup at Location', assignExecutive: true }
   ]);
   data.donorVisits = mk('dv', [
     { purpose: 'Share the school fees update', donor: 'dn1', visitDate: d(-7), visitedBy: 'em2', outcome: 'Pledged', pledgedAmount: 50000, nextFollowUp: d(5) },
-    { purpose: 'First meeting', donor: 'dn2', visitDate: d(-2), visitedBy: 'em2', outcome: 'Follow-up Needed', nextFollowUp: d(10) }
+    { purpose: 'First meeting', donor: 'dn2', visitDate: d(-2), visitedBy: 'em2', outcome: 'Follow-up Needed', nextFollowUp: d(10) },
+    { purpose: 'Donation collection', donor: 'dn1', visitDate: t, visitedBy: 'em4' },
+    { purpose: 'Donation collection', donor: 'dn3', visitDate: d(-1), visitedBy: 'em4', outcome: 'Collected' }
   ]);
   data.receipts = mk('rc', [
     { receiptNo: 'R-0001', donor: 'dn1', receiptDate: d(-30), receiptType: 'Zakat', amount: 25000, paymentMode: 'UPI', collectedBy: 'em2', receipt80G: false, status: 'Issued' },
-    { receiptNo: 'R-0002', donor: 'dn1', receiptDate: d(-4), receiptType: 'General Donation', amount: 15000, paymentMode: 'Bank Transfer', project: 'wk4', collectedBy: 'em2', receipt80G: true, status: 'Issued' }
+    { receiptNo: 'R-0002', donor: 'dn1', receiptDate: d(-4), receiptType: 'General Donation', amount: 15000, paymentMode: 'Bank Transfer', bankBranch: 'Example Bank, Main Branch', project: 'wk4', sponsorProject: 'pj1', collectedBy: 'em2', receipt80G: true, status: 'Issued' },
+    { receiptNo: 'R-0003', donor: 'dn3', receiptDate: d(-1), receiptType: 'Sadaqah', amount: 2000, paymentMode: 'Cash', collectedBy: 'em4', status: 'Issued' }
   ]);
   data.vouchers = mk('vc', [
     { voucherNo: 'V-0001', voucherDate: d(-12), payee: 'Example School', expenseHead: 'Beneficiary Aid', amount: 10000, paymentMode: 'Cheque', application: 'ap1', preparedBy: 'em3', status: 'Paid' },
-    { voucherNo: 'V-0002', voucherDate: d(-1), payee: 'Example Store', expenseHead: 'Beneficiary Aid', amount: 2500, paymentMode: 'UPI', application: 'ap2', preparedBy: 'em3', status: 'Draft' }
+    { voucherNo: 'V-0002', voucherDate: d(-1), payee: 'Example Store', expenseHead: 'Beneficiary Aid', amount: 2500, paymentMode: 'UPI', application: 'ap2', preparedBy: 'em3', status: 'Draft' },
+    { voucherNo: 'V-0003', voucherDate: d(-2), payee: 'Example Stationers', vendor: 'vd1', expenseHead: 'Office and Admin', amount: 800, paymentMode: 'Cash', preparedBy: 'em4', status: 'Paid' }
+  ]);
+  data.projects = mk('pj', [
+    { name: 'Sponsor a child\'s school year', projectId: 'P-01', fund: 'General Fund', unitPrice: 12000, totalUnits: 20, budget: 240000, status: 'Active', supervisorName: 'Example Field Officer' },
+    { name: 'Ramzan ration kits', projectId: 'P-02', fund: 'Zakat Fund', unitPrice: 2500, totalUnits: 100, budget: 250000, status: 'Previous' }
+  ]);
+  data.vendors = mk('vd', [
+    { name: 'Example Stationers', vendorId: 'VEN-01', serviceType: 'Stationery', contactPerson: 'Sample Contact', phone: '+91 90000 00031', status: 'Active' },
+    { name: 'Demo Grocers', vendorId: 'VEN-02', serviceType: 'Ration supplies', phone: '+91 90000 00032', status: 'Active' }
+  ]);
+  data.contra = mk('cn', [
+    { contraNo: 'C-001', contraDate: d(-20), contraType: 'Deposit', amount: 10000, toAccount: 'Example Bank, Main Branch', refNo: 'DEP-1' }
   ]);
   data.tasks = mk('tk', [
     { title: 'Ward sabha in Example Nagar', type: 'Meeting', assignedTo: 'em1', mohalla: 'mh1', dueDate: d(3), priority: 'High', status: 'To Do' },
     { title: 'Ration kit distribution', type: 'Distribution Drive', assignedTo: 'em1', mohalla: 'mh3', dueDate: d(-1), priority: 'Medium', status: 'In Progress' },
     { title: 'Site visit for the water line', type: 'Field Visit', assignedTo: 'em1', mohalla: 'mh2', dueDate: d(9), priority: 'Low', status: 'To Do' }
   ]);
-  return { data, members, roles, settings: { projectName: CFG.projectName || 'Mohalla Development App', subtitle: 'Telangana' }, files: [] };
+  return { data, members, roles, settings: { projectName: CFG.projectName || 'Mohalla Development App', subtitle: 'Telangana', org: { cashOpening: 25000 }, masters: { bankBranch: ['Example Bank, Main Branch'], _details: { bankBranch: [{ name: 'Example Bank, Main Branch', bank: 'Example Bank', openingBalance: 50000 }] } } }, files: [] };
 }
 
 boot();

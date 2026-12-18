@@ -147,3 +147,15 @@ The owner sent a screen recording of the old software's Add Donor page and asked
 - **Donor form** now follows it: Personal Details (name, four mobile numbers each with a WhatsApp tick, age, gender, religion, profession, designation, donor type, address with Country → State → District/City, email, pincode, map link), ID Proof Details (Verify PAN, PAN, ID proof type and number, ID proof document on the record page), then sections whose heading is a tick box: Amount Donation (term, collection by week day or date of month, donation boxes, pickup or online, preferred time), Blood Donation, Loan Account Holder, Notifications, Monthly Magazine, Interested to be a Volunteer?, Assign Executive (assignee with their details shown, zone), and Remarks.
 - New in the app: `togSec` in `schema.js` (a tick box in a section heading shows its fields; unticked, they are emptied on save; on old records it starts ticked when anything in it is filled), field types `rows` (repeating small table, e.g. donation boxes) and `time`, phone option `wa`, and a Profession list in Settings → Master.
 - Existing donor keys (`donorName`, `phone`, `city`, `pan`, `address`, `notes`, `relationshipManager`, `zone`, `status`, `donorType`, `email`) are unchanged; only labels changed. No rules change. Mobile No. is now required on the donor form.
+
+## 19 Dec 2026: Features from the NCRD reference app
+
+The owner asked for a full audit of the NCRD app (ncrd.co.in/user, the old software) and its features in this app. Every menu page and add form was opened read-only (147 pages); nothing was changed there. Settings, Masters, roles, families, beneficiaries, applications, donors, receipts, vouchers, employees and tasks were already here. Added:
+
+- Modules: Projects (sponsorship projects with budget, unit price, units, supervisor), Vendors, Contra (deposit, withdrawal, account-to-account transfer).
+- Accounts: Day Book (cash and bank opening, receipts, payments, contra, closing, with the transaction list), Ledger (receipts and payments grouped by type, fund, mode, project, vendor; graph), Cash In Hand (per person and organisation).
+- Donor visits: Manage Donor Visits (create the day's collection visits from donors' schedules, bulk assign, move date with reason, approve rejects), My Donor Visits, Donor Collection.
+- My Tasks (mine and given), Home tiles, a notifications bell, My Profile.
+- Data Dashboard (answer counts by section for every module), Reports (filters on any field, columns, print, Excel, share link), Export (Excel by date range, bulk receipt and voucher print with amount in words), Import (Excel or CSV with column matching and row checks).
+- Rules: three new collections and a self-update rule for members; to be published by hand.
+- Not built: payment gateway status pages (Razorpay, PayPal, Stripe) need a paid server function; "Collect" cash from an employee; NCRD's organisation switcher (this app has one organisation).

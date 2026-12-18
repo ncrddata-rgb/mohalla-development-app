@@ -35,7 +35,7 @@ Other collections:
 
 | Collection | Document ID | Contents |
 |---|---|---|
-| `members` | lower-case email | `name`, `role` (`admin`, `engineer`, `viewer`), `designation`, `district`, `phone`, `disabled` |
+| `members` | lower-case email | `name`, `role` (`admin`, `engineer`, `viewer`), `designation`, `district`, `phone`, `disabled`. Each person may change their own `name`, `phone`, `designation` and `district` (My Profile); everything else is Admin-only. |
 | `settings` | `main` | `projectName`, `subtitle`, `choices` (edited dropdown lists, keyed `module.field`; a list here replaces the default in `schema.js`), `gateways` (public EmailJS IDs, SMS and payment placeholders; never secrets), `masters` (Settings → Master lists keyed by the ids in `SCHEMA.masters`; State and District/City are keyed `state:<country>` and `district:<state>`; `null` means the default), `logo` (a data URL under 300 KB, shown in the top bar, tab icon and sign-in page), `org` (organisation settings from Master → Upload Logo: `receiptLogo`, `thermalLogo`, `applicantLogo` (data URLs under 100 KB), `whatsappNo`, `callingNo`, `note`, `cashOpening`, and the rules `receiptPanReq`, `benAadhaarReq`, `dupAadhaar` (Allow/Warn/Block), `mobile10`, `imageQuality` (Normal/HD), `qurbaniDays`), `benMasters` (Beneficiary Data Master lists, same shape as `masters`, plus `eligibility`: templates `{ id, name, mod, match: all/any, rules: [{ key, op, value }] }`), `templates` (`{ email: [], sms: [] }`, each `{ id, name, subject, body }` with `{{placeholders}}`), `campaigns` (WhatsApp campaigns `{ id, name, audience, body, status, sent: [record ids] }`) |
 | `roles` | role id (`role-…`) | `name`, `access` (custom, full, view), `perms` `{ module or set_<page>: [view, add, edit, delete, upload, download, print] }`. Saved whole. Members' `role` is admin, engineer, viewer or one of these ids. |
 | `files` | auto | `mod`, `recId`, `field`, `name`, `type`, `data` (data URL under 900 KB; photos are downscaled), `by`, `at` |
@@ -44,8 +44,8 @@ Other collections:
 
 | Role | Can do |
 |---|---|
-| Admin | Everything: team, settings, delete, finance (Receipts, Vouchers), backup, import. |
-| Engineer | Add and edit records in every module except Receipts and Vouchers (view only there). Cannot delete. |
+| Admin | Everything: team, settings, delete, finance (Receipts, Vouchers, Contra, Vendors), backup, import. |
+| Engineer | Add and edit records in every module except the finance ones (view only there). Cannot delete. |
 | Viewer | View everything. |
 
 ## 3. Setting up Firebase (once)
@@ -106,3 +106,27 @@ Organisation rules are checked in `orgBlocks()` when a form is saved, and `isReq
 - **Dashboard filter** (`dashUi.moh`, `dashUi.fy`, `dashRecs`): records follow their mohalla through the record they link to (`DASH_MOH`); a financial year comes from the record's Financial Year field, else its date (`DASH_DATE`, or the date added), using the From/To dates in Settings → Master → Financial Year where set, else April to March. Opening a list from a filtered dashboard starts it with the same filters where the list has them (`listPreset`).
 - **Needs attention** (`needsAttention`): late works, works in progress with no update for 30 days, overdue tasks, applications and bills waiting over 15 days, citizen requests still New after 7 days, donor follow-ups due. Each line starts hidden.
 - **Offline**: Firestore already keeps data on the device. Writes go through `sent()` in `FirebaseStore`, which stops waiting for the server after 0.3 s offline (10 s online), so forms finish offline and the change uploads later; a later refusal shows a message. New records get their id on the device (`fs.doc(col(mod))`). A blue bar shows while offline, and an "Install" button appears where the browser offers it (Android, desktop Chrome and Edge; iPhone uses Share → Add to Home Screen).
+
+## Pages from the NCRD reference app (19 Dec 2026)
+
+Pages that aren't a module list live in `PAGES` in `src/app.html` and open at `#p/<page>[/<arg>[/<extra>]]`. `S.menu[].pages` in `schema.js` puts them in the side menu after the group's modules; each page's `ok()` decides who sees it, from the module permissions it needs.
+
+| Page | Route | Who | What |
+|---|---|---|---|
+| Home | `#p/home` | everyone | Quick tiles (Add Receipt, Add Qurbani Receipt, Add Family, Manage Donor Visit…), only those the role may use. |
+| Manage Donor Visits | `#p/visits/manage/<date>` | edit Donor Visits | Day's visits by status (`visitState`), creates visits for donors whose Amount Donation schedule falls on the day (`donorsDue`), bulk assign / remove / change date (saves `movedFrom`, `dateChangeReason`) / approve reject / back to pending. |
+| My Donor Visits | `#p/visits/mine/<date>` | view Donor Visits | Visits for the person's Employee record (matched by Email, `myEmp`); Collected (offers the receipt form), Not interested (reject reason, waits for approval), Change date. |
+| Donor Collection | `#p/visits/collection/<date>` | view Donor Visits | Per-assignee totals and percentage done. |
+| Day Book, Ledger, Cash In Hand | `#p/acc/daybook`, `#p/acc/ledger`, `#p/acc/cash` | view Receipts and Vouchers | From `moneyLegs()`: receipts not Cancelled, vouchers Paid, contra entries (Deposit cash→bank, Withdrawal bank→cash, transfer bank→bank). Cash is Payment Mode "Cash"; everything else is bank, by Bank Branch. Openings: `org.cashOpening` and each Bank Branch's Opening Balance. |
+| My Tasks | `#p/my/tasks/mine` or `/given` | view Tasks | Tasks assigned to the person's Employee record, or created by them; status changes in place. |
+| Data Dashboard | `#p/data/<module>/<section>` | view the module | Counts of each answer for every select, multi and tick field, section by section, optionally narrowed by one field. A card opens Reports filtered. |
+| Reports | `#p/reports/<module>[/<shared state>]` | view the module | Filters on any field (`repMatch`), column chooser, sort, Print Statement, Excel (download right), Share (link with the state encoded). |
+| Export | `#p/export` | download right | Excel per module for a date range, everything in one workbook, bulk Receipts / Voucher Print (A5, amount in words). |
+| Import | `#p/import/<module>` | add right | Excel or CSV: columns matched to fields by label, every row checked (`impRow`: numbers, dates, lists, links by name or code, required fields, duplicate numbers), good rows added as new records with `store.save`. Nothing existing is changed. |
+| My Profile | `#p/profile` (the avatar) | everyone | Own details and a read-only table of what the role can do. |
+
+- New modules: **Projects** (fundraising projects; receipts link through `sponsorProject`; the list adds Sponsored and Sponsorship Balance), **Vendors** (vouchers link through `vendor`; the list adds Total Amount Paid) and **Contra**. Vendors and Contra are finance, like Receipts and Vouchers.
+- The bell in the top bar (`bellItems`) lists the dashboard's Needs attention items plus the person's tasks due and visits for today, rejects waiting for approval, and (Admins) sections the published rules don't know yet.
+- If the published Firestore rules don't yet list a module, its listener's permission error now leaves that module empty instead of stopping the whole app from loading (`state.unread`).
+- Pages keep their filters in module-level objects (`repUi`, `accUi`, `visUi`, `dataUi`, `expUi`, `impUi`) and redraw through `render()`. A live update doesn't redraw a `#p/` page while someone is typing in one of its boxes.
+- **Firestore rules changed**: `projects`, `vendors`, `contra` added to `known()`, `vendors` and `contra` to `finance()`, and the self-update rule on `members`. Publish by hand (section 4).

@@ -14,13 +14,13 @@ service cloud.firestore {
     function role() { return isFirstAdmin() ? 'admin' : get(memberDoc()).data.role; }
     function isAdmin() { return isMember() && role() == 'admin'; }
     function isEngineer() { return isMember() && role() == 'engineer'; }
-    // Receipts and vouchers are finance: Admins only. Engineers add and edit everything else.
+    // Receipts, vouchers, vendors and contra are finance: Admins only. Engineers add and edit everything else.
     function known(mod) {
       return mod in ['mohallas', 'contractors', 'works', 'progressUpdates', 'bills', 'citizenRequests',
                      'families', 'beneficiaries', 'applications', 'referrals', 'donors', 'donorVisits',
-                     'tasks', 'employees', 'receipts', 'vouchers'];
+                     'tasks', 'employees', 'receipts', 'vouchers', 'projects', 'vendors', 'contra'];
     }
-    function finance(mod) { return mod in ['receipts', 'vouchers']; }
+    function finance(mod) { return mod in ['receipts', 'vouchers', 'vendors', 'contra']; }
     // Custom roles (Settings → Role Assignment) are documents in `roles`: perms { module: [actions] }.
     function builtin() { return role() in ['admin', 'engineer', 'viewer']; }
     function roleDoc() { return /databases/$(database)/documents/roles/$(role()); }
@@ -47,6 +47,9 @@ service cloud.firestore {
       // Everyone may read their own record, so a person whose access is off is told so at sign-in.
       allow read: if isMember() || (signedIn() && memberId == email());
       allow write: if isAdmin();
+      // Anyone on the team may change their own name, phone, designation and district (My Profile), never their role or access.
+      allow update: if isMember() && memberId == email()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'designation', 'district']);
       // The first Admin creates their own record on first sign-in.
       allow create: if isFirstAdmin() && memberId == email();
     }
