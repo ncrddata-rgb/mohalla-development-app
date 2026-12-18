@@ -3,7 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261218222905">
+<meta name="app-build" content="20261218224419">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#eef3fb">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mohalla">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -142,8 +148,36 @@ a { color: var(--accent); }
 .note { background: var(--sunken); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 .meter { height: 8px; border-radius: 4px; background: var(--sunken); overflow: hidden; margin-top: 6px; }
 .meter i { display: block; height: 100%; background: var(--accent); }
+.banner.net-off { background: var(--progress-soft); }
+.banner[hidden] { display: none; }
 .banner { background: var(--hold-soft); border-bottom: 1px solid var(--line); font-size: 13px; padding: 8px 16px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 
+/* search everything (top bar) */
+.gsearch { position: relative; flex: 0 1 340px; min-width: 0; }
+.gs-box { position: relative; }
+.gs-box input { width: 100%; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px 7px 34px; font-size: 14px; }
+.gs-box .gs-ico { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.gsearch .gs-open { display: none; color: var(--accent); padding: 6px; }
+.gsearch .gs-close { display: none; }
+.gs-res { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 46; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); max-height: min(70dvh, 520px); overflow-y: auto; padding: 4px 0; min-width: min(420px, calc(100vw - 24px)); }
+.gs-grp { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; padding: 8px 14px 4px; display: flex; justify-content: space-between; gap: 8px; }
+.gs-grp a { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 12px; text-decoration: none; }
+.gs-item { display: flex; gap: 10px; align-items: center; padding: 7px 14px; color: var(--fg); text-decoration: none; }
+.gs-item .t { min-width: 0; flex: 1; }
+.gs-item b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-item .small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gs-item svg { flex: none; color: var(--muted); }
+.gs-item.on, .gs-item:hover { background: var(--accent-soft); }
+.gs-empty { padding: 12px 14px; color: var(--muted); font-size: 13px; }
+@media (max-width: 700px) {
+  .gsearch { flex: none; position: static; }
+  .gsearch .gs-open { display: inline-flex; }
+  .gs-box { display: none; }
+  .gsearch.open .gs-box { display: flex; gap: 8px; align-items: center; position: absolute; left: 0; right: 0; top: 0; min-height: 56px; padding: env(safe-area-inset-top, 0px) 12px 0; background: var(--topbar); z-index: 46; }
+  .gsearch.open .gs-box .gs-ico { left: 23px; top: calc(50% + env(safe-area-inset-top, 0px) / 2); }
+  .gsearch.open .gs-close { display: inline-flex; flex: none; }
+  .gs-res { position: fixed; left: 8px; right: 8px; top: calc(60px + env(safe-area-inset-top, 0px)); min-width: 0; max-height: calc(100dvh - 80px); }
+}
 /* side menu */
 .shell { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: calc(100dvh - 57px); }
 .side { border-right: 1px solid var(--line); background: var(--surface); padding: 14px 10px 40px; position: sticky; top: 57px; height: calc(100dvh - 57px); overflow: auto; }
@@ -266,6 +300,22 @@ a.kpi:hover { border-color: var(--muted); }
 @media (max-width: 560px) { .ov-card { padding: 14px; border-radius: 12px; } .donut-wrap { justify-content: center; }
   .kpis2 { grid-template-columns: 1fr 1fr; gap: 10px; } .kpi2 { flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; } .k-ico { width: 36px; height: 36px; border-radius: 10px; } .k-ico svg { width: 18px; height: 18px; }
   .k-txt .label { font-size: 10.5px; letter-spacing: .05em; } .k-txt .value { font-size: 20px; } .k-txt .sub { font-size: 11.5px; } }
+.dash-filters { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: -6px 0 16px; }
+.dash-filters select { max-width: 220px; padding: 6px 10px; }
+.print-only { display: none; }
+.attn { border: 1px solid var(--line); border-left: 4px solid color-mix(in srgb, var(--late) 55%, var(--surface)); border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; background: linear-gradient(90deg, color-mix(in srgb, var(--late) 4%, var(--surface)), var(--surface) 60%); }
+.attn-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+.attn-head h2 { font-family: inherit; font-size: 16px; font-weight: 700; }
+.attn-row { border-top: 1px solid var(--line); }
+.attn-row:first-of-type { border-top: 0; }
+.attn-line { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.attn-t { flex: 1; min-width: 0; }
+.attn-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: currentColor; padding: 0; }
+.attn-dot.t-late { color: var(--late); } .attn-dot.t-hold { color: var(--hold); } .attn-dot.t-progress { color: var(--progress); } .attn-dot.t-done { color: var(--done); }
+.attn-list { padding: 0 0 8px 19px; }
+.attn-list .list-row { padding: 6px 2px; }
+.attn-ok { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; border-left-color: color-mix(in srgb, var(--done) 55%, var(--surface)); background: linear-gradient(90deg, color-mix(in srgb, var(--done) 5%, var(--surface)), var(--surface) 60%); }
+@media print { .print-only { display: block; } .attn-list[hidden] { display: block !important; } }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 24px; }
 .grid2 > * { min-width: 0; }
 .list { border-top: 1px solid var(--line); }
@@ -307,6 +357,32 @@ td.acts { white-space: nowrap; text-align: right; width: 1%; }
 td .ell { display: block; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { color: var(--muted); font-size: 13px; margin: 8px 2px; }
 
+/* lists on phones: filters behind one button, and each row shown as a card */
+.flt-more { display: contents; }
+.filters .flt-tog, .filters .sort-pick { display: none; }
+.flt-n { background: var(--accent); color: var(--surface); border-radius: 999px; font-size: 11px; padding: 0 6px; font-weight: 600; }
+@media (max-width: 640px) {
+  .filters .flt-tog { display: inline-flex; }
+  .filters .sort-pick { display: block; flex: 1 1 100%; max-width: none; }
+  .filters input[type=search] { flex: 1 1 0; }
+  .flt-more { display: none; }
+  .flt-more.show { display: flex; flex-wrap: wrap; gap: 8px; flex: 1 1 100%; }
+  .flt-more select { flex: 1 1 calc(50% - 4px); max-width: none; min-width: 0; }
+  .tbl-wrap.as-cards { border: 0; background: transparent; overflow: visible; border-radius: 0; }
+  .as-cards table, .as-cards tbody, .as-cards td { display: block; }
+  .as-cards thead { display: none; }
+  .as-cards tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px 8px; margin-bottom: 10px; }
+  .as-cards td { border: 0; padding: 0; text-align: left; min-width: 0; overflow-wrap: anywhere; }
+  .as-cards td::before { content: attr(data-label); display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; margin-bottom: 1px; }
+  .as-cards td.c-title { grid-column: 1 / -1; order: -1; font-size: 15.5px; font-weight: 600; }
+  .as-cards td.c-title::before, .as-cards td.acts::before, .as-cards td[colspan]::before { content: none; }
+  .as-cards td.c-empty { display: none; }
+  .as-cards td.acts { grid-column: 1 / -1; text-align: left; width: auto; border-top: 1px solid var(--line); padding-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .as-cards td.acts .btn { padding: 6px 12px; }
+  .as-cards td .ell { max-width: none; white-space: normal; }
+  .as-cards .prog { max-width: 220px; }
+  .as-cards tr.more-row, .as-cards tbody tr:has(td[colspan]) { display: block; background: transparent; border: 0; padding: 4px 0; }
+}
 /* record page */
 .dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: 2px 18px; margin-bottom: 18px; }
 .dl > div { padding: 7px 0; border-bottom: 1px solid var(--line); min-width: 0; }
@@ -322,6 +398,17 @@ td .ell { display: block; max-width: 320px; overflow: hidden; text-overflow: ell
 .upload input { display: none; }
 .big-img { display: block; max-width: 100%; max-height: 75dvh; margin: 0 auto; border-radius: 8px; }
 
+.rec-sum { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; margin: -4px 0 20px; box-shadow: var(--shadow); }
+.rs-facts { display: flex; flex-wrap: wrap; gap: 10px 28px; min-width: 0; }
+.rs-facts > div { display: grid; gap: 3px; min-width: 0; }
+.rs-l { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
+.rs-v { font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rs-v .prog { min-width: 140px; }
+.sum-money { font-family: var(--font-display); font-weight: 600; font-size: 17px; }
+.rs-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.rs-acts .btn svg { flex: none; color: var(--accent); }
+@media (max-width: 560px) { .rec-sum { padding: 12px; } .rs-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; width: 100%; } .rs-acts { width: 100%; } .rs-acts .btn { flex: 1 1 auto; justify-content: center; } }
+@media print { .rec-sum { box-shadow: none; } }
 /* dialog + form */
 dialog { border: 0; border-radius: 14px; padding: 0; width: min(820px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--surface); color: var(--fg); box-shadow: var(--shadow); }
 dialog.narrow { width: min(460px, calc(100vw - 24px)); }
@@ -622,6 +709,16 @@ async function FirebaseStore() {
   const ms = v => v && v.toMillis ? v.toMillis() : v;
   const plain = d => { const x = d.data(); return { id: d.id, ...x, updatedAt: ms(x.updatedAt), createdAt: ms(x.createdAt) }; };
   const unsubs = [];
+  // Offline, Firestore keeps each change on this device and sends it once the connection is back, but its promise
+  // only settles then. So wait for the server only briefly: online, a refused change still shows its error.
+  const sent = p => new Promise((resolve, reject) => {
+    let done = false;
+    p.then(() => { if (!done) { done = true; resolve(); } }, e => {
+      if (!done) { done = true; return reject(e); }
+      console.error(e); toast(e.code === 'permission-denied' ? 'A change made offline was refused: your role does not allow it.' : 'A change made offline could not be uploaded. Please check it.');
+    });
+    setTimeout(() => { if (!done) { done = true; resolve(); if (!navigator.onLine) toast('Saved on this device. It uploads by itself when you are back online.'); } }, navigator.onLine ? 10000 : 300);
+  });
   return {
     mode: 'live',
     start(onUser) { authM.onAuthStateChanged(auth, u => onUser(u ? { email: (u.email || '').toLowerCase(), name: u.displayName || u.email, photo: u.photoURL || '' } : null)); },
@@ -633,7 +730,7 @@ async function FirebaseStore() {
     async signOut() { unsubs.splice(0).forEach(u => u()); await authM.signOut(auth); },
     async member(user) {
       const ref = fs.doc(db, 'members', user.email);
-      try { const s = await fs.getDoc(ref); if (s.exists()) return s.data(); } catch {}
+      try { const s = await fs.getDoc(ref); if (s.exists()) return s.data(); } catch (e) { if (!navigator.onLine) throw e; }
       // First sign-in of the admin named in the security rules: create their own record.
       try { const m = { email: user.email, name: user.name, role: 'admin', designation: '', phone: '', addedAt: fs.serverTimestamp() }; await fs.setDoc(ref, m); return m; }
       catch { return null; }
@@ -657,26 +754,28 @@ async function FirebaseStore() {
     },
     async save(mod, id, data) {
       const meta = { updatedBy: state.user.email, updatedAt: fs.serverTimestamp() };
-      if (id) { await fs.updateDoc(fs.doc(db, mod, id), { ...data, ...meta }); return id; }
-      const r = await fs.addDoc(col(mod), { ...data, ...meta, createdBy: state.user.email, createdAt: fs.serverTimestamp() }); return r.id;
+      if (id) { await sent(fs.updateDoc(fs.doc(db, mod, id), { ...data, ...meta })); return id; }
+      // The new record's id is made on this device, so it can be opened straight away, even offline
+      const ref = fs.doc(col(mod));
+      await sent(fs.setDoc(ref, { ...data, ...meta, createdBy: state.user.email, createdAt: fs.serverTimestamp() })); return ref.id;
     },
     async remove(mod, id) {
       const fl = await fs.getDocs(fs.query(col('files'), fs.where('mod', '==', mod), fs.where('recId', '==', id)));
-      for (const d of fl.docs) await fs.deleteDoc(d.ref);
-      await fs.deleteDoc(fs.doc(db, mod, id));
+      for (const d of fl.docs) await sent(fs.deleteDoc(d.ref));
+      await sent(fs.deleteDoc(fs.doc(db, mod, id)));
     },
-    async saveMember(email, data) { await fs.setDoc(fs.doc(db, 'members', email), { email, ...data }, { merge: true }); },
-    async deleteMember(email) { await fs.deleteDoc(fs.doc(db, 'members', email)); },
-    async saveSettings(data) { await fs.setDoc(fs.doc(db, 'settings', 'main'), data, { merge: true }); },
+    async saveMember(email, data) { await sent(fs.setDoc(fs.doc(db, 'members', email), { email, ...data }, { merge: true })); },
+    async deleteMember(email) { await sent(fs.deleteDoc(fs.doc(db, 'members', email))); },
+    async saveSettings(data) { await sent(fs.setDoc(fs.doc(db, 'settings', 'main'), data, { merge: true })); },
     // A role is saved whole, so permissions that were unticked are removed.
-    async saveRole(id, data) { await fs.setDoc(fs.doc(db, 'roles', id), { ...data, updatedBy: state.user.email, updatedAt: fs.serverTimestamp() }); },
-    async deleteRole(id) { await fs.deleteDoc(fs.doc(db, 'roles', id)); },
+    async saveRole(id, data) { await sent(fs.setDoc(fs.doc(db, 'roles', id), { ...data, updatedBy: state.user.email, updatedAt: fs.serverTimestamp() })); },
+    async deleteRole(id) { await sent(fs.deleteDoc(fs.doc(db, 'roles', id))); },
     async files(mod, recId) {
       const s = await fs.getDocs(fs.query(col('files'), fs.where('mod', '==', mod), fs.where('recId', '==', recId)));
       return s.docs.map(d => { const x = d.data(); return { id: d.id, ...x, at: ms(x.at) }; });
     },
-    async addFile(f) { await fs.addDoc(col('files'), { ...f, by: state.user.email, at: fs.serverTimestamp() }); },
-    async deleteFile(id) { await fs.deleteDoc(fs.doc(db, 'files', id)); },
+    async addFile(f) { await sent(fs.setDoc(fs.doc(col('files')), { ...f, by: state.user.email, at: fs.serverTimestamp() })); },
+    async deleteFile(id) { await sent(fs.deleteDoc(fs.doc(db, 'files', id))); },
     async countFiles() { const c = await fs.getCountFromServer(col('files')); return c.data().count; },
     async fullExport() {
       const out = { data: {}, members: state.members, settings: state.settings, roles: state.roles };
@@ -704,7 +803,9 @@ async function boot() {
     state.user = user;
     if (!user) return renderGate('signin');
     renderGate('loading');
-    const me = await store.member(user);
+    let me;
+    try { me = await store.member(user); }
+    catch { return renderGate('error', 'You are offline, and this device has not opened the app while signed in before. Connect to the internet once; after that it also opens without signal.'); }
     if (!me) return renderGate('denied');
     if (me.disabled) return renderGate('disabled');
     state.me = me;
@@ -796,6 +897,7 @@ function render() {
   const rt = route(), u = state.user;
   // Keep typing in a list's search box when a live update redraws the page
   const typing = document.activeElement?.id === 'q' ? [location.hash, document.activeElement.selectionStart] : null;
+  const gTyping = document.activeElement?.id === 'gq' ? document.activeElement.selectionStart : null;
   const cur = rt.view === 'team' ? 'team' : rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
   const nav = (id, label, href, n) => `<a href="${href}" aria-label="${esc(label)}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
   const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
@@ -805,12 +907,14 @@ function render() {
     <header class="topbar"><div class="in">
       <button class="btn sm ghost menu-btn" id="menuBtn" aria-label="Show or hide the menu" title="Show or hide the menu" aria-controls="side" aria-expanded="${!sideOff}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
       ${logoUrl() ? `<img class="brand-logo" src="${esc(logoUrl())}" alt="">` : ''}<div class="brand"><b>${esc(appName())}</b><span>${esc(state.settings?.subtitle || 'Telangana')}</span></div>
+      ${searchBox()}
       <div class="who">${can.anySettings() ? `<div class="gear-wrap"><button class="btn sm ghost icon-gear" id="gear" aria-haspopup="menu" aria-expanded="false" title="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
-          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => gearSubs(x.id) ? `<a role="menuitem" href="#settings/${x.id}" data-exp="${x.id}" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" data-sub="${x.id}" hidden>${gearSubs(x.id).map(([h, l]) => `<a role="menuitem" href="${h}">${esc(l)}</a>`).join('')}</div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}<button class="btn sm ghost share-btn" id="share" title="Share the app link"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Share</span></button><div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
+          <div class="gear-menu" id="gearMenu" role="menu" hidden><div class="gm-title">Settings</div>${SETTINGS.filter(x => can.set(x.id)).map(x => gearSubs(x.id) ? `<a role="menuitem" href="#settings/${x.id}" data-exp="${x.id}" aria-expanded="false"><span>${esc(x.label)}</span><span class="chev">›</span></a><div class="gm-sub" data-sub="${x.id}" hidden>${gearSubs(x.id).map(([h, l]) => `<a role="menuitem" href="${h}">${esc(l)}</a>`).join('')}</div>` : `<a role="menuitem" href="#settings/${x.id}"><span>${esc(x.label)}</span><span class="chev">›</span></a>`).join('')}</div></div>` : ''}${installBtn()}<button class="btn sm ghost share-btn" id="share" title="Share the app link"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Share</span></button><div class="avatar" title="${esc(u.email)}">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</div>
         <span class="name small">${esc(u.name)}<br><span class="muted">${esc(roleLabel(role()))}</span></span>
         ${store.mode === 'live' ? '<button class="btn sm ghost" id="signout">Sign out</button>' : ''}</div>
     </div></header>
     ${demo}
+    <div class="banner net-off" id="netOff" role="status" ${navigator.onLine ? 'hidden' : ''}><b>You are offline.</b> You can keep working: changes are kept on this device and upload by themselves when the connection is back.</div>
     <div class="shell ${sideOff ? 'side-off' : ''}">
       <nav class="side" id="side" aria-label="Sections">
         ${can.view('dashboard') ? `<a href="#dashboard" aria-label="Dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
@@ -827,8 +931,10 @@ function render() {
   else if (rt.view === 'noaccess') main.innerHTML = '<div class="section-head"><div><h1>No access</h1><p>Your role does not include this page. Ask an Admin if you need it.</p></div></div>';
   else viewDashboard(main);
   if (typing && typing[0] === location.hash && $('#q')) { const q = $('#q'); q.focus(); try { q.setSelectionRange(typing[1], typing[1]); } catch {} }
+  wireSearch(gTyping);
   $('#signout')?.addEventListener('click', () => store.signOut());
   $('#share')?.addEventListener('click', shareApp);
+  $('#install')?.addEventListener('click', installApp);
   const gear = $('#gear'), gm = $('#gearMenu');
   if (gear) {
     const close = () => { gm.hidden = true; gear.setAttribute('aria-expanded', 'false'); $$('[data-sub]', gm).forEach(x => { x.hidden = true; }); $$('[data-exp]', gm).forEach(x => x.classList.remove('open')); };
@@ -866,6 +972,115 @@ function render() {
     if (t) { const i = +t.dataset.grp, box = t.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
     if (e.target.closest('a') && side.classList.contains('open')) closeDrawer(); };
 }
+/* ---------- search everything: one box in the top bar finds any record by name, ID, phone or number ---------- */
+// What each record can be found by: its title, its code (FAM-9001), phone numbers, and number-like fields
+// (Work ID, Receipt No, House No, Aadhaar No...). Built once for each batch of data.
+const SEARCH_KEY = /(No|Id|ID|Number|pan|gstin)$/;
+const searchIdx = new WeakMap();
+function searchIndex() {
+  let list = searchIdx.get(state.data);
+  if (list) return list;
+  list = [];
+  MOD_IDS.filter(m => can.view(m)).forEach(mod => {
+    const m = MODS[mod], auto = m.fields.find(x => x.type === 'auto');
+    const phones = m.fields.filter(x => x.type === 'phone'), nums = m.fields.filter(x => x.type === 'text' && SEARCH_KEY.test(x.key) && x.key !== m.title);
+    recs(mod).forEach(r => {
+      const title = titleOf(mod, r), code = auto ? fmtCode(mod, r[auto.key]) : '';
+      const words = [title, code, ...nums.map(x => r[x.key])].filter(Boolean).join(' \u0001 ').toLowerCase();
+      const digits = [...phones, ...nums].map(x => onlyDigits(r[x.key])).filter(Boolean).join(' ');
+      list.push({ mod, r, title, code, words, digits, t: title.toLowerCase() });
+    });
+  });
+  searchIdx.set(state.data, list);
+  return list;
+}
+function searchAll(q) {
+  q = q.trim().toLowerCase();
+  if (q.length < 2) return [];
+  const parts = q.split(/\s+/), d = onlyDigits(q), digitsOnly = d.length >= 3 && /^[\d\s+-]+$/.test(q);
+  return searchIndex().filter(x => digitsOnly ? x.digits.includes(d) || x.words.includes(q) : parts.every(p => x.words.includes(p)))
+    .map(x => ({ ...x, rank: x.t === q || x.code.toLowerCase() === q ? 0 : x.t.startsWith(q) ? 1 : 2 }))
+    .sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title));
+}
+// The second line under a result: its code, first phone number and the record it belongs to
+function searchSub(mod, r, code) {
+  const m = MODS[mod], ph = m.fields.find(x => x.type === 'phone' && r[x.key]);
+  const ln = m.list.map(k => fieldOf(mod, k)).find(x => x?.type === 'link' && x.to !== 'members' && r[x.key] && linkTitle(x.to, r[x.key]));
+  const other = m.list.map(k => fieldOf(mod, k)).find(x => x && x.key !== m.title && x.type !== 'auto' && x.type !== 'link' && x.type !== 'phone' && r[x.key] !== '' && r[x.key] != null && !Array.isArray(r[x.key]));
+  return [m.one, code, ph && r[ph.key], ln ? linkLabel(ln.to, r[ln.key]) : other ? plainVal(other, r[other.key]) : ''].filter(Boolean).join(' · ');
+}
+const MENU_ORDER = [...S.menu.flatMap(g => g.items), ...MOD_IDS];
+let gsQ = '', gsOpen = false, gsSeeAll = null;
+const GS_ICO = '<svg class="gs-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const searchBox = () => `<div class="gsearch no-print ${gsOpen ? 'open' : ''}" id="gs" role="search">
+  <button type="button" class="btn sm ghost gs-open" id="gsOpen" aria-label="Search everything" title="Search everything">${GS_ICO.replace('class="gs-ico" ', '').replace(/width="16" height="16"/, 'width="20" height="20"')}</button>
+  <div class="gs-box">${GS_ICO}<input type="search" id="gq" value="${esc(gsQ)}" placeholder="Search name, ID or phone" aria-label="Search everything: name, ID or phone" autocomplete="off" aria-controls="gsRes" aria-expanded="false"><button type="button" class="btn sm gs-close" id="gsClose">Close</button>
+  <div class="gs-res" id="gsRes" role="listbox" hidden></div></div></div>`;
+function wireSearch(caret) {
+  const box = $('#gs'), q = $('#gq'), res = $('#gsRes');
+  if (!box) return;
+  let hits = [];
+  const draw = () => {
+    gsQ = q.value; hits = searchAll(gsQ);
+    if (gsQ.trim().length < 2) { res.hidden = true; q.setAttribute('aria-expanded', 'false'); return; }
+    const by = {}; hits.forEach(h => (by[h.mod] = by[h.mod] || []).push(h));
+    const order = Object.keys(by).sort((a, b) => Math.min(...by[a].map(h => h.rank)) - Math.min(...by[b].map(h => h.rank)) || MENU_ORDER.indexOf(a) - MENU_ORDER.indexOf(b));
+    res.innerHTML = hits.length ? order.map(mod => `<div class="gs-grp"><span>${esc(MODS[mod].label)} <span class="num">${by[mod].length}</span></span>${by[mod].length > 5 ? `<a href="#m/${mod}" data-all="${mod}">See all</a>` : ''}</div>`
+      + by[mod].slice(0, 5).map(h => `<a class="gs-item" role="option" href="${recHref(mod, h.r.id)}">${navIcon(mod)}<span class="t"><b>${esc(h.title)}</b><span class="small muted">${esc(searchSub(mod, h.r, h.code))}</span></span></a>`).join('')).join('')
+      : `<p class="gs-empty">Nothing found for "${esc(gsQ.trim())}". Try part of a name, an ID such as FAM-9001, or a phone number.</p>`;
+    res.hidden = false; q.setAttribute('aria-expanded', 'true');
+  };
+  const close = () => { res.hidden = true; q.setAttribute('aria-expanded', 'false'); };
+  const openBox = () => { gsOpen = true; box.classList.add('open'); q.focus(); if (gsQ) draw(); };
+  const shut = () => { gsOpen = false; gsQ = ''; q.value = ''; box.classList.remove('open'); close(); };
+  $('#gsOpen').onclick = openBox;
+  $('#gsClose').onclick = shut;
+  q.oninput = () => { clearTimeout(draw.t); draw.t = setTimeout(draw, searchIdx.has(state.data) ? 60 : 0); };
+  q.onfocus = () => { if (q.value.trim().length >= 2) draw(); };
+  q.onkeydown = e => {
+    const items = $$('.gs-item', res), cur = items.findIndex(x => x.classList.contains('on'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (res.hidden || !items.length) return;
+      const n = (cur + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items.forEach((x, i) => x.classList.toggle('on', i === n)); items[n].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter') { const t = items[cur] || items[0]; if (t && !res.hidden) { e.preventDefault(); t.click(); } }
+    else if (e.key === 'Escape') { if (!res.hidden) close(); else shut(); }
+  };
+  res.onclick = e => {
+    const all = e.target.closest('[data-all]'); if (all) gsSeeAll = { mod: all.dataset.all, q: gsQ.trim() };
+    if (e.target.closest('a')) { gsOpen = false; gsQ = ''; close(); q.blur(); }
+  };
+  if (caret != null || gsOpen) { q.focus(); if (caret != null) try { q.setSelectionRange(caret, caret); } catch {} if (gsQ) draw(); }
+}
+// Close the results when clicking elsewhere; "/" jumps to the search box
+document.addEventListener('click', e => { if (!e.target.closest('#gs')) { const r = $('#gsRes'); if (r && !r.hidden) { r.hidden = true; $('#gq')?.setAttribute('aria-expanded', 'false'); } } });
+document.addEventListener('keydown', e => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]') || $('#dlg').open) return;
+  const q = $('#gq'); if (!q) return;
+  e.preventDefault(); if (getComputedStyle(q).display === 'none' || !q.offsetParent) $('#gsOpen')?.click(); else q.focus();
+});
+
+/* ---------- install on the phone, and work without signal ---------- */
+// The service worker (sw.js) keeps a copy of the app so it opens offline; Firestore keeps the data and queues changes.
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(e => console.warn(e)));
+let installEvt = null;
+const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); installEvt = e;
+  const share = $('#share'); if (!share || $('#install')) return;
+  share.insertAdjacentHTML('beforebegin', installBtn()); $('#install')?.addEventListener('click', installApp);
+});
+window.addEventListener('appinstalled', () => { installEvt = null; $('#install')?.remove(); toast('Installed. Open it from your home screen.'); });
+const installBtn = () => installEvt && !standalone() ? `<button class="btn sm ghost share-btn" id="install" title="Install the app on this device"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M5 21h14"/></svg><span>Install</span></button>` : '';
+async function installApp() {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch {}
+  installEvt = null; $('#install')?.remove();
+}
+window.addEventListener('offline', () => { const b = $('#netOff'); if (b) b.hidden = false; });
+window.addEventListener('online', () => { const b = $('#netOff'); if (b) b.hidden = true; if (state.ready) toast('Back online. Changes made offline are uploading.'); });
+
 // Share: the phone's share sheet where there is one, otherwise copy the app link.
 const appLink = () => CFG.appUrl || location.origin + location.pathname;
 async function shareApp() {
@@ -996,6 +1211,8 @@ const dayMs = (iso, end) => { if (!iso) return null; const d = new Date(iso + 'T
 function viewList(main, mod) {
   const m = MODS[mod];
   const ui = listUi[mod] = listUi[mod] || { q: '', f: {}, from: '', to: '', sort: m.sort || [m.list[0], 'asc'] };
+  if (gsSeeAll?.mod === mod) { ui.q = gsSeeAll.q; gsSeeAll = null; }
+  if (listPreset?.mod === mod) { ui.f = { ...ui.f, ...listPreset.f }; listPreset = null; }
   const cols = m.list.map(k => fieldOf(mod, k)).filter(Boolean);
   const extras = LIST_EXTRAS[mod] || [];
   const filters = (m.filters || []).map(k => fieldOf(mod, k)).filter(Boolean);
@@ -1004,19 +1221,25 @@ function viewList(main, mod) {
     // The list's options plus any other value records already use (older or imported values)
     return [...new Set([...choicesOf(mod, fl), ...recs(mod).map(r => r[fl.key]).filter(v => typeof v === 'string' && v)])].map(c => [c, c]);
   };
+  const nF = Object.values(ui.f).filter(Boolean).length + (ui.from || ui.to ? 1 : 0);
   main.innerHTML = `
     <div class="section-head"><div><h1>${esc(m.label)}</h1></div>
       <div class="row-actions no-print">${can.add(mod) ? `<button class="btn primary" id="add">+ Add ${esc(m.one)}</button>` : ''}${can.download(mod) ? '<button class="btn" id="xls">Download Excel</button>' : ''}</div></div>
     <div class="filters no-print"><input type="search" id="q" placeholder="Search ${esc(m.label.toLowerCase())}" value="${esc(ui.q)}" aria-label="Search">
+      ${filters.length || m.dateFilter ? `<button type="button" class="btn flt-tog" id="fltTog" aria-expanded="${!!ui.showF}" aria-controls="fltMore">Filters${nF ? ` <span class="flt-n num">${nF}</span>` : ''}</button>` : ''}
+      <select class="sort-pick" id="sortPick" aria-label="Sort by">${cols.map(c => ['asc', 'desc'].map(d => `<option value="${c.key}|${d}" ${ui.sort[0] === c.key && ui.sort[1] === d ? 'selected' : ''}>Sort: ${esc(c.label)} ${d === 'asc' ? '↑' : '↓'}</option>`).join('')).join('')}</select>
+      <div class="flt-more ${ui.showF ? 'show' : ''}" id="fltMore">
       ${filters.map(fl => `<select data-f="${fl.key}" aria-label="${esc(fl.label)}"><option value="">${esc(fl.label)}: all</option>${optsFor(fl).map(([v, t]) => `<option value="${esc(v)}" ${ui.f[fl.key] === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`).join('')}
       ${m.dateFilter ? `<span class="dates"><label for="dFrom">Added from</label><input type="date" id="dFrom" value="${esc(ui.from)}" max="${todayISO()}"><label for="dTo">to</label><input type="date" id="dTo" value="${esc(ui.to)}" max="${todayISO()}"></span>` : ''}
-      ${Object.values(ui.f).some(Boolean) || ui.q || ui.from || ui.to ? '<button class="btn sm ghost" id="clr">Clear</button>' : ''}</div>
+      </div>${Object.values(ui.f).some(Boolean) || ui.q || ui.from || ui.to ? '<button class="btn sm ghost" id="clr">Clear</button>' : ''}</div>
     <div id="sums"></div>
-    <div class="tbl-wrap"><table><thead><tr>${cols.map(c => `<th data-sort="${c.key}" class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${esc(c.label)}${ui.sort[0] === c.key ? (ui.sort[1] === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('')}${extras.map(x => `<th class="r">${esc(x.label)}</th>`).join('')}<th class="no-print"></th></tr></thead><tbody id="rows"></tbody></table></div>
+    <div class="tbl-wrap as-cards"><table><thead><tr>${cols.map(c => `<th data-sort="${c.key}" class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${esc(c.label)}${ui.sort[0] === c.key ? (ui.sort[1] === 'asc' ? ' ↑' : ' ↓') : ''}</th>`).join('')}${extras.map(x => `<th class="r">${esc(x.label)}</th>`).join('')}<th class="no-print"></th></tr></thead><tbody id="rows"></tbody></table></div>
     <div class="count" id="count"></div>`;
   const draw = () => {
     const all = filtered(mod, ui), rows = all.slice(0, ui.limit || LIST_PAGE), more = all.length - rows.length;
-    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.id)}">${cols.map(c => `<td class="${['money', 'num'].includes(c.type) ? 'r' : ''}">${show(mod, c, r[c.key], { plain: true })}</td>`).join('')}${extras.map(x => `<td class="r num">${esc(x.val(r))}</td>`).join('')}
+    // Each cell carries its column name, so on a phone the rows can be shown as cards
+    const cell = (c, html, cls) => `<td class="${cls}${c.key === m.title ? ' c-title' : ''}${html === '' ? ' c-empty' : ''}" data-label="${esc(c.label)}">${html}</td>`;
+    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.id)}">${cols.map(c => cell(c, show(mod, c, r[c.key], { plain: true }), ['money', 'num'].includes(c.type) ? 'r' : '')).join('')}${extras.map(x => cell(x, esc(x.val(r)), 'r num')).join('')}
       <td class="acts no-print">${rowBtns(mod, r) ? `<span class="row-btns">${rowBtns(mod, r)}</span>` : ''}<a class="btn sm ghost" href="${recHref(mod, r.id)}" onclick="event.stopPropagation()">View</a>${can.edit(mod) ? `<button class="btn sm ghost" data-edit="${esc(r.id)}">Edit</button>` : ''}</td></tr>`).join('')
       + (more > 0 ? `<tr class="more-row no-print"><td colspan="${cols.length + extras.length + 1}"><button type="button" class="btn sm" id="more">Show ${Math.min(LIST_PAGE, more)} more</button> <span class="small muted">${more} more not shown yet. Search or filter to find one quickly.</span></td></tr>` : '')
       : `<tr><td colspan="${cols.length + extras.length + 1}" class="empty">${recs(mod).length ? 'Nothing matches these filters.' : `No ${esc(m.label.toLowerCase())} yet.`}</td></tr>`;
@@ -1028,6 +1251,8 @@ function viewList(main, mod) {
   $('#q', main).oninput = e => { ui.q = e.target.value; ui.limit = 0; clearTimeout(draw.t); draw.t = setTimeout(draw, recs(mod).length > 500 ? 200 : 0); };
   $$('[data-f]', main).forEach(s => s.onchange = () => { ui.f[s.dataset.f] = s.value; ui.limit = 0; viewList(main, mod); });
   $('#clr', main)?.addEventListener('click', () => { ui.q = ''; ui.f = {}; ui.from = ''; ui.to = ''; ui.limit = 0; viewList(main, mod); });
+  $('#fltTog', main)?.addEventListener('click', e => { ui.showF = !ui.showF; $('#fltMore', main).classList.toggle('show', ui.showF); e.currentTarget.setAttribute('aria-expanded', String(ui.showF)); });
+  $('#sortPick', main).onchange = e => { ui.sort = e.target.value.split('|'); viewList(main, mod); };
   ['dFrom', 'dTo'].forEach(idn => $('#' + idn, main)?.addEventListener('change', e => { ui[idn === 'dFrom' ? 'from' : 'to'] = e.target.value; ui.limit = 0; viewList(main, mod); }));
   $$('th[data-sort]', main).forEach(th => th.onclick = () => { const k = th.dataset.sort; ui.sort = [k, ui.sort[0] === k && ui.sort[1] === 'asc' ? 'desc' : 'asc']; viewList(main, mod); });
   $('#rows', main).onclick = e => {
@@ -1078,6 +1303,7 @@ function viewRecord(main, mod, id) {
     ${printHead(mod)}
     <div class="section-head"><div><h1>${esc(titleOf(mod, r))}</h1><p class="small">${esc(m.one)}${r.updatedAt ? ` · last changed ${esc(fmtWhen(r.updatedAt))}${r.updatedBy ? ' by ' + esc(memberName(r.updatedBy)) : ''}` : ''}</p></div>
       <div class="row-actions no-print">${can.edit(mod) ? '<button class="btn primary" id="edit">Edit</button>' : ''}${can.del(mod) ? '<button class="btn danger" id="del">Delete</button>' : ''}${can.print(mod) ? '<button class="btn" onclick="print()">Print</button>' : ''}${mod === 'receipts' && can.print(mod) ? '<button class="btn" id="thermal">Thermal print</button>' : ''}</div></div>
+    ${recSummary(mod, r)}
     ${groups.map((gr, i) => gr.label && groups.length > 1 ? `<div class="dsec-head"><h2>${esc(gr.label)}</h2>${mod === 'beneficiaries' && gr.label === 'SIR voter list' ? `<a class="btn sm no-print" href="${SIR_2002_URL}" target="_blank" rel="noopener">Check Name in SIR 2002 Voter List ↗</a>` : ''}</div>${dl(gr.fields)}` : dl(gr.fields)).join('')}
     ${eligSection(mod, r)}
     ${fileFields.map(x => `<div class="dsec-head"><h2>${esc(x.label)}</h2></div><div class="files" data-files="${x.key}" style="margin-bottom:18px"><span class="muted small">Loading…</span></div>`).join('')}
@@ -1087,10 +1313,52 @@ function viewRecord(main, mod, id) {
   $('#del', main)?.addEventListener('click', () => confirmDelete(mod, id));
   $('#thermal', main)?.addEventListener('click', () => thermalPrint(r));
   main.onclick = e => {
+    const qa = e.target.closest('[data-quick]'); if (qa) { const q = QUICK[mod].find(x => x.mod === qa.dataset.quick); return openForm(q.mod, null, q.preset(r)); }
     const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, om === 'beneficiaries' && key === 'family' ? benPreset(id) : om === 'applications' && key === 'beneficiary' ? { beneficiary: id, family: r.family || '' } : { [key]: id }); }
     const ed = e.target.closest('[data-editrel]'); if (ed) { const [om, rid] = ed.dataset.editrel.split('|'); return openForm(om, rid); }
   };
   if (fileFields.length) loadFiles(main, mod, id, fileFields);
+}
+/* ---------- record summary bar: the key facts and quick actions under the title ---------- */
+// Quick "+ Add" buttons, pre-linked to this record
+const QUICK = {
+  works: [{ mod: 'progressUpdates', label: 'Progress update', preset: r => ({ work: r.id }) }, { mod: 'bills', label: 'Bill', preset: r => ({ work: r.id }) }],
+  families: [{ mod: 'beneficiaries', label: 'Family member', preset: r => benPreset(r.id) }],
+  beneficiaries: [{ mod: 'applications', label: 'Application', preset: r => ({ beneficiary: r.id, family: r.family || '' }) }],
+  donors: [{ mod: 'donorVisits', label: 'Visit', preset: r => ({ donor: r.id }) }, { mod: 'receipts', label: 'Receipt', preset: r => ({ donor: r.id }) }],
+  citizenRequests: [{ mod: 'works', label: 'Work', preset: r => ({ mohalla: r.mohalla || '', workName: r.title || '' }) }],
+  mohallas: [{ mod: 'works', label: 'Work', preset: r => ({ mohalla: r.id }) }, { mod: 'families', label: 'Family', preset: r => ({ mohalla: r.id }) }]
+};
+// A mobile number as WhatsApp wants it: country code, no spaces (10 digits are taken as Indian)
+const waNumber = v => { let d = onlyDigits(v); if (d.length === 10) d = '91' + d; return d.length >= 11 ? d : ''; };
+const SUM_ICO = {
+  call: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+  wa: '<path d="M3 21l1.7-5.1A8.5 8.5 0 1 1 8.1 19.3z"/><path d="M9 9.5c.3 1.6 1.9 3.9 4.3 4.9l1.2-1.2 2 .9c-.2 1-1 1.9-2 1.9-3.6-.2-6.9-3.4-7.1-7 0-1 .9-1.8 1.9-2l.9 2z"/>'
+};
+const sumIco = k => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SUM_ICO[k]}</svg>`;
+function recSummary(mod, r) {
+  const m = MODS[mod], t = todayISO(), F = k => fieldOf(mod, k);
+  const facts = [];
+  const auto = m.fields.find(x => x.type === 'auto');
+  if (auto && r[auto.key] !== '' && r[auto.key] != null) facts.push([auto.label, `<span class="num">${esc(fmtCode(mod, r[auto.key]))}</span>`]);
+  if (F('status') && r.status) facts.push(['Status', show(mod, F('status'), r.status)]);
+  if (m.progressKey && F(m.progressKey)) facts.push([F(m.progressKey).label, progBar(r[m.progressKey])]);
+  if (m.dueKey && r[m.dueKey]) {
+    const open = !m.openWhen || m.openWhen.includes(r.status), days = Math.round((Date.parse(t) - Date.parse(r[m.dueKey])) / 864e5);
+    facts.push([F(m.dueKey).label, `${esc(fmtDate(r[m.dueKey]))}${open && days > 0 ? ` <span class="pill t-late">Late by ${days} day${days === 1 ? '' : 's'}</span>` : ''}`]);
+  }
+  m.fields.filter(x => x.type === 'money' && num(r[x.key])).slice(0, 3).forEach(x => facts.push([x.label, `<span class="num sum-money">${fmtMoney(r[x.key])}</span>`]));
+  if (mod === 'families') facts.push(['Members', `<span class="num">${famMembers(r.id).length}</span>`]);
+  const ph = m.fields.find(x => x.type === 'phone' && onlyDigits(r[x.key]).length >= 10);
+  const acts = [];
+  if (ph) {
+    acts.push(`<a class="btn" href="tel:${esc(String(r[ph.key]).replace(/[^\d+]/g, ''))}" title="Call ${esc(r[ph.key])}">${sumIco('call')}Call</a>`);
+    if (waNumber(r[ph.key])) acts.push(`<a class="btn" href="https://wa.me/${waNumber(r[ph.key])}" target="_blank" rel="noopener" title="WhatsApp ${esc(r[ph.key])}">${sumIco('wa')}WhatsApp</a>`);
+  }
+  (QUICK[mod] || []).filter(q => can.add(q.mod)).forEach(q => acts.push(`<button type="button" class="btn" data-quick="${q.mod}">+ ${esc(q.label)}</button>`));
+  if (!facts.length && !acts.length) return '';
+  return `<section class="rec-sum">${facts.length ? `<div class="rs-facts">${facts.map(([l, v]) => `<div><span class="rs-l">${esc(l)}</span><span class="rs-v">${v}</span></div>`).join('')}</div>` : ''}
+    ${acts.length ? `<div class="rs-acts no-print">${acts.join('')}</div>` : ''}</section>`;
 }
 const memberName = email => (state.members.find(m => m.email === email) || {}).name || email;
 const fmtWhen = t => { const d = new Date(t); return isNaN(d) ? '' : `${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}, ${d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}`; };
@@ -1460,7 +1728,7 @@ function confirmDelete(mod, id) {
 // Overview card with KPI tiles and chart cards. Each chart card can switch to a table view.
 const CHART_COLORS = ['#6d9be6', '#ec8a86', '#9c86e8', '#6dbf91', '#f0bf62', '#eb9cbf', '#64c9d3', '#aab2c0', '#7a93c4', '#d49a6a'];
 const KPI_TONES = ['#7357d8', '#2f9465', '#c98a12', '#d0524c', '#3b6fd6', '#c95b8c', '#1f9fab', '#4a6896', '#b06a2c'];
-const dashUi = { hidden: false, tables: new Set(), at: Date.now() };
+const dashUi = { hidden: false, tables: new Set(), at: Date.now(), moh: '', fy: '' };
 function donutSvg(rows, total, unit) {
   const r = 52, c = 2 * Math.PI * r, sum = rows.reduce((s, x) => s + x.n, 0) || 1;
   let off = 0;
@@ -1484,13 +1752,97 @@ function chartCard(id, title, sub, kind, rows, o = {}) {
 }
 const listCard = (title, items, empty) => `<section class="ccard"><div class="cc-head"><h3>${esc(title)}</h3></div>${items.length ? `<div class="list">${items.join('')}</div>` : `<p class="empty">${esc(empty)}</p>`}</section>`;
 
+/* ---------- dashboard filter (Mohalla and Financial Year) and the "Needs attention" box ---------- */
+// Which mohalla a record belongs to, followed through the record it is linked to where it has no Mohalla of its own.
+// Donors, donor visits, contractors and employees belong to no mohalla, so they are left out while one is chosen.
+const workMoh = id => byId('works', id)?.mohalla;
+const famMoh = id => byId('families', id)?.mohalla;
+const appMoh = a => a && famMoh(a.family || byId('beneficiaries', a.beneficiary)?.family);
+const DASH_MOH = {
+  mohallas: r => r.id, works: r => r.mohalla, citizenRequests: r => r.mohalla, families: r => r.mohalla, referrals: r => r.mohalla, tasks: r => r.mohalla,
+  progressUpdates: r => workMoh(r.work), bills: r => workMoh(r.work), beneficiaries: r => famMoh(r.family), applications: appMoh,
+  receipts: r => workMoh(r.project), vouchers: r => workMoh(r.project) || appMoh(byId('applications', r.application))
+};
+// The date that places a record in a financial year, when it has no Financial Year of its own ('' = date added)
+const DASH_DATE = { works: 'startDate', progressUpdates: 'updateDate', bills: 'submittedDate', citizenRequests: '', families: '', beneficiaries: '', applications: 'appliedDate',
+  referrals: 'referredDate', donors: '', donorVisits: 'visitDate', receipts: 'receiptDate', vouchers: 'voucherDate', tasks: 'dueDate' };
+const isoOf = v => typeof v === 'number' && v > 0 ? new Date(v - new Date(v).getTimezoneOffset() * 6e4).toISOString().slice(0, 10) : typeof v === 'string' ? v.slice(0, 10) : '';
+// A date's financial year: from the From and To dates in Settings → Master → Financial Year where set, otherwise April to March (2026-27).
+function fyOf(iso) {
+  if (!iso) return '';
+  for (const y of masterList('financialYear')) { const d = masterDetail('financialYear', y); if (d?.fromDate && d?.toDate && iso >= d.fromDate && iso <= d.toDate) return y; }
+  const yr = +iso.slice(0, 4), mo = +iso.slice(5, 7), s = mo >= 4 ? yr : yr - 1;
+  return `${s}-${String(s + 1).slice(2)}`;
+}
+function dashRecs(mod) {
+  let list = recs(mod);
+  if (dashUi.moh) { const f = DASH_MOH[mod]; list = f ? list.filter(r => f(r) === dashUi.moh) : []; }
+  if (dashUi.fy && mod !== 'mohallas' && mod in DASH_DATE) {
+    const k = DASH_DATE[mod], hasFy = !!fieldOf(mod, 'financialYear');
+    list = list.filter(r => (hasFy && r.financialYear ? r.financialYear : fyOf(isoOf(k ? r[k] : r.createdAt))) === dashUi.fy);
+  }
+  return list;
+}
+function dashFilterBar() {
+  const mohs = can.view('mohallas') ? [...recs('mohallas')].sort((a, b) => titleOf('mohallas', a).localeCompare(titleOf('mohallas', b))) : [];
+  const fys = [...new Set([...masterList('financialYear'), ...['works', 'receipts', 'vouchers'].flatMap(m => recs(m).map(r => r.financialYear)).filter(v => typeof v === 'string' && v), fyOf(todayISO())])].sort().reverse();
+  const on = dashUi.moh || dashUi.fy;
+  return `<div class="dash-filters no-print">
+    ${mohs.length ? `<select class="field" data-dash="moh" aria-label="Mohalla"><option value="">All mohallas</option>${mohs.map(x => `<option value="${esc(x.id)}" ${dashUi.moh === x.id ? 'selected' : ''}>${esc(titleOf('mohallas', x))}</option>`).join('')}</select>` : ''}
+    <select class="field" data-dash="fy" aria-label="Financial year"><option value="">All years</option>${fys.map(y => `<option value="${esc(y)}" ${dashUi.fy === y ? 'selected' : ''}>FY ${esc(y)}</option>`).join('')}</select>
+    ${on ? '<button type="button" class="btn sm ghost" id="dClear">Clear</button>' : ''}
+    ${on ? `<span class="small muted">Showing ${[dashUi.moh && esc(linkTitle('mohallas', dashUi.moh)), dashUi.fy && 'FY ' + esc(dashUi.fy)].filter(Boolean).join(', ')}.</span><span class="small muted dash-how" title="${dashUi.fy ? 'Works, receipts and vouchers go by their Financial Year; other records by their date, or the date they were added. ' : ''}${dashUi.moh ? 'Donations count those linked to a work in this mohalla; donor follow-ups are left out.' : ''}">ⓘ How this is counted</span>` : ''}
+  </div>${on ? `<p class="print-only small">Filtered: ${[dashUi.moh && esc(linkTitle('mohallas', dashUi.moh)), dashUi.fy && 'FY ' + esc(dashUi.fy)].filter(Boolean).join(', ')}</p>` : ''}`;
+}
+// Opening a list from the filtered dashboard starts that list with the same Mohalla and Financial Year, where it has those filters
+let listPreset = null;
+function dashListPreset(hash) {
+  const mod = (hash.match(/^#m\/([^/]+)$/) || [])[1];
+  if (!mod || !MODS[mod] || !(dashUi.moh || dashUi.fy)) return;
+  const fl = MODS[mod].filters || [], f = {};
+  if (dashUi.moh && fl.includes('mohalla')) f.mohalla = dashUi.moh;
+  if (dashUi.fy && fl.includes('financialYear')) f.financialYear = dashUi.fy;
+  if (Object.keys(f).length) listPreset = { mod, f };
+}
+function needsAttention(R, t) {
+  const ago = n => addDays(t, -n), items = [];
+  const add = (id, mod, tone, text, list, sub, href) => { if (list.length && can.view(mod)) items.push({ id, mod, tone, text: text(list.length), list, sub, href: href || '#m/' + mod }); };
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const openW = R('works').filter(w => MODS.works.openWhen.includes(w.status));
+  add('works-late', 'works', 'late', n => `${plural(n, 'work is', 'works are')} past the target date`,
+    openW.filter(w => w.targetDate && w.targetDate < t).sort((a, b) => a.targetDate.localeCompare(b.targetDate)), w => `${linkTitle('mohallas', w.mohalla) || 'No mohalla'} · target ${fmtDate(w.targetDate)}`);
+  // In progress, but no progress update for 30 days
+  const lastUpd = w => linked('progressUpdates', 'work', w.id).reduce((m, u) => u.updateDate > m ? u.updateDate : m, w.startDate || '');
+  add('works-quiet', 'works', 'hold', n => `${plural(n, 'work has', 'works have')} had no progress update for 30 days`,
+    can.view('progressUpdates') ? openW.filter(w => w.status === 'In Progress' && lastUpd(w) && lastUpd(w) < ago(30)).sort((a, b) => lastUpd(a).localeCompare(lastUpd(b))) : [], w => `Last update ${fmtDate(lastUpd(w))}`);
+  add('tasks-late', 'tasks', 'late', n => `${plural(n, 'task is', 'tasks are')} overdue`,
+    R('tasks').filter(x => MODS.tasks.openWhen.includes(x.status) && x.dueDate && x.dueDate < t).sort((a, b) => a.dueDate.localeCompare(b.dueDate)), x => `${linkTitle('employees', x.assignedTo) || 'Unassigned'} · due ${fmtDate(x.dueDate)}`);
+  add('apps-wait', 'applications', 'hold', n => `${plural(n, 'application has', 'applications have')} waited more than 15 days`,
+    R('applications').filter(a => ['Submitted', 'Under Verification'].includes(a.status) && a.appliedDate && a.appliedDate <= ago(15)).sort((a, b) => a.appliedDate.localeCompare(b.appliedDate)), a => `${a.status} · applied ${fmtDate(a.appliedDate)}`);
+  add('bills-wait', 'bills', 'hold', n => `${plural(n, 'bill has', 'bills have')} waited more than 15 days for payment`,
+    R('bills').filter(x => ['Submitted', 'Verified'].includes(x.status) && x.submittedDate && x.submittedDate <= ago(15)).sort((a, b) => a.submittedDate.localeCompare(b.submittedDate)), x => `${fmtMoney(x.netAmount) || 'No amount'} · submitted ${fmtDate(x.submittedDate)}`);
+  add('req-new', 'citizenRequests', 'hold', n => `${plural(n, 'citizen request is', 'citizen requests are')} still New after 7 days`,
+    R('citizenRequests').filter(x => x.status === 'New' && isoOf(x.createdAt) && isoOf(x.createdAt) <= ago(7)), x => `${linkTitle('mohallas', x.mohalla) || 'No mohalla'} · added ${fmtDate(isoOf(x.createdAt))}`);
+  if (!dashUi.moh) add('donor-due', 'donorVisits', 'progress', n => `${plural(n, 'donor follow-up is', 'donor follow-ups are')} due today or earlier`,
+    R('donorVisits').filter(v => v.nextFollowUp && v.nextFollowUp <= t && !['Collected', 'Not Interested'].includes(v.outcome)).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)), v => `${linkTitle('donors', v.donor) || 'No donor'} · ${fmtDate(v.nextFollowUp)}`);
+  if (!items.length) return `<section class="attn attn-ok"><span class="attn-dot t-done"></span><b>Nothing needs attention right now.</b><span class="small muted">Late works, overdue tasks and long waits will show here.</span></section>`;
+  const total = items.reduce((s, x) => s + x.list.length, 0);
+  return `<section class="attn"><div class="attn-head"><h2>Needs attention</h2><span class="pill t-late">${total}</span></div>
+    ${items.map(x => { const open = openSecs.has('att-' + x.id); return `<div class="attn-row"><div class="attn-line"><span class="attn-dot t-${x.tone}"></span><span class="attn-t">${esc(x.text)}</span>
+      <button type="button" class="btn sm ghost" data-att="${x.id}" aria-expanded="${open}">${open ? 'Hide' : 'Show'}</button></div>
+      ${open ? `<div class="attn-list">${x.list.slice(0, 6).map(r => `<a class="list-row" href="${recHref(x.mod, r.id)}"><span class="t"><b>${esc(titleOf(x.mod, r))}</b><span class="small muted">${esc(x.sub(r))}</span></span></a>`).join('')}
+        ${x.list.length > 6 ? `<a class="small" href="${x.href}">and ${x.list.length - 6} more in ${esc(MODS[x.mod].label)}</a>` : ''}</div>` : ''}</div>`; }).join('')}</section>`;
+}
+
 function viewDashboard(main) {
   const t = todayISO(), soon = addDays(t, 30);
-  const W = recs('works');
+  const cache = {}, R = mod => cache[mod] || (cache[mod] = dashRecs(mod));
+  const filtering = !!(dashUi.moh || dashUi.fy);
+  const W = R('works');
   const workOpen = w => MODS.works.openWhen.includes(w.status);
   const sum = (list, k) => list.reduce((s, r) => s + num(r[k]), 0);
-  const count = (mod, k, vals) => recs(mod).filter(r => vals.includes(r[k])).length;
-  const tasksOpen = recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status));
+  const count = (mod, k, vals) => R(mod).filter(r => vals.includes(r[k])).length;
+  const tasksOpen = R('tasks').filter(x => MODS.tasks.openWhen.includes(x.status));
   const late = (list, k) => list.filter(x => x[k] && x[k] < t);
   const ICO = {
     works: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',
@@ -1506,38 +1858,38 @@ function viewDashboard(main) {
   let ti = 0;
   const kpi = (ico, label, value, sub, href) => { const c = KPI_TONES[ti++ % KPI_TONES.length]; return `<a class="kpi2" href="${href}" style="--k:${c}"><span class="k-ico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[ico]}</svg></span><span class="k-txt"><span class="label">${esc(label)}</span><span class="value num">${value}</span>${sub ? `<span class="sub">${sub}</span>` : ''}</span></a>`; };
   const byField = (mod, key, opts = {}) => {
-    const fld = fieldOf(mod, key), list = recs(mod).filter(opts.filter || (() => true));
+    const fld = fieldOf(mod, key), list = R(mod).filter(opts.filter || (() => true));
     const names = [...new Set([...choicesOf(mod, fld), ...list.map(r => r[key]).filter(Boolean)])];
     return names.map((s, i) => { const rs = list.filter(r => r[key] === s); const n = opts.amount ? sum(rs, opts.amount) : rs.length; return { label: s, n, show: opts.amount ? fmtMoney(n) : fmtNum(n), c: CHART_COLORS[i % CHART_COLORS.length], href: `#m/${mod}` }; }).filter(x => x.n);
   };
   const rowLink = (mod, r, right) => `<a class="list-row" href="${recHref(mod, r.id)}"><span class="t"><b>${esc(titleOf(mod, r))}</b><span class="small muted">${right[0]}</span></span>${right[1] || ''}</a>`;
   const dueWorks = W.filter(w => workOpen(w) && w.targetDate && w.targetDate <= soon).sort((a, b) => a.targetDate.localeCompare(b.targetDate)).slice(0, 8);
-  const recentUpd = [...recs('progressUpdates')].sort((a, b) => (b.updateDate || '').localeCompare(a.updateDate || '')).slice(0, 6);
-  const followUps = recs('donorVisits').filter(v => v.nextFollowUp && v.nextFollowUp <= soon && !['Collected', 'Not Interested'].includes(v.outcome)).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 6);
-  const byMohalla = recs('mohallas').map(mh => { const ws = W.filter(w => w.mohalla === mh.id); return { label: mh.name || '(unnamed)', n: ws.length ? ws.reduce((s, w) => s + num(w.progress), 0) / ws.length : 0, cnt: ws.length, href: recHref('mohallas', mh.id) }; })
+  const recentUpd = [...R('progressUpdates')].sort((a, b) => (b.updateDate || '').localeCompare(a.updateDate || '')).slice(0, 6);
+  const followUps = R('donorVisits').filter(v => v.nextFollowUp && v.nextFollowUp <= soon && !['Collected', 'Not Interested'].includes(v.outcome)).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 6);
+  const byMohalla = R('mohallas').map(mh => { const ws = W.filter(w => w.mohalla === mh.id); return { label: mh.name || '(unnamed)', n: ws.length ? ws.reduce((s, w) => s + num(w.progress), 0) / ws.length : 0, cnt: ws.length, href: recHref('mohallas', mh.id) }; })
     .filter(x => x.cnt).sort((a, b) => b.n - a.n).map(x => ({ ...x, pct: x.n, show: `${Math.round(x.n)}%`, c: CHART_COLORS[0] }));
-  const receiptsOk = recs('receipts').filter(x => x.status !== 'Cancelled');
+  const receiptsOk = R('receipts').filter(x => x.status !== 'Cancelled');
   const money = [
     { label: 'Works sanctioned', n: sum(W, 'sanctionedAmount'), href: '#m/works' },
     { label: 'Works spending', n: sum(W, 'expenditure'), href: '#m/works' },
-    { label: 'Bills paid', n: sum(recs('bills').filter(b => b.status === 'Paid'), 'netAmount'), href: '#m/bills' },
+    { label: 'Bills paid', n: sum(R('bills').filter(b => b.status === 'Paid'), 'netAmount'), href: '#m/bills' },
     { label: 'Donations', n: sum(receiptsOk, 'amount'), href: '#m/receipts' },
-    { label: 'Vouchers paid', n: sum(recs('vouchers').filter(v => v.status === 'Paid'), 'amount'), href: '#m/vouchers' },
-    { label: 'Aid disbursed', n: sum(recs('applications').filter(a => a.status === 'Disbursed'), 'amountApproved'), href: '#m/applications' },
+    { label: 'Vouchers paid', n: sum(R('vouchers').filter(v => v.status === 'Paid'), 'amount'), href: '#m/vouchers' },
+    { label: 'Aid disbursed', n: sum(R('applications').filter(a => a.status === 'Disbursed'), 'amountApproved'), href: '#m/applications' },
     // Cash in hand: the opening balance from Settings plus cash donations, less cash vouchers paid
-    org().cashOpening !== '' && org().cashOpening != null && can.view('receipts') && can.view('vouchers') && { label: 'Cash in hand', n: num(org().cashOpening) + sum(receiptsOk.filter(x => x.paymentMode === 'Cash'), 'amount') - sum(recs('vouchers').filter(v => v.status === 'Paid' && v.paymentMode === 'Cash'), 'amount'), href: '#m/receipts' }
+    org().cashOpening !== '' && org().cashOpening != null && can.view('receipts') && can.view('vouchers') && { label: 'Cash in hand', n: num(org().cashOpening) + sum(receiptsOk.filter(x => x.paymentMode === 'Cash'), 'amount') - sum(R('vouchers').filter(v => v.status === 'Paid' && v.paymentMode === 'Cash'), 'amount'), href: '#m/receipts' }
   ].filter(Boolean).map((x, i) => ({ ...x, show: fmtMoney(x.n), c: CHART_COLORS[i % CHART_COLORS.length] }));
   const show = m => can.view(m);
   const updated = new Date(dashUi.at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   const kpis = [
     show('works') && kpi('works', 'Total works', fmtNum(W.length), `${count('works', 'status', ['In Progress'])} in progress · ${count('works', 'status', ['Completed'])} completed`, '#m/works'),
     show('works') && kpi('money', 'Sanctioned', fmtMoney(sum(W, 'sanctionedAmount')), `${fmtMoney(sum(W, 'expenditure'))} spent`, '#m/works'),
-    show('bills') && kpi('bill', 'Bills paid', fmtMoney(sum(recs('bills').filter(b => b.status === 'Paid'), 'netAmount')), `${count('bills', 'status', ['Submitted', 'Verified'])} waiting`, '#m/bills'),
-    show('citizenRequests') && kpi('req', 'Open requests', fmtNum(count('citizenRequests', 'status', ['New', 'Under Review'])), `of ${recs('citizenRequests').length}`, '#m/citizenRequests'),
-    show('families') && kpi('family', 'Families', fmtNum(recs('families').length), `${recs('beneficiaries').length} beneficiaries`, '#m/families'),
+    show('bills') && kpi('bill', 'Bills paid', fmtMoney(sum(R('bills').filter(b => b.status === 'Paid'), 'netAmount')), `${count('bills', 'status', ['Submitted', 'Verified'])} waiting`, '#m/bills'),
+    show('citizenRequests') && kpi('req', 'Open requests', fmtNum(count('citizenRequests', 'status', ['New', 'Under Review'])), `of ${R('citizenRequests').length}`, '#m/citizenRequests'),
+    show('families') && kpi('family', 'Families', fmtNum(R('families').length), `${R('beneficiaries').length} beneficiaries`, '#m/families'),
     show('applications') && kpi('app', 'Pending applications', fmtNum(count('applications', 'status', ['Submitted', 'Under Verification', 'Approved'])), `${count('applications', 'status', ['Disbursed'])} disbursed`, '#m/applications'),
-    show('receipts') && kpi('heart', 'Donations', fmtMoney(sum(receiptsOk, 'amount')), `${recs('donors').length} donors`, '#m/receipts'),
-    show('vouchers') && kpi('voucher', 'Vouchers paid', fmtMoney(sum(recs('vouchers').filter(v => v.status === 'Paid'), 'amount')), `${count('vouchers', 'status', ['Draft', 'Approved'])} waiting`, '#m/vouchers'),
+    show('receipts') && kpi('heart', 'Donations', fmtMoney(sum(receiptsOk, 'amount')), `${filtering ? new Set(receiptsOk.map(x => x.donor).filter(Boolean)).size : R('donors').length} donors`, '#m/receipts'),
+    show('vouchers') && kpi('voucher', 'Vouchers paid', fmtMoney(sum(R('vouchers').filter(v => v.status === 'Paid'), 'amount')), `${count('vouchers', 'status', ['Draft', 'Approved'])} waiting`, '#m/vouchers'),
     show('tasks') && kpi('task', 'Open tasks', fmtNum(tasksOpen.length), `${late(tasksOpen, 'dueDate').length} overdue`, '#m/tasks')
   ].filter(Boolean).join('');
   const charts = [
@@ -1552,7 +1904,7 @@ function viewDashboard(main) {
     show('works') && listCard('Works due in the next 30 days or late', dueWorks.map(w => rowLink('works', w, [`${esc(linkTitle('mohallas', w.mohalla))} · target ${esc(fmtDate(w.targetDate))}`, w.targetDate < t ? pill('Late') : progBar(w.progress)])), 'Nothing due.'),
     show('progressUpdates') && listCard('Latest progress updates', recentUpd.map(u => rowLink('progressUpdates', u, [`${esc(linkTitle('works', u.work))} · ${esc(fmtDate(u.updateDate))}`, u.stage ? pill(u.stage) : ''])), 'No updates yet.'),
     show('tasks') && listCard('Open tasks and events', tasksOpen.sort((a, b) => (a.dueDate || '9').localeCompare(b.dueDate || '9')).slice(0, 6).map(x => rowLink('tasks', x, [`${esc(linkTitle('employees', x.assignedTo) || 'Unassigned')}${x.dueDate ? ' · due ' + esc(fmtDate(x.dueDate)) : ''}`, x.dueDate && x.dueDate < t ? pill('Late') : pill(x.status)])), 'No open tasks.'),
-    show('donorVisits') && listCard('Donor follow-ups due', followUps.map(v => rowLink('donorVisits', v, [`${esc(linkTitle('donors', v.donor))} · ${esc(fmtDate(v.nextFollowUp))}`, pill(v.outcome)])), 'No follow-ups due.')
+    show('donorVisits') && !dashUi.moh && listCard('Donor follow-ups due', followUps.map(v => rowLink('donorVisits', v, [`${esc(linkTitle('donors', v.donor))} · ${esc(fmtDate(v.nextFollowUp))}`, pill(v.outcome)])), 'No follow-ups due.')
   ].filter(Boolean).join('');
   main.innerHTML = `
     <section class="ov-card">
@@ -1561,7 +1913,9 @@ function viewDashboard(main) {
         ${can.print('dashboard') ? '<button class="btn" onclick="print()">Print</button>' : ''}
         <button class="btn soft" id="dHide" aria-expanded="${!dashUi.hidden}">${dashUi.hidden ? 'Show' : 'Hide'}</button></div></div>
       <p class="ov-sub">${esc(state.settings?.subtitle || 'Telangana')} · ${esc(fmtDate(t))} · updated ${esc(updated)}</p>
+      ${dashFilterBar()}
       <div id="dBody" ${dashUi.hidden ? 'hidden' : ''}>
+        ${needsAttention(R, t)}
         ${kpis ? `<div class="kpis2">${kpis}</div>` : ''}
         ${charts ? `<div class="cgrid">${charts}</div>` : ''}
         ${lists ? `<div class="cgrid">${lists}</div>` : ''}
@@ -1571,8 +1925,12 @@ function viewDashboard(main) {
   $('#dHide').onclick = () => { dashUi.hidden = !dashUi.hidden; viewDashboard(main); };
   main.onclick = e => {
     const tg = e.target.closest('[data-tbl]'); if (tg) { const id = tg.dataset.tbl; if (dashUi.tables.has(id)) dashUi.tables.delete(id); else dashUi.tables.add(id); return viewDashboard(main); }
-    const go = e.target.closest('[data-go]'); if (go) location.hash = go.dataset.go;
+    const at = e.target.closest('[data-att]'); if (at) { const id = 'att-' + at.dataset.att; if (openSecs.has(id)) openSecs.delete(id); else openSecs.add(id); return viewDashboard(main); }
+    const go = e.target.closest('[data-go]'); if (go) { dashListPreset(go.dataset.go); location.hash = go.dataset.go; return; }
+    const a = e.target.closest('a[href^="#m/"]'); if (a) dashListPreset(a.getAttribute('href'));
   };
+  $$('[data-dash]', main).forEach(x => x.onchange = () => { dashUi[x.dataset.dash] = x.value; viewDashboard(main); });
+  $('#dClear', main)?.addEventListener('click', () => { dashUi.moh = ''; dashUi.fy = ''; viewDashboard(main); });
 }
 
 /* ---------- settings (Admin only): the gear menu beside the profile picture ---------- */

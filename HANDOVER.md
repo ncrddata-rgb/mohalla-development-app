@@ -16,6 +16,7 @@ A single-page web app with no framework and no build tools. Firebase provides Go
 | `firebase.json`, `.firebaserc` | Hosting config. `.firebaserc` holds the Firebase project id (`FIREBASE_PROJECT_ID` until set). |
 | `.github/workflows/firebase-hosting.yml` | Deploys to Firebase Hosting on every push to `main`, once set up. |
 | `vendor/` | SheetJS (Excel downloads) and jsPDF, loaded only when needed. |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Install on the phone and open without signal. `sw.js` fetches the page, `config.js` and `schema.js` fresh when online (keeping a copy for offline) and keeps Firebase, fonts and `vendor/` files once fetched. `build.sh` adds the manifest and icon tags to the page head. |
 
 ### Inside `src/app.html`
 
@@ -96,3 +97,12 @@ Admin, Engineer and Viewer are built in. Admins add custom roles under Settings 
 A master list in `schema.js` can have `cols` (extra details per option, built with the same `f()`/`sel()`/`link()` helpers). They are saved beside the lists in the same bag (`masters` or `benMasters`) as `_details[<list key>]`: `[{ name, ...cols, createdBy, createdAt, updatedBy, updatedAt }]`. Options switched off are in `_off[<list key>]`. Forms use `formChoices()`, which leaves switched-off options out but keeps a record's own value. Other Questions with Option 1 to 4 become dropdowns in the beneficiary form, ordered by Manual Number. Qurbani Area day columns follow `org.qurbaniDays`.
 
 Organisation rules are checked in `orgBlocks()` when a form is saved, and `isReq()` adds the Aadhaar No star. `printHead()` prints the right logo and contacts on record pages; `thermalPrint()` prints an 80 mm receipt. Custom roles with Master edit may change `org` (in `settingKeys()` of `firestore.rules`, which must be published again).
+
+## Search, phone lists, record summary, dashboard filter, offline
+
+- **Search everything** (`searchIndex`, `searchAll`, `wireSearch`): the box in the top bar finds records in every module the person may view by title, code (FAM-9001), phone numbers and number-like text fields (keys ending in No, Id, Number, `pan`, `gstin`). "/" focuses it. "See all" opens the list with the search filled in (`gsSeeAll`).
+- **Lists on phones** (under 640 px): each cell carries `data-label`, and CSS shows rows as cards; filters sit behind a "Filters" button and a "Sort" dropdown replaces the column headers.
+- **Record summary bar** (`recSummary`): code, status, progress, due date (with "Late by" when open), up to three amounts, Call and WhatsApp for the first 10-digit phone, and quick "+ Add" buttons from `QUICK`, shown only when the role may add there.
+- **Dashboard filter** (`dashUi.moh`, `dashUi.fy`, `dashRecs`): records follow their mohalla through the record they link to (`DASH_MOH`); a financial year comes from the record's Financial Year field, else its date (`DASH_DATE`, or the date added), using the From/To dates in Settings → Master → Financial Year where set, else April to March. Opening a list from a filtered dashboard starts it with the same filters where the list has them (`listPreset`).
+- **Needs attention** (`needsAttention`): late works, works in progress with no update for 30 days, overdue tasks, applications and bills waiting over 15 days, citizen requests still New after 7 days, donor follow-ups due. Each line starts hidden.
+- **Offline**: Firestore already keeps data on the device. Writes go through `sent()` in `FirebaseStore`, which stops waiting for the server after 0.3 s offline (10 s online), so forms finish offline and the change uploads later; a later refusal shows a message. New records get their id on the device (`fs.doc(col(mod))`). A blue bar shows while offline, and an "Install" button appears where the browser offers it (Android, desktop Chrome and Edge; iPhone uses Share → Add to Home Screen).
