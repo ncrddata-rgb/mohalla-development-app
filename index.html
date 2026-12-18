@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261218143549">
+<meta name="app-build" content="20261218211706">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -282,6 +282,7 @@ a.kpi:hover { border-color: var(--muted); }
 .sums { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .sums > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
 .sums b { display: block; font-family: var(--font-display); font-size: 18px; }
+.nowrap { white-space: nowrap; }
 .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
@@ -432,8 +433,12 @@ function titleOf(mod, r) {
   if (!r) return '';
   if (mod === 'members') return r.name || r.email;
   const m = MODS[mod], t = r[m.title];
-  return t || (m.fields.find(x => x.type === 'auto') ? `${m.one} #${r[m.fields.find(x => x.type === 'auto').key] || ''}` : `(untitled ${m.one.toLowerCase()})`);
+  return t || (m.fields.find(x => x.type === 'auto') ? `${m.one} ${codeOf(mod, r)}` : `(untitled ${m.one.toLowerCase()})`);
 }
+// Family and Beneficiary numbers are both counted from 9001, so each is shown with its module's code
+// (FAM-9001, BEN-9001) and the two can never be mistaken for each other. Only the number is stored.
+const fmtCode = (mod, n) => n === '' || n == null ? '' : MODS[mod]?.idPrefix ? `${MODS[mod].idPrefix}-${n}` : String(n);
+const codeOf = (mod, r) => { const a = MODS[mod]?.fields.find(x => x.type === 'auto'); return a && r ? fmtCode(mod, r[a.key]) : ''; };
 // Dropdown lists: an Admin's edited list (Settings → Master) wins over the default in schema.js
 // A field that names a `master` list (Settings → Master) uses that list instead.
 const choicesOf = (mod, fld, under) => {
@@ -489,6 +494,9 @@ const masterCols = d => (d.cols || []).filter(c => !c.day || (Array.isArray(org(
 const logoUrl = () => { const v = state.settings?.logo || ''; return v.startsWith('data:image/') ? v : ''; };
 const linkRec = (to, id) => to === 'members' ? state.members.find(m => m.email === id) : byId(to, id);
 const linkTitle = (to, id) => { const r = linkRec(to, id); return r ? titleOf(to, r) : ''; };
+// A linked family or beneficiary with its code, e.g. "Mohammed Saleem (FAM-9001)", for lists, dropdowns, search and Excel
+const linkCode = (to, id) => to !== 'members' && MODS[to]?.idPrefix ? codeOf(to, linkRec(to, id)) : '';
+const linkLabel = (to, id) => { const t = linkTitle(to, id), c = linkCode(to, id); return t && c ? `${t} (${c})` : t; };
 const recHref = (mod, id) => `#m/${mod}/${encodeURIComponent(id)}`;
 
 /* ---------- permissions (keep in step with firestore.rules and the role text in schema.js) ---------- */
@@ -853,18 +861,20 @@ function show(mod, fld, v, opts = {}) {
     case 'date': return esc(fmtDate(v));
     case 'check': return v ? 'Yes' : 'No';
     case 'questions': return questionsShow(v) || (opts.blank ?? '');
-    case 'auto': return `<span class="num">${esc(v)}</span>`;
+    case 'auto': return `<span class="num">${esc(fmtCode(mod, v))}</span>`;
     case 'phone': return opts.plain ? esc(v) : `<a href="tel:${esc(String(v).replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${esc(v)}</a>`;
     case 'email': return opts.plain ? esc(v) : `<a href="mailto:${esc(v)}" onclick="event.stopPropagation()">${esc(v)}</a>`;
     case 'url': return /^https?:\/\//i.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open link</a>` : esc(v);
-    case 'link': { const t = linkTitle(fld.to, v); if (!t) return opts.blank ?? ''; return opts.plain || fld.to === 'members' ? esc(t) : `<a href="${recHref(fld.to, v)}" onclick="event.stopPropagation()">${esc(t)}</a>`; }
+    case 'link': { const t = linkTitle(fld.to, v); if (!t) return opts.blank ?? ''; const c = linkCode(fld.to, v), code = c ? ` <span class="small muted nowrap">${esc(c)}</span>` : '';
+      return (opts.plain || fld.to === 'members' ? esc(t) : `<a href="${recHref(fld.to, v)}" onclick="event.stopPropagation()">${esc(t)}</a>`) + (c && opts.plain ? '<br>' : '') + code; }
     case 'long': return opts.plain ? `<span class="ell">${esc(v)}</span>` : esc(v);
     default: return esc(v);
   }
 }
-// Plain text for search and Excel
-function plainVal(fld, v) {
+// Plain text for search, sorting, eligibility and Excel. With `mod`, Family and Beneficiary IDs carry their code.
+function plainVal(fld, v, mod) {
   if (v === '' || v == null) return '';
+  if (fld.type === 'auto' && mod && MODS[mod]?.idPrefix) return fmtCode(mod, v);
   if (fld.type === 'link') return linkTitle(fld.to, v);
   if (fld.type === 'multi') return (Array.isArray(v) ? v : [v]).join(', ');
   if (fld.type === 'check') return v ? 'Yes' : 'No';
@@ -913,9 +923,9 @@ const goTo = hash => { if (dlg.open) dlg.close(); location.hash = hash; };
 function membersDialog(famId) {
   const f = byId('families', famId); if (!f) return;
   const list = famMembers(famId);
-  const rows = list.map(b => `<tr><td class="num">${esc(b.beneficiaryId ?? '')}</td><td><a href="${recHref('beneficiaries', b.id)}" data-go="${recHref('beneficiaries', b.id)}">${esc(titleOf('beneficiaries', b))}</a></td><td>${pill(b.beneficiaryType)}</td><td class="num">${esc(b.age ?? '')}</td>
+  const rows = list.map(b => `<tr><td class="num">${esc(fmtCode('beneficiaries', b.beneficiaryId))}</td><td><a href="${recHref('beneficiaries', b.id)}" data-go="${recHref('beneficiaries', b.id)}">${esc(titleOf('beneficiaries', b))}</a></td><td>${pill(b.beneficiaryType)}</td><td class="num">${esc(b.age ?? '')}</td>
     <td class="acts"><button type="button" class="btn sm ghost" data-go="${recHref('beneficiaries', b.id)}">View</button>${can.edit('beneficiaries') ? `<button type="button" class="btn sm ghost" data-benedit="${esc(b.id)}">Edit</button>` : ''}${can.view('applications') ? `<button type="button" class="btn sm ghost" data-apps="${esc(b.id)}">Applications <span class="num">${benApps(b.id).length}</span></button>` : ''}</td></tr>`).join('');
-  openDialog(`<div class="dlg-head"><div><h2>Family Members</h2><p class="small muted dlg-sub">${esc(titleOf('families', f))}${f.familyId ? ` · Family ID ${esc(f.familyId)}` : ''}</p></div>
+  openDialog(`<div class="dlg-head"><div><h2>Family Members</h2><p class="small muted dlg-sub">${esc(titleOf('families', f))}${f.familyId ? ` · Family ID ${esc(fmtCode('families', f.familyId))}` : ''}</p></div>
       <span class="row-actions">${can.add('beneficiaries') ? '<button type="button" class="btn sm primary" id="mAdd">+ Add Beneficiary</button>' : ''}<button type="button" class="btn sm" data-close>Close</button></span></div>
     <div class="dlg-body">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Beneficiary ID</th><th>Name</th><th>Type</th><th>Age</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No members added yet. Use "+ Add Beneficiary" to add the head of the family first.</p>'}</div>`);
   $('#mAdd', dlg)?.addEventListener('click', () => { dlg.close(); openForm('beneficiaries', null, benPreset(famId)); });
@@ -929,7 +939,7 @@ function appsDialog(benId) {
   const b = byId('beneficiaries', benId); if (!b) return;
   const list = benApps(benId);
   const rows = list.map(a => `<tr class="click" data-go="${recHref('applications', a.id)}"><td>${esc(titleOf('applications', a))}</td><td>${esc(a.aidType || '')}</td><td>${esc(fmtDate(a.appliedDate))}</td><td class="r">${a.amountRequested ? fmtMoney(a.amountRequested) : ''}</td><td class="r">${a.amountApproved ? fmtMoney(a.amountApproved) : ''}</td><td>${pill(a.status)}</td></tr>`).join('');
-  openDialog(`<div class="dlg-head"><div><h2>Applications</h2><p class="small muted dlg-sub">${esc(titleOf('beneficiaries', b))}${b.beneficiaryId ? ` · Beneficiary ID ${esc(b.beneficiaryId)}` : ''}</p></div>
+  openDialog(`<div class="dlg-head"><div><h2>Applications</h2><p class="small muted dlg-sub">${esc(titleOf('beneficiaries', b))}${b.beneficiaryId ? ` · Beneficiary ID ${esc(fmtCode('beneficiaries', b.beneficiaryId))}` : ''}${linkCode('families', b.family) ? ` · Family ID ${esc(linkCode('families', b.family))}` : ''}</p></div>
       <span class="row-actions">${can.add('applications') ? '<button type="button" class="btn sm primary" id="aAdd">+ Add Application</button>' : ''}<button type="button" class="btn sm" data-close>Close</button></span></div>
     <div class="dlg-body">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Title</th><th>Aid Type</th><th>Applied</th><th class="r">Requested</th><th class="r">Approved</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No applications for this beneficiary yet.</p>'}</div>`);
   $('#aAdd', dlg)?.addEventListener('click', () => { dlg.close(); openForm('applications', null, { beneficiary: benId, family: b.family || '' }); });
@@ -947,7 +957,7 @@ function viewList(main, mod) {
   const extras = LIST_EXTRAS[mod] || [];
   const filters = (m.filters || []).map(k => fieldOf(mod, k)).filter(Boolean);
   const optsFor = fl => {
-    if (fl.type === 'link') { const used = [...new Set(recs(mod).map(r => r[fl.key]).filter(Boolean))]; return used.map(id => [id, linkTitle(fl.to, id) || '(removed)']).sort((a, b) => a[1].localeCompare(b[1])); }
+    if (fl.type === 'link') { const used = [...new Set(recs(mod).map(r => r[fl.key]).filter(Boolean))]; return used.map(id => [id, linkLabel(fl.to, id) || '(removed)']).sort((a, b) => a[1].localeCompare(b[1])); }
     // The list's options plus any other value records already use (older or imported values)
     return [...new Set([...choicesOf(mod, fl), ...recs(mod).map(r => r[fl.key]).filter(v => typeof v === 'string' && v)])].map(c => [c, c]);
   };
@@ -994,9 +1004,9 @@ function filtered(mod, ui) {
   let rows = recs(mod).filter(r => Object.entries(ui.f).every(([k, v]) => !v || r[k] === v));
   const from = dayMs(ui.from), to = dayMs(ui.to, true);
   if (from != null || to != null) rows = rows.filter(r => { const t = Number(r.createdAt); return t > 0 && (from == null || t >= from) && (to == null || t < to); });
-  if (q) rows = rows.filter(r => fl.some(x => String(plainVal(x, r[x.key])).toLowerCase().includes(q)));
+  if (q) rows = rows.filter(r => fl.some(x => String(x.type === 'link' ? linkLabel(x.to, r[x.key]) : plainVal(x, r[x.key], mod)).toLowerCase().includes(q)));
   const [k, dir] = ui.sort, sf = fieldOf(mod, k);
-  const key = r => { const v = sf ? plainVal(sf, r[k]) : r[k]; return v === '' || v == null ? null : v; };
+  const key = r => { const v = sf ? plainVal(sf, r[k], mod) : r[k]; return v === '' || v == null ? null : v; };
   return rows.sort((a, b) => { const x = key(a), y = key(b); if (x === y) return 0; if (x == null) return 1; if (y == null) return -1; const c = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true }); return dir === 'asc' ? c : -c; });
 }
 
@@ -1132,14 +1142,14 @@ function inputFor(mod, x, v) {
     case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
     case 'link': {
-      const opts = x.to === 'members' ? state.members.filter(m => !m.disabled).map(m => [m.email, m.name || m.email]) : recs(x.to).map(r => [r.id, titleOf(x.to, r)]);
+      const opts = x.to === 'members' ? state.members.filter(m => !m.disabled).map(m => [m.email, m.name || m.email]) : recs(x.to).map(r => [r.id, linkLabel(x.to, r.id)]);
       // Keep the saved link even when it isn't offered (a disabled person, a removed record, or a module
       // this role can't open), so saving the form never empties it by accident.
-      if (v && !opts.some(o => o[0] === v)) opts.push([v, linkTitle(x.to, v) || (x.to === 'members' ? v : '(not available)')]);
+      if (v && !opts.some(o => o[0] === v)) opts.push([v, linkLabel(x.to, v) || (x.to === 'members' ? v : '(not available)')]);
       opts.sort((a, b) => String(a[1]).localeCompare(String(b[1])));
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${opts.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     }
-    case 'auto': return `<label class="${full}">${lab}<input class="field" value="${esc(v || 'Given when saved')}" disabled></label>`;
+    case 'auto': return `<label class="${full}">${lab}<input class="field" value="${esc(fmtCode(mod, v) || 'Given when saved')}" disabled></label>`;
     case 'num': case 'money': case 'pct': return `<label class="${full}">${lab}<input class="field" type="number" inputmode="decimal" step="any" ${x.type === 'pct' ? 'min="0" max="100"' : ''} id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'date': return `<label class="${full}">${lab}<input class="field" type="date" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'phone': return `<label class="${full}">${lab}<input class="field" type="tel" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
@@ -2196,7 +2206,7 @@ function memberPage(body, email) {
 const loaded = {};
 const loadScript = src => loaded[src] || (loaded[src] = new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => { delete loaded[src]; rej(new Error('Could not load ' + src)); }; document.head.appendChild(s); }));
 function saveBlob(name, blob) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
-const sheetRows = (mod, list) => { const fl = fieldsOf(mod).filter(x => x.type !== 'files'); return list.map(r => Object.fromEntries(fl.map(x => [x.label, plainVal(x, r[x.key])]))); };
+const sheetRows = (mod, list) => { const fl = fieldsOf(mod).filter(x => x.type !== 'files'); return list.map(r => Object.fromEntries(fl.map(x => [x.label, x.type === 'link' ? linkLabel(x.to, r[x.key]) : plainVal(x, r[x.key], mod)]))); };
 async function downloadExcel(mod, list) {
   try {
     await loadScript('vendor/xlsx.full.min.js');

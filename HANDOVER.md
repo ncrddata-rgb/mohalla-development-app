@@ -28,7 +28,7 @@ A single-page web app with no framework and no build tools. Firebase provides Go
 
 ## 2. Data
 
-Each module in `schema.js` is a Firestore collection with the same name (`works`, `beneficiaries`, ...). Records use auto ids. Links store the linked record's id (or a member's email for `members`). Every write adds `updatedBy`/`updatedAt`; creates add `createdBy`/`createdAt`. Auto numbers (Family ID, Beneficiary ID) are the highest existing number plus one.
+Each module in `schema.js` is a Firestore collection with the same name (`works`, `beneficiaries`, ...). Records use auto ids. Links store the linked record's id (or a member's email for `members`). Every write adds `updatedBy`/`updatedAt`; creates add `createdBy`/`createdAt`. Auto numbers (Family ID, Beneficiary ID) are the highest existing number plus one. Only the number is stored; the app shows it with the module's `idPrefix` from `schema.js` (FAM-9001, BEN-9001) in lists, forms, dropdowns, search and Excel, and a linked family or beneficiary shows its code beside its name (`fmtCode`, `codeOf`, `linkLabel`). `titleOf`/`linkTitle` stay plain names because saved eligibility rules compare against them.
 
 Other collections:
 
