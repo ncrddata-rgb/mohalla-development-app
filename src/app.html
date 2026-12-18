@@ -429,6 +429,21 @@ dialog::backdrop { background: rgba(10,15,12,.45); }
 .pf-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .pf-sec .sec-reset { font-weight: 500; padding: 2px 10px; }
 .form [hidden] { display: none !important; }
+.page-form [data-tog-body][hidden] { display: none !important; }
+.pf-sec .sec-tog { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font: inherit; color: inherit; }
+.pf-sec .sec-tog input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.form .ph-wa { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.form .ph-wa .ph-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.form .ph-wa .ph-top > label { display: inline; }
+.form .ph-wa .wa-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--muted); cursor: pointer; }
+.form .ph-wa .wa-chk input { width: 14px; height: 14px; margin: 0; accent-color: #25a244; }
+.form fieldset.rows-f { gap: 8px; }
+.form .rw-list { display: grid; gap: 8px; }
+.form .rw-row { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)) auto; gap: 8px 12px; align-items: end; }
+.form .rw-row label { font-weight: 500; color: var(--muted); font-size: 12.5px; }
+.form .rw-del { font-size: 16px; line-height: 1; padding: 6px 10px; }
+.form .rows-f .rw-add { justify-self: start; }
+.form .emp-info { font-weight: 400; }
 .form fieldset.radios .opts { gap: 4px 18px; padding: 2px 0; }
 .form fieldset.radios .opts input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .pf-next { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; font-size: 13.5px; }
@@ -1130,6 +1145,7 @@ function show(mod, fld, v, opts = {}) {
     case 'date': return esc(fmtDate(v));
     case 'check': return v ? 'Yes' : 'No';
     case 'questions': return questionsShow(v) || (opts.blank ?? '');
+    case 'rows': return rowsText(fld, v).map(esc).join(opts.plain ? '; ' : '<br>') || (opts.blank ?? '');
     case 'auto': return `<span class="num">${esc(fmtCode(mod, v))}</span>`;
     case 'phone': return opts.plain ? esc(v) : `<a href="tel:${esc(String(v).replace(/[^\d+]/g, ''))}" onclick="event.stopPropagation()">${esc(v)}</a>`;
     case 'email': return opts.plain ? esc(v) : `<a href="mailto:${esc(v)}" onclick="event.stopPropagation()">${esc(v)}</a>`;
@@ -1140,6 +1156,8 @@ function show(mod, fld, v, opts = {}) {
     default: return esc(v);
   }
 }
+// Each saved row as one line: "Box Number 12, Remarks Near the gate"
+const rowsText = (fld, v) => (Array.isArray(v) ? v : []).map(o => (fld.cols || []).filter(c => o?.[c.key]).map(c => `${c.label} ${o[c.key]}`).join(', ')).filter(Boolean);
 // Plain text for search, sorting, eligibility and Excel. With `mod`, Family and Beneficiary IDs carry their code.
 function plainVal(fld, v, mod) {
   if (v === '' || v == null) return '';
@@ -1147,6 +1165,7 @@ function plainVal(fld, v, mod) {
   if (fld.type === 'link') return linkTitle(fld.to, v);
   if (fld.type === 'multi') return (Array.isArray(v) ? v : [v]).join(', ');
   if (fld.type === 'check') return v ? 'Yes' : 'No';
+  if (fld.type === 'rows') return rowsText(fld, v).join('; ');
   if (fld.type === 'questions') return typeof v === 'object' ? Object.entries(v).map(([q, a]) => `${q} ${a}`).join('; ') : String(v);
   if (fld.type === 'money' || fld.type === 'num' || fld.type === 'pct' || (fld.type === 'auto' && !isNaN(v))) return Number(v);
   return String(v);
@@ -1298,7 +1317,7 @@ function viewRecord(main, mod, id) {
   // Sections of fields, as in the form
   const groups = []; let g = { label: '', fields: [] };
   const skip = x => (x.legacy || x.show) && !hasVal(r[x.key]) && (x.legacy || !showMatch(x.show, r[x.show[0]]));
-  m.fields.forEach(x => { if (x.section) { if (g.fields.length) groups.push(g); g = { label: x.section, fields: [] }; } else if (x.type !== 'files' && !skip(x)) g.fields.push(x); });
+  m.fields.forEach(x => { if (x.section) { if (g.fields.length) groups.push(g); g = { label: x.section, fields: [] }; } else if (x.type !== 'files' && !x.toggle && !(x.inline && !r[x.key]) && !skip(x)) g.fields.push(x); });
   if (g.fields.length) groups.push(g);
   const fileFields = m.fields.filter(x => x.type === 'files');
   // Other modules that link to this one, such as a family's members
@@ -1442,15 +1461,22 @@ const hasVal = v => !(v === '' || v == null || v === false || (Array.isArray(v) 
 // A field with `show: [key, value]` is on view while `key` has that value (or one of a list of values,
 // or for '!X' any answer except X). A saved value whose question was never answered stays on view,
 // so nothing already saved is hidden.
-const showMatch = (show, v) => { const w = show[1]; v = String(v ?? ''); return Array.isArray(w) ? w.includes(v) : typeof w === 'string' && w.startsWith('!') ? !!v && v !== w.slice(1) : v === w; };
+const showMatch = (show, v) => { const w = show[1]; v = v === true ? 'Yes' : v === false ? 'No' : String(v ?? ''); return Array.isArray(w) ? w.includes(v) : typeof w === 'string' && w.startsWith('!') ? !!v && v !== w.slice(1) : v === w; };
 function wireShow(form, fields, r) {
   const deps = fields.filter(x => x.show);
-  const cur = k => { const el = form.elements[k]; return el ? String(el.value ?? '') : ''; };
-  const apply = () => deps.forEach(x => { const w = form.querySelector(`[data-show-for="${x.key}"]`); if (!w) return; const pv = cur(x.show[0]); w.hidden = !(showMatch(x.show, pv) || (!pv && r && hasVal(r[x.key]))); });
+  // A tick box reads as Yes or No, so a field can be shown by ticking one (a section's heading box)
+  const cur = k => { const el = form.elements[k]; return !el ? '' : el.type === 'checkbox' ? (el.checked ? 'Yes' : 'No') : String(el.value ?? ''); };
+  const byKey = k => fields.find(y => y.key === k);
+  // On view only while its own question and every question above it allow it
+  const on = x => { const pv = cur(x.show[0]), p = byKey(x.show[0]); return showMatch(x.show, pv) && (!p?.show || on(p)); };
+  const apply = () => {
+    deps.forEach(x => { const w = form.querySelector(`[data-show-for="${x.key}"]`); if (!w) return; const pv = cur(x.show[0]); w.hidden = !(showMatch(x.show, pv) || (!pv && r && hasVal(r[x.key]))); });
+    $$('[data-tog-body]', form).forEach(b => { b.hidden = !form.elements[b.dataset.togBody]?.checked; });
+  };
   apply();
   form.addEventListener('change', apply);
-  // Fields to empty on save: their question was answered with something other than the value that shows them
-  return () => deps.filter(x => { const pv = cur(x.show[0]); return pv && !showMatch(x.show, pv); });
+  // Fields to empty on save: their question (or one above it) was answered with something that hides them
+  return () => deps.filter(x => { const pv = cur(x.show[0]); return pv && !on(x); });
 }
 // Choosing an Area fills in the address fields from Settings → Beneficiary Data Master details, as in
 // the old software: the Area's District/City (and its State) and map link, the Division linked to that
@@ -1505,8 +1531,37 @@ function masterHint(mod, x) {
   const go = mod && can.set(page, 'edit') ? `<a href="#settings/${page}/${esc(d.id)}">Add them in ${esc(where)}</a>` : `${can.set(page, 'edit') ? 'Add them' : 'An Admin can add them'} in ${esc(where)}`;
   return `<span class="small muted mhint">No options yet. ${go}.</span>`;
 }
-const emptyOf = x => x.type === 'multi' ? [] : x.type === 'check' ? false : '';
-function inputFor(mod, x, v) {
+// A small table of repeated answers (such as a donor's donation boxes): each row has the field's `cols`,
+// "+ Add" adds a row and × removes one. Saved as a list of { col key: value }, empty rows left out.
+const rowsLine = (x, o = {}) => `<div class="rw-row" style="--n:${x.cols.length}">${x.cols.map(c => `<label><span>${esc(c.label)}</span><input class="field" data-col="${esc(c.key)}" value="${esc(o[c.key] ?? '')}"></label>`).join('')}<button type="button" class="btn sm ghost rw-del" title="Remove this row" aria-label="Remove this row">×</button></div>`;
+function rowsInput(x, v, full, lab) {
+  const list = Array.isArray(v) && v.length ? v : [{}];
+  return `<fieldset class="rows-f${full}" data-rows="${esc(x.key)}"><legend>${lab}</legend><div class="rw-list">${list.map(o => rowsLine(x, o)).join('')}</div><button type="button" class="btn sm rw-add">${esc(x.addLabel || '+ Add row')}</button></fieldset>`;
+}
+function wireRows(form, fields) {
+  fields.filter(x => x.type === 'rows').forEach(x => {
+    const box = form.querySelector(`[data-rows="${x.key}"]`); if (!box) return;
+    box.addEventListener('click', e => {
+      if (e.target.closest('.rw-add')) { $('.rw-list', box).insertAdjacentHTML('beforeend', rowsLine(x)); $$('.rw-row', box).at(-1).querySelector('input').focus(); }
+      const del = e.target.closest('.rw-del'); if (!del) return;
+      const row = del.closest('.rw-row');
+      if ($$('.rw-row', box).length > 1) row.remove(); else $$('input', row).forEach(i => { i.value = ''; });
+    });
+  });
+}
+const readRows = (form, x) => $$(`[data-rows="${x.key}"] .rw-row`, form).map(row => Object.fromEntries($$('[data-col]', row).map(i => [i.dataset.col, i.value.trim()]))).filter(o => Object.values(o).some(Boolean));
+// "Get Details" for an assignee: the chosen employee's designation, department and phone under the dropdown
+function wireEmpInfo(form, fields) {
+  fields.filter(x => x.empInfo && x.to === 'employees').forEach(x => {
+    const el = form.elements[x.key]; if (!el) return;
+    el.insertAdjacentHTML('afterend', '<span class="small muted emp-info"></span>');
+    const info = el.nextElementSibling;
+    const upd = () => { const e = el.value && byId('employees', el.value); info.textContent = e ? [e.designation, e.department, e.phone].filter(Boolean).join(' · ') || 'No details saved for this employee yet.' : ''; };
+    el.addEventListener('change', upd); upd();
+  });
+}
+const emptyOf = x => x.type === 'multi' || x.type === 'rows' ? [] : x.type === 'check' ? false : '';
+function inputFor(mod, x, v, valOf) {
   const rq = isReq(mod, x), id = `f-${x.key}`, req = rq ? ' required' : '';
   const lab = `<span>${esc(x.label)}${rq ? ' <span class="req">*</span>' : ''}${x.type === 'money' ? ' (₹)' : x.type === 'pct' ? ' (%)' : ''}</span>`;
   const full = (x.full || x.type === 'long' ? ' full' : '') + (x.row ? ' row-start' : '');
@@ -1528,7 +1583,12 @@ function inputFor(mod, x, v) {
     case 'auto': return `<label class="${full}">${lab}<input class="field" value="${esc(fmtCode(mod, v) || 'Given when saved')}" disabled></label>`;
     case 'num': case 'money': case 'pct': return `<label class="${full}">${lab}<input class="field" type="number" inputmode="decimal" step="any" ${x.type === 'pct' ? 'min="0" max="100"' : ''} id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'date': return `<label class="${full}">${lab}<input class="field" type="date" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
-    case 'phone': return `<label class="${full}">${lab}<input class="field" type="tel" inputmode="tel" data-m10 placeholder="10-digit mobile" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'phone': { const inp = `<input class="field" type="tel" inputmode="tel" data-m10 placeholder="10-digit mobile" id="${id}" name="${x.key}" value="${esc(v)}"${req}>`;
+      // With `wa`, a small WhatsApp tick box sits beside the label (saved as its own check field)
+      if (!x.wa) return `<label class="${full}">${lab}${inp}</label>`;
+      return `<div class="ph-wa${full}"><span class="ph-top"><label for="${id}">${lab}</label><label class="wa-chk" title="This number is on WhatsApp"><input type="checkbox" name="${x.wa}" ${valOf?.({ key: x.wa, type: 'check' }) ? 'checked' : ''}>WhatsApp</label></span>${inp}</div>`; }
+    case 'time': return `<label class="${full}">${lab}<input class="field" type="time" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'rows': return rowsInput(x, v, full, lab);
     case 'email': return `<label class="${full}">${lab}<input class="field" type="email" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'url': return `<label class="${full}">${lab}<input class="field" type="url" placeholder="https://" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     default: return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
@@ -1555,6 +1615,7 @@ function readForm(form, fields) {
   fields.forEach(x => {
     if (['auto', 'files'].includes(x.type)) return;
     if (x.type === 'multi') { out[x.key] = $$(`input[name="${x.key}"]:checked`, form).map(i => i.value); return; }
+    if (x.type === 'rows') { out[x.key] = readRows(form, x); return; }
     if (x.type === 'questions') { const a = {}; $$('[data-q]', form).forEach(i => { if (i.value.trim()) a[i.dataset.q] = i.value.trim(); }); out[x.key] = a; return; }
     const el = form.elements[x.key]; if (!el) return;
     if (x.type === 'check') out[x.key] = el.checked;
@@ -1588,25 +1649,28 @@ function viewForm(main, mod, id) {
   if (id && !r) { main.innerHTML = `<p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p><p class="empty">This ${esc(m.one.toLowerCase())} was not found. It may have been deleted.</p>`; return; }
   if (id ? !can.edit(mod) : !can.add(mod)) { main.innerHTML = `<p class="crumbs"><a href="${back}">← Back</a></p><p class="empty">Your role cannot ${id ? 'change' : 'add'} ${esc(m.label.toLowerCase())}.</p>`; return; }
   const preset = formPreset[mod] || {};
-  const val = x => r ? r[x.key] : preset[x.key] ?? (x.today ? todayISO() : x.me ? state.user.email : x.type === 'check' ? false : x.def && choicesOf(mod, x).includes(x.def) ? x.def : '');
+  // A section's heading tick box starts ticked on a saved record when anything in that section is filled
+  const togOn = k => m.fields.some(y => y.show?.[0] === k && hasVal(r[y.key]));
+  const val = x => r ? (x.toggle && r[x.key] == null ? togOn(x.key) : r[x.key]) : preset[x.key] ?? (x.today ? todayISO() : x.me ? state.user.email : x.type === 'check' ? false : x.def && choicesOf(mod, x).includes(x.def) ? x.def : '');
   // Fields grouped by their section headings, each section in a wide grid
   const groups = []; let g = { label: '', html: [] };
   m.fields.forEach(x => {
-    if (x.section) { if (g.html.length) groups.push(g); g = { label: x.section, html: [] }; return; }
-    if (x.type === 'files' || (x.legacy && !hasVal(val(x)))) return;
+    if (x.section) { if (g.html.length || g.toggle) groups.push(g); g = { label: x.section, toggle: x.toggle, html: [] }; return; }
+    if (x.toggle) { g.togVal = !!val(x); return; }
+    if (x.type === 'files' || x.inline || (x.legacy && !hasVal(val(x)))) return;
     // Asked only while it has no answer: a beneficiary added from a family's page already has its family,
     // so the form keeps it hidden; added from Beneficiaries, the Family dropdown is the first question.
     if (x.hideIfSet && hasVal(val(x))) { g.html.push(`<input type="hidden" name="${esc(x.key)}" value="${esc(val(x) ?? '')}">`); return; }
-    const h = inputFor(mod, x, val(x));
+    const h = inputFor(mod, x, val(x), val);
     g.html.push(x.show ? h.replace(/^<(label|fieldset)/, `<$1 data-show-for="${x.key}"`) : h);
   });
-  if (g.html.length) groups.push(g);
+  if (g.html.length || g.toggle) groups.push(g);
   const hasFiles = m.fields.some(x => x.type === 'files');
   main.innerHTML = `
     <p class="crumbs"><a href="${back}">← ${r ? esc(titleOf(mod, r)) : esc(m.label)}</a></p>
     <form id="rf" class="page-form" novalidate>
       <fieldset class="pf-box"><legend>${r ? 'Edit' : 'Add'} ${esc(m.one)} Details</legend>
-        ${groups.map((gr, i) => `${gr.label ? `<h2 class="pf-sec" data-sec-label="${esc(gr.label)}"><span>${esc(gr.label)}</span><button type="button" class="btn sm sec-reset" data-secreset="${i}" title="Clear the answers in ${esc(gr.label)}">Reset</button></h2>` : ''}<div class="form pf-grid" data-sec="${i}">${gr.html.join('')}</div>`).join('')}
+        ${groups.map((gr, i) => `${gr.label ? `<h2 class="pf-sec" data-sec-label="${esc(gr.label)}">${gr.toggle ? `<label class="sec-tog"><input type="checkbox" name="${esc(gr.toggle)}" ${gr.togVal ? 'checked' : ''}>${esc(gr.label)}</label>` : `<span>${esc(gr.label)}</span>`}<button type="button" class="btn sm sec-reset" data-secreset="${i}" title="Clear the answers in ${esc(gr.label)}"${gr.toggle ? ` data-tog-body="${esc(gr.toggle)}"` : ''}>Reset</button></h2>` : ''}<div class="form pf-grid" data-sec="${i}"${gr.toggle ? ` data-tog-body="${esc(gr.toggle)}"` : ''}>${gr.html.join('')}</div>`).join('')}
         ${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}
       </fieldset>
       <div class="pf-foot">${r && can.del(mod) ? '<button type="button" class="btn danger" id="fdel">Delete</button>' : ''}<span class="spacer"></span>
@@ -1617,6 +1681,8 @@ function viewForm(main, mod, id) {
   linkDeps(form, mod, m.fields);
   areaFill(form, mod, m.fields);
   const toEmpty = wireShow(form, m.fields, r);
+  wireRows(form, m.fields);
+  wireEmpInfo(form, m.fields);
   // Choosing the family on a new beneficiary fills in what the family already knows, where still blank
   const famSel = !r && mod === 'beneficiaries' && form.elements.family?.tagName === 'SELECT' ? form.elements.family : null;
   famSel?.addEventListener('change', () => {

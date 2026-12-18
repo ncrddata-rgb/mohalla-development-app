@@ -139,3 +139,11 @@ The owner's top 6 from the improvement suggestions:
 - **Needs attention** box at the top of the dashboard: late works, works with no progress update for 30 days, overdue tasks, applications and bills waiting over 15 days, citizen requests still New after 7 days, donor follow-ups due.
 - **Install and work offline**: the app can be added to the home screen with its own icon, opens without signal once it has been opened online, and changes made offline are kept on the phone and upload by themselves. Tested against the Firebase emulator: a work saved offline appeared on the server once back online.
 - No new fields, no stored values changed, no Firestore rules change.
+
+## 19 Dec 2026: Add Donor laid out like the old software
+
+The owner sent a screen recording of the old software's Add Donor page and asked for the same here.
+
+- **Donor form** now follows it: Personal Details (name, four mobile numbers each with a WhatsApp tick, age, gender, religion, profession, designation, donor type, address with Country → State → District/City, email, pincode, map link), ID Proof Details (Verify PAN, PAN, ID proof type and number, ID proof document on the record page), then sections whose heading is a tick box: Amount Donation (term, collection by week day or date of month, donation boxes, pickup or online, preferred time), Blood Donation, Loan Account Holder, Notifications, Monthly Magazine, Interested to be a Volunteer?, Assign Executive (assignee with their details shown, zone), and Remarks.
+- New in the app: `togSec` in `schema.js` (a tick box in a section heading shows its fields; unticked, they are emptied on save; on old records it starts ticked when anything in it is filled), field types `rows` (repeating small table, e.g. donation boxes) and `time`, phone option `wa`, and a Profession list in Settings → Master.
+- Existing donor keys (`donorName`, `phone`, `city`, `pan`, `address`, `notes`, `relationshipManager`, `zone`, `status`, `donorType`, `email`) are unchanged; only labels changed. No rules change. Mobile No. is now required on the donor form.
