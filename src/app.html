@@ -1200,8 +1200,9 @@ function viewForm(main, mod, id) {
   m.fields.forEach(x => {
     if (x.section) { if (g.html.length) groups.push(g); g = { label: x.section, html: [] }; return; }
     if (x.type === 'files' || (x.legacy && !hasVal(val(x)))) return;
-    // Kept on the record but not shown in the form (e.g. a beneficiary's family, set by adding from the family)
-    if (x.noForm) { g.html.push(`<input type="hidden" name="${esc(x.key)}" value="${esc(val(x) ?? '')}">`); return; }
+    // Asked only while it has no answer: a beneficiary added from a family's page already has its family,
+    // so the form keeps it hidden; added from Beneficiaries, the Family dropdown is the first question.
+    if (x.hideIfSet && hasVal(val(x))) { g.html.push(`<input type="hidden" name="${esc(x.key)}" value="${esc(val(x) ?? '')}">`); return; }
     const h = inputFor(mod, x, val(x));
     g.html.push(x.show ? h.replace(/^<(label|fieldset)/, `<$1 data-show-for="${x.key}"`) : h);
   });
@@ -1221,6 +1222,15 @@ function viewForm(main, mod, id) {
   const form = $('#rf');
   linkDeps(form, mod, m.fields);
   const toEmpty = wireShow(form, m.fields, r);
+  // Choosing the family on a new beneficiary fills in what the family already knows, where still blank
+  const famSel = !r && mod === 'beneficiaries' && form.elements.family?.tagName === 'SELECT' ? form.elements.family : null;
+  famSel?.addEventListener('change', () => {
+    if (!famSel.value) return;
+    const p = benPreset(famSel.value), el = form.elements;
+    if (!el.mobileNo.value) { el.mobileNo.value = p.mobileNo; el.whatsAppOnMobile.checked = p.whatsAppOnMobile; }
+    if (!$$('input[name=beneficiaryType]:checked', form).length) $(`input[name=beneficiaryType][value="${p.beneficiaryType}"]`, form)?.click();
+    if (!el.name.value && p.name) el.name.value = p.name;
+  });
   if (mod === 'beneficiaries') $('.pf-sec[data-sec-label="SIR voter list"]', form)?.insertAdjacentHTML('afterend', sirCheck());
   // Each section's Reset clears that section's answers (nothing is saved until Submit or Update)
   $$('[data-secreset]', form).forEach(b => b.onclick = () => {
