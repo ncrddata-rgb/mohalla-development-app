@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261218222520">
+<meta name="app-build" content="20261218222905">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -167,8 +167,18 @@ a { color: var(--accent); }
 .side a.grp-link { display: flex; margin-top: 4px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
 .side a.grp-link[aria-current="page"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .side .grp-tog:hover { background: var(--sunken); }
-/* The menu button hides the side menu on a wide screen, so the page gets the full width */
-@media (min-width: 861px) { .shell.side-off { grid-template-columns: minmax(0, 1fr); } .shell.side-off .side { display: none; } }
+/* The menu button folds the side menu to a narrow strip of icons on a wide screen; hovering an icon shows its name */
+@media (min-width: 861px) {
+  .shell.side-off { grid-template-columns: 60px minmax(0, 1fr); }
+  .shell.side-off .side { padding: 14px 8px 40px; overflow-x: hidden; }
+  .shell.side-off .side .lbl > span, .shell.side-off .side .n { display: none; }
+  .shell.side-off .side a, .shell.side-off .side a.grp-link { justify-content: center; padding: 9px 0; margin: 0 0 2px; width: auto; border-left: 0; border-radius: 8px; background: transparent; }
+  .shell.side-off .side a[aria-current="page"] { background: var(--accent-soft); }
+  .shell.side-off .side button.grp-tog { display: block; width: auto; height: 1px; margin: 10px 6px; padding: 0; border: 0; background: var(--line); font-size: 0; pointer-events: none; }
+  .shell.side-off .side button.grp-tog > * { display: none; }
+  .shell.side-off .side .grp-items[hidden] { display: block; }
+}
+.side-tip { position: fixed; z-index: 50; pointer-events: none; background: var(--accent-soft); color: var(--accent); font-size: 13px; font-weight: 600; padding: 5px 10px; border-radius: 6px; box-shadow: var(--shadow); white-space: nowrap; transform: translateY(-50%); }
 @media (max-width: 860px) {
   .shell { grid-template-columns: minmax(0, 1fr); }
   .side { position: fixed; z-index: 40; left: 0; top: 0; bottom: 0; height: 100dvh; width: min(280px, 85vw); transform: translateX(-105%); transition: transform .2s; box-shadow: var(--shadow); padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
@@ -776,17 +786,18 @@ const NAV_ICONS = {
   team: '<rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   employees: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/>'
 };
-const navIcon = id => NAV_ICONS[id] ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[id]}</svg>` : '';
+const navIcon = id => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[id] || '<circle cx="12" cy="12" r="4"/>'}</svg>`;
 // Left-menu groups the person has hidden. Kept only until the page is reloaded.
 const closedGrps = new Set();
-// Side menu hidden with the menu button on a wide screen. Kept only until the page is reloaded.
+// Side menu folded to icons with the menu button on a wide screen. Kept only until the page is reloaded.
 let sideOff = false;
 function render() {
+  document.querySelector('.side-tip')?.remove();
   const rt = route(), u = state.user;
   // Keep typing in a list's search box when a live update redraws the page
   const typing = document.activeElement?.id === 'q' ? [location.hash, document.activeElement.selectionStart] : null;
   const cur = rt.view === 'team' ? 'team' : rt.view === 'list' || rt.view === 'record' || rt.view === 'form' ? rt.mod : rt.view === 'settings' ? 'settings/' + rt.sub : rt.view;
-  const nav = (id, label, href, n) => `<a href="${href}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
+  const nav = (id, label, href, n) => `<a href="${href}" aria-label="${esc(label)}" ${cur === id ? 'aria-current="page"' : ''}><span class="lbl">${navIcon(id)}<span>${esc(label)}</span></span>${n != null ? `<span class="n num">${n}</span>` : ''}</a>`;
   const demo = store.mode === 'demo' ? `<div class="banner"><span><b>Demo.</b> Sample data, kept in this browser only. Nothing here is real.</span>
       <label class="small">View as <select class="field" id="demoAs" style="padding:3px 6px">${state.members.map(m => `<option value="${esc(m.email)}" ${m.email === u.email ? 'selected' : ''}>${esc(m.name)} (${esc(roleLabel(m.role))})</option>`).join('')}</select></label>
       <button class="btn sm" id="demoReset">Start the demo again</button></div>` : '';
@@ -802,7 +813,7 @@ function render() {
     ${demo}
     <div class="shell ${sideOff ? 'side-off' : ''}">
       <nav class="side" id="side" aria-label="Sections">
-        ${can.view('dashboard') ? `<a href="#dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
+        ${can.view('dashboard') ? `<a href="#dashboard" aria-label="Dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
         ${S.menu.map(g => g.items.filter(m => can.view(m))).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
       </nav>
       <main id="main"></main>
@@ -835,12 +846,21 @@ function render() {
   const menuBtn = $('#menuBtn'), closeDrawer = () => { side.classList.remove('open'); $('.scrim')?.remove(); menuBtn.setAttribute('aria-expanded', 'false'); };
   if (matchMedia('(max-width: 860px)').matches) menuBtn.setAttribute('aria-expanded', 'false');
   menuBtn.onclick = () => {
-    // Wide screen: hide or show the side menu. Phone: slide the menu in as a drawer, or close it.
-    if (!matchMedia('(max-width: 860px)').matches) { sideOff = !sideOff; $('.shell').classList.toggle('side-off', sideOff); menuBtn.setAttribute('aria-expanded', String(!sideOff)); return; }
+    // Wide screen: fold the side menu to icons, or open it out again. Phone: slide the menu in as a drawer, or close it.
+    if (!matchMedia('(max-width: 860px)').matches) { sideOff = !sideOff; $('.shell').classList.toggle('side-off', sideOff); $('.side-tip')?.remove(); menuBtn.setAttribute('aria-expanded', String(!sideOff)); return; }
     if (side.classList.contains('open')) return closeDrawer();
     side.classList.add('open'); menuBtn.setAttribute('aria-expanded', 'true');
     const s = document.createElement('div'); s.className = 'scrim'; s.onclick = closeDrawer; document.body.appendChild(s);
   };
+  // Folded menu: show each icon's name beside it on hover
+  side.onmouseover = e => {
+    const a = e.target.closest('a'); $('.side-tip')?.remove();
+    if (!a || !sideOff || matchMedia('(max-width: 860px)').matches) return;
+    const r = a.getBoundingClientRect(), t = document.createElement('div');
+    t.className = 'side-tip'; t.textContent = a.querySelector('.lbl > span')?.textContent || '';
+    t.style.left = (r.right + 8) + 'px'; t.style.top = (r.top + r.height / 2) + 'px'; document.body.appendChild(t);
+  };
+  side.onmouseleave = () => $('.side-tip')?.remove();
   side.onclick = e => {
     const t = e.target.closest('[data-grp]');
     if (t) { const i = +t.dataset.grp, box = t.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
