@@ -18,7 +18,9 @@ const FOLLOW_UP = ['Scheduled', 'Follow-up Needed', 'Pledged', 'Collected', 'Not
 const FIN_YEARS = ['2024-25', '2025-26', '2026-27'];
 
 // f(key, label, type, options) where options can hold: choices, to (linked module), full (whole row), req (required),
-// show: [key, value] (only shown in the form while that field has that value), def (starting value on a new record),
+// show: [key, value] (only shown in the form while that field has that value; value can also be a list of values,
+// or '!X' for any answer except X), def (starting value on a new record),
+// labels ({ stored value: text shown }, when the old software's wording differs from a stored value), row (start a new row in the form),
 // radio (show the choices as round buttons; any choice list that starts with 'Yes' is shown this way anyway),
 // legacy (kept for old records: left out of the form unless the record already has a value)
 const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
@@ -125,28 +127,36 @@ window.SCHEMA = {
       ]
     },
     families: {
-      label: 'Families', one: 'Family', title: 'headOfFamily', idPrefix: 'FAM', list: ['familyId', 'headOfFamily', 'mohalla', 'phone', 'members', 'category', 'status'],
-      filters: ['status', 'category', 'mohalla', 'rationCard'],
+      label: 'Families', one: 'Family', title: 'headOfFamily', idPrefix: 'FAM', list: ['familyId', 'headOfFamily', 'phone', 'houseNo', 'areaCode', 'mohalla', 'members', 'monthlyIncome', 'status'],
+      filters: ['status', 'category', 'mohalla', 'rationCardHeld', 'rationCard'],
       fields: [
         sec('Family'),
         f('familyId', 'Family ID', 'auto'), f('headOfFamily', 'Head of Family', 'text', { req: true }), link('mohalla', 'Mohalla', 'mohallas'),
         f('phone', 'Phone', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
         f('members', 'Members', 'num'), f('monthlyIncome', 'Monthly Income', 'money'),
-        sel('rationCard', 'Ration Card', ['Food Security Card', 'Antyodaya (AAY)', 'None']),
         sel('category', 'Category', ['Widow-headed', 'Person with Disability', 'Elderly', 'Orphan Care', 'Daily Wage / BPL']),
         sel('status', 'Status', ['Active', 'Under Verification', 'Inactive']), link('surveyedBy', 'Surveyed By', 'employees'),
         sec('Address'),
-        f('houseNo', 'House No'), f('address', 'Address', 'long', { full: true }), sel('wardNo', 'Ward No', [], { master: 'wardNo' }), sel('areaCode', 'Area Code', [], { master: 'areaCode' }),
+        // Choosing the Area fills in Division, Sub-Division, constituencies, Ward, District and State from the Master details (areaFill in src/app.html)
+        sel('areaCode', 'Area', [], { master: 'areaCode' }),
         sel('division', 'Division', [], { master: 'division' }), sel('subDivision', 'Sub-Division', [], { master: 'subDivision', parentKey: 'division' }),
-        sel('assemblyConstituency', 'Assembly Constituency', [], { master: 'assemblyConstituency' }), sel('mpConstituency', 'MP Constituency', MP, { master: 'mpConstituency' }),
-        sel('districtOrCity', 'District or City', DISTRICTS, { master: 'district', parentKey: 'state' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }), sel('country', 'Country', [], { master: 'country', def: 'India' }), f('pinCode', 'Pin Code'),
+        sel('mpConstituency', 'MP Constituency', MP, { master: 'mpConstituency' }), sel('assemblyConstituency', 'Assembly Constituency', [], { master: 'assemblyConstituency' }),
+        sel('wardNo', 'Ward No', [], { master: 'wardNo' }), sel('country', 'Country', [], { master: 'country', def: 'India' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }),
+        sel('districtOrCity', 'District or City', DISTRICTS, { master: 'district', parentKey: 'state' }), f('houseNo', 'House No'), f('pinCode', 'Pin Code'), f('address', 'Address', 'long', { full: true }),
         f('googleMapLocation', 'Google Map Location', 'url', { full: true }),
         sec('House and amenities'),
-        sel('residentType', 'Resident Type', ['Own House', 'Rented', 'Living with Relatives', 'Government Quarters', 'Other']),
-        sel('houseType', 'House Type', ['Pucca', 'Semi-Pucca', 'Kutcha', 'Hut / Temporary', 'Apartment']),
-        sel('electricity', 'Electricity', YN), sel('waterConnection', 'Water Connection', YN, { def: 'No' }), sel('toilet', 'Toilet', YN, { def: 'No' }),
-        sel('cookingFuel', 'Cooking Fuel', ['LPG Gas', 'Other Fuel (wood, kerosene)']),
-        f('notes', 'Notes', 'long', { full: true })
+        sel('residentType', 'Resident Type', ['Own House', 'Rented', 'Lease', 'Free', 'Living with Relatives', 'Government Quarters', 'Other']),
+        f('rentAmount', 'Rented or Lease Amount', 'money', { show: ['residentType', ['Rented', 'Lease']] }),
+        sel('houseType', 'House Type', ['RCC', 'Sheet', 'Pucca', 'Semi-Pucca', 'Kutcha', 'Hut / Temporary', 'Apartment']),
+        sel('electricity', 'Electricity', YN), f('avgElectricityBill', 'Average Electricity Bill', 'money', ifYes('electricity')),
+        sel('waterConnection', 'Water Connection', YN, { def: 'No', row: true }), sel('waterConnectionType', 'Water Connection Type', ['Public', 'Own'], ifYes('waterConnection')),
+        sel('toilet', 'Toilet', YN, { def: 'No', row: true }), sel('toiletType', 'Toilet Type', ['Common', 'Separate'], ifYes('toilet')),
+        sel('cookingFuel', 'Gas', ['LPG Gas', 'Other Fuel (wood, kerosene)'], { radio: true, labels: { 'LPG Gas': 'Gas', 'Other Fuel (wood, kerosene)': 'Fuel' } }),
+        sel('gasType', 'Gas Type', ['HP Gas', 'Bharat Gas', 'Indane'], { show: ['cookingFuel', 'LPG Gas'] }),
+        sel('fuelType', 'Fuel Type', ['Coal', 'Kerosene', 'Wood'], { show: ['cookingFuel', 'Other Fuel (wood, kerosene)'] }),
+        sel('rationCardHeld', 'Ration Card', YN, { row: true }), sel('rationCard', 'Ration Card Type', ['Food Security Card', 'Antyodaya (AAY)', 'None'], ifYes('rationCardHeld')),
+        multi('rationCardChanges', 'Ration Card Corrections', ['Address Update', 'New Member Inclusion', 'Member Name Deletion', 'Change of Shop', 'Circle/Division Correction (If Mistake)'], { full: true, ...ifYes('rationCardHeld') }),
+        f('notes', 'Remarks', 'long', { full: true })
       ]
     },
     beneficiaries: {

@@ -106,3 +106,15 @@ Tested every page as Admin, Engineer, Viewer and a custom role in demo mode (abo
 - Family ID and Beneficiary ID download to Excel as numbers.
 - Clearer messages when a save is refused on a few Settings buttons (logo remove, back to default list, remove person) instead of failing silently.
 - `firestore.rules`: custom roles given "edit" on a Settings page could not save anything there (the rules went over Firebase's limit on look-ups per request); the role is now read once. A person whose access is turned off now sees "Access has been turned off" instead of "not on the team list". A custom role that may delete records may also delete their photos, so its deletes no longer fail. Needs publishing by hand.
+
+## 18 Dec 2026: Add Family form as in the old software's door-to-door survey
+
+From a screen recording of the old software's Add Family Details page:
+
+- Address starts with **Area**. Choosing an Area fills in Division, Sub-Division, Assembly Constituency, MP Constituency, Ward No, District/City (and its State) and the Google Map link, using the details saved for each option in Settings → Beneficiary Data Master (Area Code's District and map link; the Division whose Area Code is that Area, with its Assembly Constituency and Ward No; that Division's Sub-Division for the Area; the Assembly Constituency's MP Constituency). Everything stays editable. The address fields follow the old order.
+- House and amenities follow-ups, shown only when they apply: Rented or Lease Amount (Resident Type Rented or Lease), Average Electricity Bill (Electricity Yes), Water Connection Type: Public, Own (Water Connection Yes), Toilet Type: Common, Separate (Toilet Yes), Gas Type: HP Gas, Bharat Gas, Indane (LPG Gas) or Fuel Type: Coal, Kerosene, Wood (Other Fuel), and Ration Card Corrections: Address Update, New Member Inclusion, Member Name Deletion, Change of Shop, Circle/Division Correction (Ration Card Yes).
+- Yes/No questions laid out as in the old software: Water Connection, Toilet and Ration Card each start a new row with their follow-up beside them. Gas is round buttons reading Gas and Fuel (stored values unchanged; `labels` in schema.js). Ration Card is now a Yes/No question (`rationCardHeld`); Yes shows Ration Card Type (the old `rationCard` field) and the corrections. Notes is labelled Remarks.
+- New choices: Resident Type Lease and Free; House Type RCC and Sheet. Stored values are unchanged.
+- `show` in schema.js also takes a list of values or `'!X'` (any answer except X).
+- No Firestore rules change.
+- Family list columns as in the old software: Family ID, Head of Family, Phone, House No, Area, Mohalla, Members, Monthly Income, Status, Applied, Approved, Created On, Created By.

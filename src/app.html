@@ -321,6 +321,7 @@ dialog::backdrop { background: rgba(10,15,12,.45); }
 .form.pf-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 14px 22px; }
 .form.pf-grid label, .form.pf-grid fieldset { font-size: 13px; color: var(--fg); font-weight: 600; }
 .form.pf-grid .full { grid-column: 1 / -1; }
+.form.pf-grid .row-start { grid-column-start: 1; }
 .pf-foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line); }
 .pf-foot .spacer { flex: 1; }
 .pf-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -845,7 +846,7 @@ function wireHide(root) {
 function show(mod, fld, v, opts = {}) {
   if (v === '' || v == null || (Array.isArray(v) && !v.length)) return opts.blank ?? '';
   switch (fld.type) {
-    case 'select': return pill(v);
+    case 'select': return pill(fld.labels?.[v] ?? v);
     case 'multi': return (Array.isArray(v) ? v : [v]).map(x => `<span class="pill">${esc(x)}</span>`).join(' ');
     case 'money': return `<span class="num">${fmtMoney(v)}</span>`;
     case 'num': return `<span class="num">${fmtNum(v)}</span>`;
@@ -891,7 +892,10 @@ const ico = k => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" st
 const LIST_EXTRAS = {
   families: [
     { label: 'Applied', val: r => famApps(r.id).length },
-    { label: 'Approved', val: r => famApps(r.id).filter(a => APPROVED.includes(a.status)).length }
+    { label: 'Approved', val: r => famApps(r.id).filter(a => APPROVED.includes(a.status)).length },
+    // As in the old software's family list
+    { label: 'Created On', val: r => r.createdAt ? fmtDate(new Date(r.createdAt).toLocaleDateString('en-CA')) : '' },
+    { label: 'Created By', val: r => r.createdBy ? memberName(r.createdBy) : '' }
   ]
 };
 // Buttons at the start of each row's action cell.
@@ -1008,7 +1012,7 @@ function viewRecord(main, mod, id) {
   if (!r) { main.innerHTML = `<p class="crumbs"><a href="#m/${mod}">← ${esc(m.label)}</a></p><p class="empty">This ${esc(m.one.toLowerCase())} was not found. It may have been deleted.</p>`; return; }
   // Sections of fields, as in the form
   const groups = []; let g = { label: '', fields: [] };
-  const skip = x => (x.legacy || x.show) && !hasVal(r[x.key]) && (x.legacy || r[x.show[0]] !== x.show[1]);
+  const skip = x => (x.legacy || x.show) && !hasVal(r[x.key]) && (x.legacy || !showMatch(x.show, r[x.show[0]]));
   m.fields.forEach(x => { if (x.section) { if (g.fields.length) groups.push(g); g = { label: x.section, fields: [] }; } else if (x.type !== 'files' && !skip(x)) g.fields.push(x); });
   if (g.fields.length) groups.push(g);
   const fileFields = m.fields.filter(x => x.type === 'files');
@@ -1108,28 +1112,72 @@ function openDialog(html, cls = '') { dlg.onclick = null; dlg.className = cls; d
 // Choices shown as round buttons: Yes/No style lists (first choice "Yes") and fields marked radio in schema.js
 const asRadio = (mod, x) => x.type === 'select' && !x.master && !x.parentKey && (x.radio || formChoices(mod, x)[0] === 'Yes');
 const hasVal = v => !(v === '' || v == null || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length));
-// A field with `show: [key, value]` is on view while `key` has that value. A saved value whose
-// question was never answered stays on view, so nothing already saved is hidden.
+// A field with `show: [key, value]` is on view while `key` has that value (or one of a list of values,
+// or for '!X' any answer except X). A saved value whose question was never answered stays on view,
+// so nothing already saved is hidden.
+const showMatch = (show, v) => { const w = show[1]; v = String(v ?? ''); return Array.isArray(w) ? w.includes(v) : typeof w === 'string' && w.startsWith('!') ? !!v && v !== w.slice(1) : v === w; };
 function wireShow(form, fields, r) {
   const deps = fields.filter(x => x.show);
   const cur = k => { const el = form.elements[k]; return el ? String(el.value ?? '') : ''; };
-  const apply = () => deps.forEach(x => { const w = form.querySelector(`[data-show-for="${x.key}"]`); if (!w) return; const pv = cur(x.show[0]); w.hidden = !(pv === x.show[1] || (!pv && r && hasVal(r[x.key]))); });
+  const apply = () => deps.forEach(x => { const w = form.querySelector(`[data-show-for="${x.key}"]`); if (!w) return; const pv = cur(x.show[0]); w.hidden = !(showMatch(x.show, pv) || (!pv && r && hasVal(r[x.key]))); });
   apply();
   form.addEventListener('change', apply);
   // Fields to empty on save: their question was answered with something other than the value that shows them
-  return () => deps.filter(x => { const pv = cur(x.show[0]); return pv && pv !== x.show[1]; });
+  return () => deps.filter(x => { const pv = cur(x.show[0]); return pv && !showMatch(x.show, pv); });
+}
+// Choosing an Area fills in the address fields from Settings → Beneficiary Data Master details, as in
+// the old software: the Area's District/City (and its State) and map link, the Division linked to that
+// Area (with its Assembly Constituency and Ward No), that Division's Sub-Division for the Area, and the
+// MP Constituency of the Assembly Constituency. Only values found are filled; everything stays editable.
+function areaFill(form, mod, fields) {
+  const fld = k => fields.find(x => x.key === k);
+  const area = form.elements.areaCode;
+  if (!area || fld('areaCode')?.master !== 'areaCode') return;
+  const set = (k, v) => {
+    const el = form.elements[k], x = fld(k);
+    if (!el || !x || !v) return false;
+    if (el.tagName === 'SELECT' && ![...el.options].some(o => o.value === v)) el.insertAdjacentHTML('beforeend', `<option>${esc(v)}</option>`);
+    el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); return true;
+  };
+  area.addEventListener('change', () => {
+    const a = area.value; if (!a) return;
+    const ad = masterDetail('areaCode', a) || {};
+    const dists = s => masterList('district', s).includes(ad.district);
+    if (ad.district && fld('districtOrCity')) {
+      const country = form.elements.country?.value, cur = form.elements.state?.value;
+      const st = cur && dists(cur) ? cur : masterList('state', country || undefined).find(s => dists(s));
+      if (st && st !== cur) set('state', st);
+      set('districtOrCity', ad.district);
+    }
+    if (ad.mapLink && form.elements.googleMapLocation && !form.elements.googleMapLocation.value) form.elements.googleMapLocation.value = ad.mapLink;
+    const div = masterList('division').find(d => masterDetail('division', d)?.areaCode === a);
+    let asm = '';
+    if (div) {
+      const dd = masterDetail('division', div) || {};
+      set('division', div);
+      const sub = masterList('subDivision', div).find(x => masterDetail('subDivision', x, div)?.areaCode === a);
+      if (sub) set('subDivision', sub);
+      if (dd.wardNo) set('wardNo', dd.wardNo);
+      asm = dd.assemblyConstituency || masterDetail('wardNo', dd.wardNo)?.assemblyConstituency || '';
+    }
+    if (asm) set('assemblyConstituency', asm);
+    const mp = asm && masterDetail('assemblyConstituency', asm)?.mpConstituency;
+    if (mp) set('mpConstituency', mp);
+    const filled = [div && 'Division', asm && 'Assembly Constituency', mp && 'MP Constituency', ad.district && 'District'].filter(Boolean);
+    if (filled.length) toast(`Filled in from the Area: ${filled.join(', ')}. You can still change them.`);
+  });
 }
 const emptyOf = x => x.type === 'multi' ? [] : x.type === 'check' ? false : '';
 function inputFor(mod, x, v) {
   const rq = isReq(mod, x), id = `f-${x.key}`, req = rq ? ' required' : '';
   const lab = `<span>${esc(x.label)}${rq ? ' <span class="req">*</span>' : ''}${x.type === 'money' ? ' (₹)' : x.type === 'pct' ? ' (%)' : ''}</span>`;
-  const full = x.full || x.type === 'long' ? ' full' : '';
+  const full = (x.full || x.type === 'long' ? ' full' : '') + (x.row ? ' row-start' : '');
   switch (x.type) {
     case 'long': return `<label class="full">${lab}<textarea class="field" id="${id}" name="${x.key}"${req}>${esc(v)}</textarea></label>`;
     case 'questions': return questionsInput(x, v);
     // A list with no options at all yet (an empty Master list) is a text box
     case 'select': if (x.master && !choicesOf(mod, x).length) return `<label class="${full}">${lab}<input class="field" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
-      if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
+      if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(x.labels?.[c] ?? c)}</label>`).join('')}</div></fieldset>`; }
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`;
     case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
@@ -1231,6 +1279,7 @@ function viewForm(main, mod, id) {
     </form>`;
   const form = $('#rf');
   linkDeps(form, mod, m.fields);
+  areaFill(form, mod, m.fields);
   const toEmpty = wireShow(form, m.fields, r);
   // Choosing the family on a new beneficiary fills in what the family already knows, where still blank
   const famSel = !r && mod === 'beneficiaries' && form.elements.family?.tagName === 'SELECT' ? form.elements.family : null;
