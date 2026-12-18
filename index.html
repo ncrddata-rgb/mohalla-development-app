@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261217190903">
+<meta name="app-build" content="20261218143549">
 </head>
 <body>
 <title>Mohalla Development App</title>
@@ -1208,6 +1208,8 @@ function viewForm(main, mod, id) {
   m.fields.forEach(x => {
     if (x.section) { if (g.html.length) groups.push(g); g = { label: x.section, html: [] }; return; }
     if (x.type === 'files' || (x.legacy && !hasVal(val(x)))) return;
+    // Kept on the record but not shown in the form (e.g. a beneficiary's family, set by adding from the family)
+    if (x.noForm) { g.html.push(`<input type="hidden" name="${esc(x.key)}" value="${esc(val(x) ?? '')}">`); return; }
     const h = inputFor(mod, x, val(x));
     g.html.push(x.show ? h.replace(/^<(label|fieldset)/, `<$1 data-show-for="${x.key}"`) : h);
   });
@@ -1231,7 +1233,7 @@ function viewForm(main, mod, id) {
   // Each section's Reset clears that section's answers (nothing is saved until Submit or Update)
   $$('[data-secreset]', form).forEach(b => b.onclick = () => {
     $$('input, select, textarea', $(`[data-sec="${b.dataset.secreset}"]`, form)).forEach(el => {
-      if (el.disabled) return;
+      if (el.disabled || el.type === 'hidden') return;
       if (el.type === 'checkbox' || el.type === 'radio') el.checked = false; else el.value = '';
     });
     form.dispatchEvent(new Event('change'));
