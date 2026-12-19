@@ -188,3 +188,7 @@ Profession on the beneficiary form is now a dropdown using the same Profession l
 ## 19 Dec 2026: Languages Known and Technical Skills as dropdowns
 
 The owner wanted dropdowns, not tick boxes on the page. Both fields are now a dropdown box that shows what is picked ("Urdu, Telugu") and opens to a list where several can be ticked; clicking elsewhere closes it. New `dropdown: true` option for `multi` fields in `schema.js` (`mselInput` and `wireMsel` in `src/app.html`). Stored values are unchanged (a list of choices).
+
+## 19 Dec 2026: Yes / No questions as dropdowns on the beneficiary form
+
+Every Yes / No (and Yes / No / Not Applicable) question on the beneficiary form (documents, SIR voter list, health, disability and the rest) is now a dropdown instead of round buttons. Saved values are the same. Other forms keep round buttons (`YN_DROPDOWN` in `src/app.html` lists the modules that use dropdowns). Beneficiary Type stays as round buttons.

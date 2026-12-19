@@ -1604,7 +1604,9 @@ dlg.addEventListener('close', () => { dlg.className = ''; if (state.ready) rende
 function openDialog(html, cls = '') { dlg.onclick = null; dlg.className = cls; dlg.innerHTML = html; if (!dlg.open) dlg.showModal(); return dlg; }
 
 // Choices shown as round buttons: Yes/No style lists (first choice "Yes") and fields marked radio in schema.js
-const asRadio = (mod, x) => x.type === 'select' && !x.master && !x.parentKey && (x.radio || formChoices(mod, x)[0] === 'Yes');
+// On the beneficiary form the Yes / No questions are dropdowns (the owner's choice, 19 Dec 2026); elsewhere they stay round buttons.
+const YN_DROPDOWN = ['beneficiaries'];
+const asRadio = (mod, x) => x.type === 'select' && !x.master && !x.parentKey && (x.radio || (formChoices(mod, x)[0] === 'Yes' && !YN_DROPDOWN.includes(mod)));
 const hasVal = v => !(v === '' || v == null || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length));
 // A field with `show: [key, value]` is on view while `key` has that value (or one of a list of values,
 // or for '!X' any answer except X). A saved value whose question was never answered stays on view,
