@@ -22,7 +22,8 @@ const FIN_YEARS = ['2024-25', '2025-26', '2026-27'];
 // or '!X' for any answer except X), def (starting value on a new record),
 // labels ({ stored value: text shown }, when the old software's wording differs from a stored value), row (start a new row in the form),
 // radio (show the choices as round buttons; any choice list that starts with 'Yes' is shown this way anyway),
-// legacy (kept for old records: left out of the form unless the record already has a value)
+// legacy (kept for old records: left out of the form unless the record already has a value),
+// noForm (never asked in the form; for a value the app works out, like a beneficiary's Age from Date of Birth)
 const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
 const sel = (key, label, choices, o = {}) => f(key, label, 'select', { choices, ...o });
 const multi = (key, label, choices, o = {}) => f(key, label, 'multi', { choices, ...o });
@@ -176,9 +177,9 @@ window.SCHEMA = {
         link('family', 'Family', 'families', { hideIfSet: true }), f('beneficiaryId', 'Beneficiary ID', 'auto'), f('name', 'Name', 'text', { req: true }),
         sel('beneficiaryType', 'Beneficiary Type', ['Head of the Family', 'Family Member'], { radio: true }), sel('gender', 'Gender', ['Male', 'Female', 'Other']),
         f('mobileNo', 'Mobile No', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
-        f('age', 'Age', 'num'), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
+        f('age', 'Age', 'num', { noForm: true }), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
         sel('maritalStatus', 'Marital Status', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']),
-        f('languagesKnown', 'Languages Known'), sel('classification', 'Classification', [], { master: 'classification' }),
+        multi('languagesKnown', 'Languages Known', ['Urdu', 'Telugu', 'Hindi', 'English', 'Arabic', 'Assamese', 'Bengali', 'Bodo', 'Dogri', 'Gujarati', 'Kannada', 'Kashmiri', 'Konkani', 'Maithili', 'Malayalam', 'Manipuri', 'Marathi', 'Nepali', 'Odia', 'Punjabi', 'Sanskrit', 'Santali', 'Sindhi', 'Tamil', 'Other'], { full: true }), sel('classification', 'Classification', [], { master: 'classification' }),
         sel('religion', 'Religion', ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Other']),
         sel('bloodGroup', 'Blood Group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not Known']), f('bloodDonor', 'Blood Donor', 'check'),
         f('nearestPlaceOfWorship', 'Nearest Place of Worship', 'long', { full: true }), f('profilePicture', 'Profile Picture', 'files', { full: true, one: true }),
