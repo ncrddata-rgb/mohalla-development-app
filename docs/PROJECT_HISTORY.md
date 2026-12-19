@@ -184,3 +184,7 @@ Languages Known on the beneficiary form is now a list to tick (Urdu, Telugu, Hin
 ## 19 Dec 2026: Profession as a dropdown
 
 Profession on the beneficiary form is now a dropdown using the same Profession list as donors (Settings → Master → Profession), ending in Other. Picking Other shows an "Other Profession" box to type it (new field `professionOther`). A profession typed in before still shows as the record's choice.
+
+## 19 Dec 2026: Languages Known and Technical Skills as dropdowns
+
+The owner wanted dropdowns, not tick boxes on the page. Both fields are now a dropdown box that shows what is picked ("Urdu, Telugu") and opens to a list where several can be ticked; clicking elsewhere closes it. New `dropdown: true` option for `multi` fields in `schema.js` (`mselInput` and `wireMsel` in `src/app.html`). Stored values are unchanged (a list of choices).

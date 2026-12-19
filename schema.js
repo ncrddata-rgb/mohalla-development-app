@@ -23,6 +23,7 @@ const FIN_YEARS = ['2024-25', '2025-26', '2026-27'];
 // labels ({ stored value: text shown }, when the old software's wording differs from a stored value), row (start a new row in the form),
 // radio (show the choices as round buttons; any choice list that starts with 'Yes' is shown this way anyway),
 // legacy (kept for old records: left out of the form unless the record already has a value),
+// dropdown (for a multi list: a dropdown box that opens to tick boxes, instead of tick boxes on the page),
 // noForm (never asked in the form; for a value the app works out, like a beneficiary's Age from Date of Birth)
 const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
 const sel = (key, label, choices, o = {}) => f(key, label, 'select', { choices, ...o });
@@ -179,7 +180,7 @@ window.SCHEMA = {
         f('mobileNo', 'Mobile No', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
         f('age', 'Age', 'num', { noForm: true }), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
         sel('maritalStatus', 'Marital Status', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']),
-        multi('languagesKnown', 'Languages Known', ['Urdu', 'Telugu', 'Hindi', 'English', 'Arabic', 'Assamese', 'Bengali', 'Bodo', 'Dogri', 'Gujarati', 'Kannada', 'Kashmiri', 'Konkani', 'Maithili', 'Malayalam', 'Manipuri', 'Marathi', 'Nepali', 'Odia', 'Punjabi', 'Sanskrit', 'Santali', 'Sindhi', 'Tamil', 'Other'], { full: true }), sel('classification', 'Classification', [], { master: 'classification' }),
+        multi('languagesKnown', 'Languages Known', ['Urdu', 'Telugu', 'Hindi', 'English', 'Arabic', 'Assamese', 'Bengali', 'Bodo', 'Dogri', 'Gujarati', 'Kannada', 'Kashmiri', 'Konkani', 'Maithili', 'Malayalam', 'Manipuri', 'Marathi', 'Nepali', 'Odia', 'Punjabi', 'Sanskrit', 'Santali', 'Sindhi', 'Tamil', 'Other'], { dropdown: true }), sel('classification', 'Classification', [], { master: 'classification' }),
         sel('religion', 'Religion', ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Other']),
         sel('bloodGroup', 'Blood Group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not Known']), f('bloodDonor', 'Blood Donor', 'check'),
         f('nearestPlaceOfWorship', 'Nearest Place of Worship', 'long', { full: true }), f('profilePicture', 'Profile Picture', 'files', { full: true, one: true }),
@@ -189,7 +190,7 @@ window.SCHEMA = {
         sel('schoolClassLevel', 'School Class Level', ['Not in School', 'Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Intermediate 1st Year', 'Intermediate 2nd Year', 'Degree', 'Other']),
         f('illiterateReason', 'Illiterate Reason', 'long', { full: true }),
         // Same Profession list as donors (Settings → Master → Profession); picking Other asks for the profession in words
-        sel('profession', 'Profession', PROFESSIONS, { master: 'profession' }), f('professionOther', 'Other Profession', 'text', { show: ['profession', 'Other'] }), f('designation', 'Designation'), f('skills', 'Skills'), multi('technicalSkills', 'Technical Skills', [], { master: 'technicalSkill', full: true }), f('searchingForAJob', 'Searching for a Job', 'check'),
+        sel('profession', 'Profession', PROFESSIONS, { master: 'profession' }), f('professionOther', 'Other Profession', 'text', { show: ['profession', 'Other'] }), f('designation', 'Designation'), f('skills', 'Skills'), multi('technicalSkills', 'Technical Skills', [], { master: 'technicalSkill', dropdown: true }), f('searchingForAJob', 'Searching for a Job', 'check'),
         sel('workType', 'Work Type', ['Self Employed', 'Employed', 'Unemployed', 'Home Maker', 'Student', 'Retired Govt. Employee', 'NA']),
         sec('Documents'),
         sel('aadhaarCard', 'Aadhaar Card', YNA), f('aadhaarNo', 'Aadhaar No', 'text', ifYes('aadhaarCard')),
