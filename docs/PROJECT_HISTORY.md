@@ -159,3 +159,12 @@ The owner asked for a full audit of the NCRD app (ncrd.co.in/user, the old softw
 - Data Dashboard (answer counts by section for every module), Reports (filters on any field, columns, print, Excel, share link), Export (Excel by date range, bulk receipt and voucher print with amount in words), Import (Excel or CSV with column matching and row checks).
 - Rules: three new collections and a self-update rule for members; to be published by hand.
 - Not built: payment gateway status pages (Razorpay, PayPal, Stripe) need a paid server function; "Collect" cash from an employee; NCRD's organisation switcher (this app has one organisation).
+
+## 19 Dec 2026: App made private to team members
+
+The owner asked to make the app private, not public. Firebase Hosting can't hide the web address itself on the free plan, so the link still opens the sign-in page, but nothing else:
+
+- Anyone who signs in with a Google account that is not on the team list, or whose access is turned off, is signed out at once and sees a red "No access" note on the sign-in page. Before, they stayed signed in on a "not on the team list" screen.
+- If an Admin removes someone or turns their access off while they have the app open, they are signed out within seconds (the app watches their own team record), and the saved offline copy of the data on that device is wiped.
+- Search engines are told not to list the site: a `robots` noindex tag in the page (added by `build.sh`), an `X-Robots-Tag` header on every file (`firebase.json`) and a `robots.txt` that disallows everything.
+- No self sign-up exists: only Admins add people. Firestore rules are unchanged; they already refuse all data to anyone not on the team.
