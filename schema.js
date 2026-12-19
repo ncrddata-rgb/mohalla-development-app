@@ -179,7 +179,7 @@ window.SCHEMA = {
         f('mobileNo', 'Mobile No', 'phone'), f('whatsAppOnMobile', 'WhatsApp on Mobile', 'check'),
         f('age', 'Age', 'num', { noForm: true }), f('dateOfBirth', 'Date of Birth', 'date'), f('dobIsApproximate', 'DOB Is Approximate', 'check'),
         sel('maritalStatus', 'Marital Status', ['Single', 'Married', 'Widowed', 'Divorced', 'Separated']),
-        f('languagesKnown', 'Languages Known'), sel('classification', 'Classification', [], { master: 'classification' }),
+        multi('languagesKnown', 'Languages Known', ['Urdu', 'Telugu', 'Hindi', 'English', 'Arabic', 'Assamese', 'Bengali', 'Bodo', 'Dogri', 'Gujarati', 'Kannada', 'Kashmiri', 'Konkani', 'Maithili', 'Malayalam', 'Manipuri', 'Marathi', 'Nepali', 'Odia', 'Punjabi', 'Sanskrit', 'Santali', 'Sindhi', 'Tamil', 'Other'], { full: true }), sel('classification', 'Classification', [], { master: 'classification' }),
         sel('religion', 'Religion', ['Hindu', 'Muslim', 'Christian', 'Sikh', 'Buddhist', 'Jain', 'Other']),
         sel('bloodGroup', 'Blood Group', ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-', 'Not Known']), f('bloodDonor', 'Blood Donor', 'check'),
         f('nearestPlaceOfWorship', 'Nearest Place of Worship', 'long', { full: true }), f('profilePicture', 'Profile Picture', 'files', { full: true, one: true }),

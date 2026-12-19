@@ -698,6 +698,9 @@ function ageFrom(dob) {
   const t = new Date(), y = t.getFullYear() - +m[1] - ((t.getMonth() + 1 < +m[2] || (t.getMonth() + 1 === +m[2] && t.getDate() < +m[3])) ? 1 : 0);
   return y >= 0 && y < 150 ? y : null;
 }
+// A list answer saved as plain text before the field became a tick list (e.g. Languages Known "Urdu, telugu")
+// is split at commas and matched to the list, so the right boxes start ticked.
+const multiFromText = (mod, x, v) => { const ch = choicesOf(mod, x); return String(v).split(/[,;/]/).map(t => t.trim()).filter(Boolean).map(t => ch.find(c => c.toLowerCase() === t.toLowerCase()) || t); };
 const withAge = r => { const a = ageFrom(r.dateOfBirth); return a == null ? r : { ...r, age: a }; };
 const recHref = (mod, id) => `#m/${mod}/${encodeURIComponent(id)}`;
 
@@ -1693,7 +1696,7 @@ function inputFor(mod, x, v, valOf) {
     case 'questions': return questionsInput(x, v);
     case 'select': if (asRadio(mod, x)) { const cs = [...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])]; return `<fieldset class="radios${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="radio" name="${x.key}" value="${esc(c)}" ${c === v ? 'checked' : ''}>${esc(x.labels?.[c] ?? c)}</label>`).join('')}</div></fieldset>`; }
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${[...formChoices(mod, x), ...(v && !formChoices(mod, x).includes(v) ? [v] : [])].map(c => `<option ${c === v ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>${masterHint(mod, x)}</label>`;
-    case 'multi': { const vs = Array.isArray(v) ? v : v ? [v] : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
+    case 'multi': { const vs = Array.isArray(v) ? v : v ? multiFromText(mod, x, v) : []; const cs = [...formChoices(mod, x), ...vs.filter(c => !formChoices(mod, x).includes(c))]; return `<fieldset class="${full}"><legend>${lab}</legend><div class="opts">${cs.map(c => `<label><input type="checkbox" name="${x.key}" value="${esc(c)}" ${vs.includes(c) ? 'checked' : ''}>${esc(c)}</label>`).join('')}</div></fieldset>`; }
     case 'check': return `<label class="chk${full}"><input type="checkbox" id="${id}" name="${x.key}" ${v ? 'checked' : ''}>${esc(x.label)}</label>`;
     case 'link': {
       const opts = x.to === 'members' ? state.members.filter(m => !m.disabled).map(m => [m.email, m.name || m.email]) : recs(x.to).map(r => [r.id, linkLabel(x.to, r.id)]);

@@ -176,3 +176,7 @@ On Add Beneficiary, choosing a family that already has a Head of the Family now 
 ## 19 Dec 2026: Age worked out from Date of Birth
 
 The Add/Edit Beneficiary form no longer asks for Age (the owner: "remove age, DOB is already there"). Wherever a beneficiary's age is shown (lists, record page, family members, filters, reports, Excel) it is worked out from the Date of Birth. An age typed in earlier is still shown for a record that has no date of birth; nothing stored was changed. The field is kept in `schema.js` with `noForm: true`.
+
+## 19 Dec 2026: Languages Known as a tick list
+
+Languages Known on the beneficiary form is now a list to tick (Urdu, Telugu, Hindi and English first, then the other scheduled Indian languages, Arabic and Other) instead of a typed box. The key is unchanged. An answer typed before is split at commas when the record is edited, so the matching boxes start ticked.
