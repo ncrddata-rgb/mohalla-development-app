@@ -180,3 +180,7 @@ The Add/Edit Beneficiary form no longer asks for Age (the owner: "remove age, DO
 ## 19 Dec 2026: Languages Known as a tick list
 
 Languages Known on the beneficiary form is now a list to tick (Urdu, Telugu, Hindi and English first, then the other scheduled Indian languages, Arabic and Other) instead of a typed box. The key is unchanged. An answer typed before is split at commas when the record is edited, so the matching boxes start ticked.
+
+## 19 Dec 2026: Profession as a dropdown
+
+Profession on the beneficiary form is now a dropdown using the same Profession list as donors (Settings → Master → Profession), ending in Other. Picking Other shows an "Other Profession" box to type it (new field `professionOther`). A profession typed in before still shows as the record's choice.

@@ -188,7 +188,8 @@ window.SCHEMA = {
         sel('educationStatus', 'Education Status', ['Illiterate', 'Primary (1-5)', 'Upper Primary (6-8)', 'SSC (10th)', 'Intermediate (12th)', 'Diploma / ITI', 'Graduate', 'Post Graduate']),
         sel('schoolClassLevel', 'School Class Level', ['Not in School', 'Nursery', 'LKG', 'UKG', 'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Intermediate 1st Year', 'Intermediate 2nd Year', 'Degree', 'Other']),
         f('illiterateReason', 'Illiterate Reason', 'long', { full: true }),
-        f('profession', 'Profession'), f('designation', 'Designation'), f('skills', 'Skills'), multi('technicalSkills', 'Technical Skills', [], { master: 'technicalSkill', full: true }), f('searchingForAJob', 'Searching for a Job', 'check'),
+        // Same Profession list as donors (Settings → Master → Profession); picking Other asks for the profession in words
+        sel('profession', 'Profession', PROFESSIONS, { master: 'profession' }), f('professionOther', 'Other Profession', 'text', { show: ['profession', 'Other'] }), f('designation', 'Designation'), f('skills', 'Skills'), multi('technicalSkills', 'Technical Skills', [], { master: 'technicalSkill', full: true }), f('searchingForAJob', 'Searching for a Job', 'check'),
         sel('workType', 'Work Type', ['Self Employed', 'Employed', 'Unemployed', 'Home Maker', 'Student', 'Retired Govt. Employee', 'NA']),
         sec('Documents'),
         sel('aadhaarCard', 'Aadhaar Card', YNA), f('aadhaarNo', 'Aadhaar No', 'text', ifYes('aadhaarCard')),
