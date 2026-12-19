@@ -168,3 +168,7 @@ The owner asked to make the app private, not public. Firebase Hosting can't hide
 - If an Admin removes someone or turns their access off while they have the app open, they are signed out within seconds (the app watches their own team record), and the saved offline copy of the data on that device is wiped.
 - Search engines are told not to list the site: a `robots` noindex tag in the page (added by `build.sh`), an `X-Robots-Tag` header on every file (`firebase.json`) and a `robots.txt` that disallows everything.
 - No self sign-up exists: only Admins add people. Firestore rules are unchanged; they already refuse all data to anyone not on the team.
+
+## 19 Dec 2026: One Head of the Family per family
+
+On Add Beneficiary, choosing a family that already has a Head of the Family now switches Beneficiary Type to Family Member. Picking Head of the Family for such a family shows a note naming the existing head (for example "Mohammed Saleem (BEN-9001) is already added as Head of the Family") and goes back to Family Member; Submit or Update is also refused in that case. A record that was already the head of its family keeps its choice, so older data with two heads can still be edited. Longer notes stay on screen a little longer and wrap neatly on phones.

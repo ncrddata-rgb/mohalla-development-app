@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261219072935">
+<meta name="app-build" content="20261219074313">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb">
@@ -495,7 +495,7 @@ td.acts .row-btns { display: inline-flex; gap: 2px; margin-right: 4px; vertical-
 .gate h1 { font-size: 28px; }
 .gate .gate-no { background: var(--late-soft); color: var(--fg); border-left: 3px solid var(--late); border-radius: 8px; padding: 10px 12px; text-align: left; }
 .gbtn { display: inline-flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
-.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 999px; font-size: 13px; z-index: 60; max-width: calc(100% - 32px); text-align: center; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 14px; font-size: 13px; z-index: 60; width: max-content; max-width: min(520px, calc(100% - 32px)); text-align: center; }
 /* Pages added from the old software: Home tiles, bell, profile, donor visits, accounts books, data dashboard, reports, import */
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; }
 .tile { display: flex; gap: 14px; align-items: center; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s; }
@@ -612,7 +612,7 @@ const fmtNum = v => (v === '' || v == null || isNaN(v)) ? '' : Number(v).toLocal
 const num = v => Number(v) || 0;
 const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast('This browser is out of storage space for the demo.'); } };
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 3000); }
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, Math.max(3000, msg.length * 50)); }
 const TONES = Object.fromEntries(Object.entries(S.tones).flatMap(([t, labels]) => labels.map(l => [l, t])));
 const pill = v => v ? `<span class="pill ${TONES[v] ? 't-' + TONES[v] : ''}">${esc(v)}</span>` : '';
 const progBar = p => `<span class="prog"><span class="bar"><i style="width:${Math.max(0, Math.min(100, num(p)))}%"></i></span><span class="num small">${Math.round(num(p))}%</span></span>`;
@@ -1328,10 +1328,14 @@ function rowBtns(mod, r) {
   if (mod === 'beneficiaries' && can.view('applications')) return b('apps', 'apps', 'Applications', `<span class="num">${benApps(r.id).length}</span>`);
   return '';
 }
+// A family has one Head of the Family: the beneficiary already marked as head, leaving out `selfId` (the one being edited)
+const HEAD = 'Head of the Family';
+const famHead = (famId, selfId) => famId ? famMembers(famId).find(b => b.beneficiaryType === HEAD && b.id !== selfId) : null;
+const headTaken = h => `${h.name || 'Someone'} (${fmtCode('beneficiaries', h.beneficiaryId)}) is already added as Head of the Family for this family. Choose Family Member instead.`;
 // What a new beneficiary of this family starts with: the family, its mobile number, and the
 // head of the family's name when nobody has been added as head yet.
 function benPreset(famId) {
-  const f = byId('families', famId) || {}, hasHead = famMembers(famId).some(b => b.beneficiaryType === 'Head of the Family');
+  const f = byId('families', famId) || {}, hasHead = !!famHead(famId);
   return { family: famId, mobileNo: f.phone || '', whatsAppOnMobile: !!f.whatsAppOnMobile, beneficiaryType: hasHead ? 'Family Member' : 'Head of the Family', ...(hasHead ? {} : { name: f.headOfFamily || '' }) };
 }
 const sirCheck = () => `<div class="sir-check"><a class="btn sm" href="${SIR_2002_URL}" target="_blank" rel="noopener">Check Name in SIR 2002 Voter List ↗</a><span class="small muted">Opens the Chief Electoral Officer, Telangana website in a new tab. Search there, then answer "In SIR 2002 Voter List" below.</span></div>`;
@@ -1814,9 +1818,17 @@ function viewForm(main, mod, id) {
     if (!famSel.value) return;
     const p = benPreset(famSel.value), el = form.elements;
     if (!el.mobileNo.value) { el.mobileNo.value = p.mobileNo; el.whatsAppOnMobile.checked = p.whatsAppOnMobile; }
-    if (!$$('input[name=beneficiaryType]:checked', form).length) $(`input[name=beneficiaryType][value="${p.beneficiaryType}"]`, form)?.click();
+    // A family that already has a head always switches the choice to Family Member
+    if (p.beneficiaryType === 'Family Member' || !$$('input[name=beneficiaryType]:checked', form).length) $(`input[name=beneficiaryType][value="${p.beneficiaryType}"]`, form)?.click();
     if (!el.name.value && p.name) el.name.value = p.name;
   });
+  // Picking Head of the Family for a family that already has one shows who the head is and goes back to Family Member.
+  // A record that was already head of this family keeps its choice, so older data with two heads can still be edited.
+  const wasHead = fam => r && r.beneficiaryType === HEAD && r.family === fam;
+  if (mod === 'beneficiaries') $$('input[name=beneficiaryType]', form).forEach(rb => rb.addEventListener('change', () => {
+    const fam = form.elements.family?.value, h = famHead(fam, id);
+    if (rb.checked && rb.value === HEAD && h && !wasHead(fam)) { toast(headTaken(h)); $('input[name=beneficiaryType][value="Family Member"]', form)?.click(); }
+  }));
   if (mod === 'beneficiaries') $('.pf-sec[data-sec-label="SIR voter list"]', form)?.insertAdjacentHTML('afterend', sirCheck());
   // Each section's Reset clears that section's answers (nothing is saved until Submit or Update)
   $$('[data-secreset]', form).forEach(b => b.onclick = () => {
@@ -1838,6 +1850,7 @@ function viewForm(main, mod, id) {
     const data = readForm(form, m.fields);
     toEmpty().forEach(x => { data[x.key] = emptyOf(x); });
     if (badValues(mod, data, id, form) || orgBlocks(mod, data, id, form)) return;
+    if (mod === 'beneficiaries' && data.beneficiaryType === HEAD && !wasHead(data.family)) { const h = famHead(data.family, id); if (h) return toast(headTaken(h)); }
     if (!r) m.fields.filter(x => x.type === 'auto').forEach(x => { data[x.key] = recs(mod).reduce((mx, y) => Math.max(mx, num(y[x.key])), 0) + 1; });
     const btn = $('#fsave'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
     try {
