@@ -172,3 +172,7 @@ The owner asked to make the app private, not public. Firebase Hosting can't hide
 ## 19 Dec 2026: One Head of the Family per family
 
 On Add Beneficiary, choosing a family that already has a Head of the Family now switches Beneficiary Type to Family Member. Picking Head of the Family for such a family shows a note naming the existing head (for example "Mohammed Saleem (BEN-9001) is already added as Head of the Family") and goes back to Family Member; Submit or Update is also refused in that case. A record that was already the head of its family keeps its choice, so older data with two heads can still be edited. Longer notes stay on screen a little longer and wrap neatly on phones.
+
+## 19 Dec 2026: Age worked out from Date of Birth
+
+The Add/Edit Beneficiary form no longer asks for Age (the owner: "remove age, DOB is already there"). Wherever a beneficiary's age is shown (lists, record page, family members, filters, reports, Excel) it is worked out from the Date of Birth. An age typed in earlier is still shown for a record that has no date of birth; nothing stored was changed. The field is kept in `schema.js` with `noForm: true`.
