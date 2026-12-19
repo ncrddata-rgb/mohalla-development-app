@@ -24,7 +24,8 @@ const FIN_YEARS = ['2024-25', '2025-26', '2026-27'];
 // radio (show the choices as round buttons; any choice list that starts with 'Yes' is shown this way anyway),
 // legacy (kept for old records: left out of the form unless the record already has a value),
 // dropdown (for a multi list: a dropdown box that opens to tick boxes, instead of tick boxes on the page),
-// noForm (never asked in the form; for a value the app works out, like a beneficiary's Age from Date of Birth)
+// noForm (never asked in the form; for a value the app works out, like a beneficiary's Age from Date of Birth),
+// calc: [a, b, ...] (worked out as a minus b minus the rest, e.g. Net = Gross − Deductions; shown in the form but not typed)
 const f = (key, label, type = 'text', o = {}) => ({ key, label, type, ...o });
 const sel = (key, label, choices, o = {}) => f(key, label, 'select', { choices, ...o });
 const multi = (key, label, choices, o = {}) => f(key, label, 'multi', { choices, ...o });
@@ -120,7 +121,7 @@ window.SCHEMA = {
       filters: ['status', 'billType', 'work'], sum: ['grossAmount', 'netAmount'],
       fields: [
         f('billNo', 'Bill No', 'text', { req: true }), link('work', 'Work', 'works'), sel('billType', 'Bill Type', ['Running Bill', 'Final Bill']),
-        f('mbReference', 'MB Reference'), f('grossAmount', 'Gross Amount', 'money'), f('deductions', 'Deductions', 'money'), f('netAmount', 'Net Amount', 'money'),
+        f('mbReference', 'MB Reference'), f('grossAmount', 'Gross Amount', 'money'), f('deductions', 'Deductions', 'money'), f('netAmount', 'Net Amount', 'money', { calc: ['grossAmount', 'deductions'] }),
         sel('status', 'Status', ['Submitted', 'Verified', 'Paid', 'Rejected']),
         f('submittedDate', 'Submitted Date', 'date'), f('paidDate', 'Paid Date', 'date'), f('paymentReference', 'Payment Reference')
       ]

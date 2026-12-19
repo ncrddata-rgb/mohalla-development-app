@@ -563,6 +563,7 @@ td.click { cursor: pointer; text-decoration: underline dotted; }
 .ok-note { background: var(--done-soft); color: var(--fg); }
 .upload-btn { cursor: pointer; }
 .field.sm { padding: 3px 6px; font-size: 13px; }
+.field.calc { background: color-mix(in srgb, var(--accent) 6%, var(--surface)); font-weight: 600; cursor: default; }
 .section-head + .ccard, .ccard + .ccard { margin-bottom: 18px; }
 @media (max-width: 640px) { .bulk .bsep { display: none; } .tile { padding: 14px; } }
 @media print { .rep-tbl td, .rep-tbl th { white-space: normal; } .dcard { break-inside: avoid; } }
@@ -1733,7 +1734,8 @@ function inputFor(mod, x, v, valOf) {
       return `<label class="${full}">${lab}<select class="field" id="${id}" name="${x.key}"${req}><option value=""></option>${opts.map(([k, t]) => `<option value="${esc(k)}" ${k === v ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     }
     case 'auto': return `<label class="${full}">${lab}<input class="field" value="${esc(fmtCode(mod, v) || 'Given when saved')}" disabled></label>`;
-    case 'num': case 'money': case 'pct': return `<label class="${full}">${lab}<input class="field" type="number" inputmode="decimal" step="any" ${x.type === 'pct' ? 'min="0" max="100"' : ''} id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
+    case 'num': case 'money': case 'pct': if (x.calc) return `<label class="${full}">${lab}<input class="field calc" type="number" step="any" readonly tabindex="-1" id="${id}" name="${x.key}" value="${esc(v)}" title="Worked out for you"><span class="small muted">${x.calc.map(k => esc(fieldOf(mod, k)?.label || k)).join(' − ')}, worked out for you</span></label>`;
+      return `<label class="${full}">${lab}<input class="field" type="number" inputmode="decimal" step="any" ${x.type === 'pct' ? 'min="0" max="100"' : ''} id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'date': return `<label class="${full}">${lab}<input class="field" type="date" id="${id}" name="${x.key}" value="${esc(v)}"${req}></label>`;
     case 'phone': { const inp = `<input class="field" type="tel" inputmode="tel" data-m10 placeholder="10-digit mobile" id="${id}" name="${x.key}" value="${esc(v)}"${req}>`;
       // With `wa`, a small WhatsApp tick box sits beside the label (saved as its own check field)
@@ -1761,6 +1763,18 @@ function linkDeps(form, mod, fields) {
       fill(x); el.dispatchEvent(new Event('change'));
     });
   });
+}
+// A calc field (like a bill's Net Amount) is the first field minus the others, worked out as they are typed.
+// Blank while every field it uses is blank; a blank one counts as 0 otherwise.
+function calcOf(x, get) {
+  const vs = x.calc.map(get);
+  if (vs.every(v => v === '' || v == null)) return '';
+  return Math.round(vs.reduce((t, v, i) => i ? t - num(v) : num(v), 0) * 100) / 100;
+}
+function wireCalc(form, fields) {
+  const cs = fields.filter(x => x.calc && form.elements[x.key]); if (!cs.length) return;
+  const run = () => cs.forEach(x => { const v = calcOf(x, k => form.elements[k]?.value ?? ''); form.elements[x.key].value = v; });
+  form.addEventListener('input', run); form.addEventListener('change', run); run();
 }
 function readForm(form, fields) {
   const out = {};
@@ -1836,6 +1850,7 @@ function viewForm(main, mod, id) {
   wireRows(form, m.fields);
   wireEmpInfo(form, m.fields);
   wireMsel(form);
+  wireCalc(form, m.fields);
   // Choosing the family on a new beneficiary fills in what the family already knows, where still blank
   const famSel = !r && mod === 'beneficiaries' && form.elements.family?.tagName === 'SELECT' ? form.elements.family : null;
   famSel?.addEventListener('change', () => {
@@ -1902,6 +1917,7 @@ function badValues(mod, data, id, form) {
     const v = data[x.key];
     if (v === '' || v == null) continue;
     if (x.type === 'pct' && (v < 0 || v > 100)) return stop(x.key, `${x.label} must be between 0 and 100.`);
+    if (x.calc && v < 0) return stop(x.calc[1], `${x.calc.slice(1).map(k => fieldOf(mod, k).label).join(' and ')} cannot be more than ${fieldOf(mod, x.calc[0]).label}.`);
     if ((x.type === 'num' || x.type === 'money') && v < 0) return stop(x.key, `${x.label} cannot be less than 0.`);
     if (x.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return stop(x.key, `${x.label} does not look like an email address.`);
   }
@@ -3562,6 +3578,7 @@ function impRow(mod, row, used, nextAuto) {
       default: data[key] = String(v);
     }
   }
+  MODS[mod].fields.filter(x => x.calc && x.calc.some(k => hasVal(data[k]))).forEach(x => { const v = calcOf(x, k => data[k]); if (v < 0) errors.push(`${x.label} would be below 0`); else data[x.key] = v; });
   MODS[mod].fields.filter(x => x.key && x.def !== undefined && data[x.key] === undefined && !x.show).forEach(x => { data[x.key] = x.def; });
   MODS[mod].fields.filter(x => x.req && x.key && !x.show && !hasVal(data[x.key])).forEach(x => errors.push(`${x.label} is required`));
   const uk = UNIQUE[mod]; if (uk && data[uk] != null) { const k = String(data[uk]).trim().toLowerCase(); if (used.has(k)) errors.push(`${fieldOf(mod, uk).label} ${data[uk]} is already used`); else used.add(k); }

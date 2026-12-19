@@ -192,3 +192,7 @@ The owner wanted dropdowns, not tick boxes on the page. Both fields are now a dr
 ## 19 Dec 2026: Yes / No questions as dropdowns on the beneficiary form
 
 Every Yes / No (and Yes / No / Not Applicable) question on the beneficiary form (documents, SIR voter list, health, disability and the rest) is now a dropdown instead of round buttons. Saved values are the same. Other forms keep round buttons (`YN_DROPDOWN` in `src/app.html` lists the modules that use dropdowns). Beneficiary Type stays as round buttons.
+
+## 19 Dec 2026: Bill Net Amount worked out automatically
+
+On the bill form, Net Amount now fills in by itself as Gross Amount minus Deductions, and can't be typed over. Deductions larger than the Gross Amount stop the save with a plain message. Excel import works out Net Amount the same way when Gross or Deductions are given. New `calc: [a, b, ...]` field option in `schema.js` (`calcOf` and `wireCalc` in `src/app.html`); the stored key `netAmount` is unchanged.
