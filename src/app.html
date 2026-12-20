@@ -493,24 +493,30 @@ td.acts .row-btns { display: inline-flex; gap: 2px; margin-right: 4px; vertical-
 .gbtn { display: inline-flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 14px; font-size: 13px; z-index: 60; width: max-content; max-width: min(520px, calc(100% - 32px)); text-align: center; }
 /* Pages added from the old software: Home tiles, bell, profile, donor visits, accounts books, data dashboard, reports, import */
-.home-hero { position: relative; overflow: hidden; padding: 22px 24px; margin-bottom: 8px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(120deg, color-mix(in srgb, #2c5aa0 14%, var(--surface)) 0%, color-mix(in srgb, #0f8a8a 12%, var(--surface)) 55%, color-mix(in srgb, #7a4fc4 12%, var(--surface)) 100%); }
+.home-hero { padding: 16px 20px; margin-bottom: 4px; border-radius: 10px; border: 1px solid var(--line); border-left: 4px solid var(--accent); background: var(--surface); }
 .home-hero .section-head { margin: 0; }
-.tile-grp { margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
-.tile-grp::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--tc, var(--accent)); }
-.tile-grp::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.home-hero h1 { font-size: 22px; }
+.tile-grp { margin: 0; padding: 9px 14px; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--fg); background: color-mix(in srgb, var(--tc, var(--accent)) 8%, var(--surface)); border-left: 3px solid var(--tc, var(--accent)); border-bottom: 1px solid var(--line); }
+.tile-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin-top: 16px; align-items: start; }
+.tile-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; }
-.tile { --tc: var(--accent); display: flex; gap: 14px; align-items: center; padding: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 8%, var(--surface)), var(--surface) 65%); border: 1px solid color-mix(in srgb, var(--tc) 22%, var(--line)); border-top: 4px solid var(--tc); border-radius: 14px; text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s, border-color .15s; }
-.tile:hover { box-shadow: 0 2px 4px color-mix(in srgb, var(--tc) 12%, transparent), 0 10px 26px color-mix(in srgb, var(--tc) 18%, transparent); transform: translateY(-2px); border-color: color-mix(in srgb, var(--tc) 45%, var(--line)); }
-.tile-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, var(--tc), color-mix(in srgb, var(--tc) 72%, #000)); color: #fff; flex: none; box-shadow: 0 4px 12px color-mix(in srgb, var(--tc) 35%, transparent); }
-.tile-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tile-t b { font-family: var(--font-display); font-size: 16px; }
-.tile-go { color: var(--tc); font-size: 13px; font-weight: 600; margin-top: 4px; }
+.tile-panel .tiles { display: block; }
+.tile { --tc: var(--accent); display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; text-decoration: none; color: inherit; transition: background .12s; }
+.tile-panel .tile { border: 0; border-radius: 0; border-bottom: 1px solid var(--line); }
+.tile-panel .tile:last-child { border-bottom: 0; }
+.tile:hover { background: var(--sunken); }
+.tile::after { content: "›"; margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; padding-left: 8px; }
+.tile:hover::after { color: var(--tc); }
+.tile-ico { width: 38px; height: 38px; border-radius: 8px; display: grid; place-items: center; background: color-mix(in srgb, var(--tc) 12%, var(--surface)); color: var(--tc); flex: none; }
+.tile-ico svg { width: 20px; height: 20px; }
+.tile-t { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tile-t b { font-size: 14.5px; font-weight: 600; }
+.tile-go { display: none; }
 .c-blue { --tc: #2c5aa0; } .c-indigo { --tc: #4f46e5; } .c-teal { --tc: #0f8a8a; } .c-green { --tc: #2f7d3b; } .c-amber { --tc: #b7791f; }
 .c-orange { --tc: #d2601a; } .c-rose { --tc: #c2416b; } .c-purple { --tc: #7a4fc4; } .c-cyan { --tc: #0e7fb0; }
 @media (prefers-color-scheme: dark) {
   .c-blue { --tc: #6f9de0; } .c-indigo { --tc: #8b86f5; } .c-teal { --tc: #3cc2c2; } .c-green { --tc: #74c483; } .c-amber { --tc: #e3a24a; }
   .c-orange { --tc: #f08a4b; } .c-rose { --tc: #ec7fa2; } .c-purple { --tc: #b394ef; } .c-cyan { --tc: #5bbde6; }
-  .tile-ico { color: #10151a; }
 }
 .bell-wrap { position: relative; }
 .icon-bell { position: relative; }
@@ -3060,7 +3066,7 @@ function viewHome(main) {
   const GRPS = [['My work', 'indigo'], ['Accounts', 'green'], ['Welfare', 'purple'], ['Fundraising', 'orange'], ['Development', 'teal']];
   const tileHtml = (x, i) => `<a class="tile c-${x.c}" ${x.href ? `href="${x.href}"` : `href="#" data-tile="${i}"`}><span class="tile-ico">${svgI(x.ico, 26)}</span><span class="tile-t"><b>${esc(x.label)}</b><span class="small muted">${esc(x.sub)}</span><span class="tile-go">${x.add ? 'Open form' : 'View details'} →</span></span></a>`;
   main.innerHTML = `<div class="home-hero">${pageHead(`Welcome, ${state.me?.name || state.user?.name || ''}`, `${esc(appName())} · ${esc(fmtDate(t))}`)}</div>
-    ${GRPS.map(([g, c]) => { const list = tiles.map((x, i) => [x, i]).filter(([x]) => x.grp === g); return list.length ? `<div class="tile-grp c-${c}">${esc(g)}</div><div class="tiles">${list.map(([x, i]) => tileHtml(x, i)).join('')}</div>` : ''; }).join('')}
+    <div class="tile-panels">${GRPS.map(([g, c]) => { const list = tiles.map((x, i) => [x, i]).filter(([x]) => x.grp === g); return list.length ? `<section class="tile-panel"><div class="tile-grp c-${c}">${esc(g)}</div><div class="tiles">${list.map(([x, i]) => tileHtml(x, i)).join('')}</div></section>` : ''; }).join('')}</div>
     ${tiles.length ? '' : '<p class="empty">Your role has no pages to show here yet. Ask an Admin.</p>'}`;
   main.onclick = e => { const a = e.target.closest('[data-tile]'); if (!a) return; e.preventDefault(); const x = homeTiles[+a.dataset.tile]; openForm(x.add, null, x.preset); };
 }
