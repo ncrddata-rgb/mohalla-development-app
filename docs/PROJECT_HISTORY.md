@@ -196,3 +196,7 @@ Every Yes / No (and Yes / No / Not Applicable) question on the beneficiary form 
 ## 19 Dec 2026: Bill Net Amount worked out automatically
 
 On the bill form, Net Amount now fills in by itself as Gross Amount minus Deductions, and can't be typed over. Deductions larger than the Gross Amount stop the save with a plain message. Excel import works out Net Amount the same way when Gross or Deductions are given. New `calc: [a, b, ...]` field option in `schema.js` (`calcOf` and `wireCalc` in `src/app.html`); the stored key `netAmount` is unchanged.
+
+## 20 Dec 2026: Pages fill the screen at any browser zoom
+
+The owner's recording showed that zooming the browser out left the page in a fixed-width box with empty space on the right, and at 75–90% the Families table was cut off while space sat unused. The main content area had a 1240px width cap; it now fills the space beside the side menu at every zoom level (`main` in `src/app.html`). Forms keep their own width limit, and phone layout is unchanged.
