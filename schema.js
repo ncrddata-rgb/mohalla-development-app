@@ -33,7 +33,7 @@ const link = (key, label, to, o = {}) => f(key, label, 'link', { to, ...o });
 const sec = (label, o = {}) => ({ section: label, ...o });
 // A section whose heading carries a tick box (as in the old software's Add Donor page): its fields show
 // only while the box is ticked, and are emptied on save when it is not. The box is saved as `key` (true/false).
-const togSec = (key, label, fields) => [sec(label, { toggle: key }), f(key, label, 'check', { toggle: true }), ...fields.map(x => x.show ? x : { ...x, show: [key, 'Yes'] })];
+const togSec = (key, label, fields, o = {}) => [sec(label, { toggle: key, ...o }), f(key, label, 'check', { toggle: true }), ...fields.map(x => x.show ? x : { ...x, show: [key, 'Yes'] })];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const PROFESSIONS = ['AC repair technician', 'Accountant', 'Agriculture', 'Agriculture machinery handling', 'Anganwadi worker', 'Animal husbandry', 'Arrack and liquor production', 'Bangle manufacturing', 'Beads making / piercing', 'Beautician', 'Beedi manufacture', 'Bicycle repair', 'Business', 'Car driver', 'Carpentry', 'Carpet weaving', 'Cashew processing', 'Catering', 'Chef / Bawarchi', 'Chikan work', 'Cine service', 'Civil servant', 'Cloth printing', 'Coaching service', 'Coir processing / manufacture', 'Construction worker', 'Doctor', 'Drummer', 'Electrician', 'Engineer', 'Function hall worker', 'Gardening and parks maintenance', 'Garment manufacture', 'GHMC worker', 'Ginning', 'Glassware manufacturing', 'Goldsmith', 'Government contract labourer', 'Hair dressing', 'Heavy vehicle driver', 'Home maker', 'Hotel worker', 'Lab technician', 'Maid', 'Maistry / Mason', 'Mechanic', 'Mehendi artist', 'Mobile repair technician', 'Newspaper hawker', 'Nurse', 'Nursemaid / Aaya', 'Painter', 'Paper plates manufacturing worker', 'Pharmacist', 'Plumber', 'Political worker', 'Presser / Istriwala', 'Puncture repairer', 'Pushcart / Bandi', 'Retired', 'Rickshaw pulling', 'Safety pin manufacturing worker', 'Service station work', 'Sewage worker', 'Shepherding', 'Shoe shining work / Cobbler', 'Shop and establishment service', 'Small scale industries', 'Snack manufacturing worker', 'Sports shop worker', 'Stone and marble worker', 'Sweet shop worker', 'Tailor', 'Teacher', 'Tutor', 'Vegetable vendor', 'Ward boy at clinic / hospital', 'Web designer', 'Web developer', 'Welding', 'Other'];
 // Shown only after the field `key` is answered Yes
@@ -231,15 +231,44 @@ window.SCHEMA = {
       ]
     },
     applications: {
-      label: 'Applications', one: 'Application', title: 'title', list: ['title', 'family', 'beneficiary', 'aidType', 'amountRequested', 'amountApproved', 'status'],
-      filters: ['status', 'aidType', 'family'], sum: ['amountRequested', 'amountApproved'],
+      // Laid out like the old software's Add Application page. Older keys (title, aidType, amountRequested,
+      // amountApproved, status...) are kept as they were; title is now only shown on older records that have one.
+      label: 'Applications', one: 'Application', title: 'applicantName', altTitle: 'title', idPrefix: 'APP',
+      list: ['applicationId', 'applicantName', 'beneficiary', 'fund', 'problem', 'mobileNo', 'aidStatus', 'amountRequested', 'amountApproved', 'status'],
+      filters: ['fund', 'aidStatus', 'aidType', 'ngo', 'family'], sum: ['amountRequested', 'amountApproved'],
+      // Status tabs above the list, named as in the old software
+      tabs: { key: 'status', items: [['New Application', 'Submitted'], ['Pending Application', 'Under Verification'], ['Active Application', 'Approved'], ['Previous Application', 'Disbursed'], ['Rejected Application', 'Rejected']] },
       fields: [
-        f('title', 'Title', 'text', { req: true, full: true }), link('family', 'Family', 'families'), link('beneficiary', 'Beneficiary', 'beneficiaries'),
+        sec('Personal Details'),
+        // Picking the beneficiary fills in the name, date of birth, mobile and address from their records (appPreset in src/app.html)
+        link('beneficiary', 'Beneficiary', 'beneficiaries'), f('applicantName', 'Name', 'text', { req: true }), f('applicationId', 'Application ID', 'auto'),
+        // Date of Birth is asked, as on the beneficiary form; Age is worked out from it
+        f('age', 'Age', 'num', { noForm: true }), f('dateOfBirth', 'Date of Birth', 'date'),
+        f('mobileNo', 'Mobile No.', 'phone', { wa: 'whatsAppOnMobile' }), f('whatsAppOnMobile', 'WhatsApp on Mobile No.', 'check', { inline: true }),
+        link('family', 'Family', 'families'), f('title', 'Title', 'text', { full: true, legacy: true }),
+        f('problem', 'Problem', 'long', { full: true }),
+        sel('ngo', 'NGO', [], { master: 'ngo' }), sel('fund', 'Fund', [], { master: 'fund' }),
+        sel('aidStatus', 'Aid or Pension', ['Aid', 'Pension'], { radio: true }),
         sel('aidType', 'Aid Type', ['Education', 'Medical', 'Ration Kit', 'Housing Repair', 'Livelihood', 'Marriage Support', 'Other']),
-        f('appliedDate', 'Applied Date', 'date', { today: true }), f('amountRequested', 'Amount Requested', 'money'), f('amountApproved', 'Amount Approved', 'money'),
-        sel('status', 'Status', ['Submitted', 'Under Verification', 'Approved', 'Disbursed', 'Rejected']),
+        f('appliedDate', 'Applied Date', 'date', { today: true }),
+        f('photo', 'Photo', 'files', { full: true, one: true }),
+        // "More Details +": these sections start folded away on the form, as in the old software
+        sec('Monetary Assistance Details', { more: true }),
+        f('income', 'Income', 'money'), f('estimatedExpenditure', 'Estimated Expenditure', 'money'), f('amountRequested', 'Requested Amount', 'money'),
+        sec('Bank Details', { more: true }),
+        f('accountNo', 'Account No.'), f('bankName', 'Bank Name'), f('branchName', 'Branch Name'), f('ifscCode', 'IFSC Code'),
+        sec('Contact Details', { more: true }),
+        sel('country', 'Country', [], { master: 'country', def: 'India' }), sel('state', 'State', [], { master: 'state', parentKey: 'country', def: 'Telangana' }),
+        sel('districtOrCity', 'District/City', DISTRICTS, { master: 'district', parentKey: 'state' }), f('pinCode', 'Pin Code'),
+        f('address', 'Address', 'long', { full: true }), f('googleMapLocation', 'Google Map Location', 'url', { full: true }),
+        ...togSec('sponsorAvailable', 'Sponsor Available', [link('sponsor', 'Sponsor', 'donors'), f('sponsorAmount', 'Sponsorship Amount', 'money')], { more: true }),
+        sec('Approval'),
+        sel('status', 'Status', ['Submitted', 'Under Verification', 'Approved', 'Disbursed', 'Rejected'], { def: 'Submitted' }),
+        sel('pendingDocuments', 'Pending Documents', YN), f('amountApproved', 'Sanction Amount', 'money'),
         link('verifiedBy', 'Verified By', 'employees'), sel('verificationCategory', 'Verification Category', [], { master: 'verificationCategory' }), link('referral', 'Referral', 'referrals'),
-        f('remarks', 'Remarks', 'long', { full: true }), f('documents', 'Documents', 'files', { full: true })
+        sec('Remarks'),
+        f('remarks', 'Remarks', 'long', { full: true }), f('otherApplicationIds', 'Other Application Ids', 'long', { full: true }),
+        f('documents', 'Documents', 'files', { full: true })
       ]
     },
     referrals: {
@@ -433,6 +462,7 @@ window.SCHEMA = {
     { id: 'district', label: 'District/City', parent: 'state', defaults: { Telangana: DISTRICTS } },
     { id: 'logo', label: 'Upload Logo', kind: 'logo' },
     { id: 'bankBranch', label: 'Bank Branch', defaults: [], cols: [f('bank', 'Bank Name'), f('accountNo', 'Account No'), f('ifsc', 'IFSC Code'), f('openingBalance', 'Bank Opening Balance', 'money')] },
+    { id: 'ngo', label: 'NGO', about: 'NGOs an application can be linked to.', defaults: [] },
     { id: 'fund', label: 'Fund', defaults: ['General Fund', 'Zakat Fund', 'Sadaqah Fund', 'Qurbani Fund', 'CSR Fund'] },
     { id: 'receiptType', label: 'Receipt Type', defaults: RECEIPT_TYPES },
     { id: 'verificationCategory', label: 'Verification Category', defaults: ['Home Visit', 'Document Check', 'Phone Verification', 'Neighbour Reference'] },
