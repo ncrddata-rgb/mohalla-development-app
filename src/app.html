@@ -491,13 +491,25 @@ td.acts .row-btns { display: inline-flex; gap: 2px; margin-right: 4px; vertical-
 .gbtn { display: inline-flex; gap: 10px; align-items: center; padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
 .toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--fg); color: var(--bg); padding: 9px 16px; border-radius: 14px; font-size: 13px; z-index: 60; width: max-content; max-width: min(520px, calc(100% - 32px)); text-align: center; }
 /* Pages added from the old software: Home tiles, bell, profile, donor visits, accounts books, data dashboard, reports, import */
+.home-hero { position: relative; overflow: hidden; padding: 22px 24px; margin-bottom: 8px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(120deg, color-mix(in srgb, #2c5aa0 14%, var(--surface)) 0%, color-mix(in srgb, #0f8a8a 12%, var(--surface)) 55%, color-mix(in srgb, #7a4fc4 12%, var(--surface)) 100%); }
+.home-hero .section-head { margin: 0; }
+.tile-grp { margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.tile-grp::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--tc, var(--accent)); }
+.tile-grp::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 16px; }
-.tile { display: flex; gap: 14px; align-items: center; padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s; }
-.tile:hover { box-shadow: var(--shadow); transform: translateY(-1px); }
-.tile-ico { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+.tile { --tc: var(--accent); display: flex; gap: 14px; align-items: center; padding: 18px; background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 8%, var(--surface)), var(--surface) 65%); border: 1px solid color-mix(in srgb, var(--tc) 22%, var(--line)); border-top: 4px solid var(--tc); border-radius: 14px; text-decoration: none; color: inherit; transition: box-shadow .15s, transform .15s, border-color .15s; }
+.tile:hover { box-shadow: 0 2px 4px color-mix(in srgb, var(--tc) 12%, transparent), 0 10px 26px color-mix(in srgb, var(--tc) 18%, transparent); transform: translateY(-2px); border-color: color-mix(in srgb, var(--tc) 45%, var(--line)); }
+.tile-ico { width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, var(--tc), color-mix(in srgb, var(--tc) 72%, #000)); color: #fff; flex: none; box-shadow: 0 4px 12px color-mix(in srgb, var(--tc) 35%, transparent); }
 .tile-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .tile-t b { font-family: var(--font-display); font-size: 16px; }
-.tile-go { color: var(--accent); font-size: 13px; margin-top: 4px; }
+.tile-go { color: var(--tc); font-size: 13px; font-weight: 600; margin-top: 4px; }
+.c-blue { --tc: #2c5aa0; } .c-indigo { --tc: #4f46e5; } .c-teal { --tc: #0f8a8a; } .c-green { --tc: #2f7d3b; } .c-amber { --tc: #b7791f; }
+.c-orange { --tc: #d2601a; } .c-rose { --tc: #c2416b; } .c-purple { --tc: #7a4fc4; } .c-cyan { --tc: #0e7fb0; }
+@media (prefers-color-scheme: dark) {
+  .c-blue { --tc: #6f9de0; } .c-indigo { --tc: #8b86f5; } .c-teal { --tc: #3cc2c2; } .c-green { --tc: #74c483; } .c-amber { --tc: #e3a24a; }
+  .c-orange { --tc: #f08a4b; } .c-rose { --tc: #ec7fa2; } .c-purple { --tc: #b394ef; } .c-cyan { --tc: #5bbde6; }
+  .tile-ico { color: #10151a; }
+}
 .bell-wrap { position: relative; }
 .icon-bell { position: relative; }
 .bell-n { position: absolute; top: -2px; right: -4px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--late); color: #fff; font-size: 11px; font-weight: 600; display: grid; place-items: center; line-height: 1; }
@@ -2991,24 +3003,26 @@ function viewHome(main) {
   const myTasks = me ? recs('tasks').filter(x => x.assignedTo === me.id && MODS.tasks.openWhen.includes(x.status)) : [];
   const myVisits = me ? recs('donorVisits').filter(v => v.visitedBy === me.id && v.visitDate === t) : [];
   const tiles = [
-    can.view('tasks') && { ico: NAV_ICONS['p:my/tasks'], label: 'Task', sub: me ? `${myTasks.length} open for you` : `${recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status)).length} open`, href: '#p/my/tasks' },
-    PAGES['visits/mine'].ok() && { ico: NAV_ICONS['p:visits/mine'], label: 'Donor Visit', sub: me ? `${myVisits.length} for you today` : 'Visits given to you', href: '#p/visits/mine' },
-    can.add('receipts') && { ico: NAV_ICONS.receipts, label: 'Add Receipt', sub: `${recs('receipts').length} receipts`, add: 'receipts' },
-    can.add('receipts') && { ico: NAV_ICONS.receipts, label: 'Add Qurbani Receipt', sub: 'Receipt Type: Qurbani', add: 'receipts', preset: { receiptType: 'Qurbani' } },
-    can.add('vouchers') && { ico: NAV_ICONS.vouchers, label: 'Add Voucher', sub: `${recs('vouchers').length} vouchers`, add: 'vouchers' },
-    can.add('families') && { ico: NAV_ICONS.families, label: 'Add Family', sub: `${recs('families').length} families`, add: 'families' },
-    can.add('donors') && { ico: NAV_ICONS.donors, label: 'Add Donor', sub: `${recs('donors').length} donors`, add: 'donors' },
-    can.add('applications') && { ico: NAV_ICONS.applications, label: 'Add Application', sub: `${recs('applications').length} applications`, add: 'applications' },
-    can.view('referrals') && { ico: NAV_ICONS.referrals, label: 'Referred', sub: `${recs('referrals').filter(x => ['New', 'Verifying'].includes(x.status)).length} to check`, href: '#m/referrals' },
-    PAGES['visits/manage'].ok() && { ico: NAV_ICONS['p:visits/manage'], label: 'Manage Donor Visit', sub: `${recs('donorVisits').filter(v => v.visitDate === t).length} today`, href: '#p/visits/manage' },
-    PAGES['visits/collection'].ok() && { ico: NAV_ICONS['p:visits/collection'], label: 'Donor Collection', sub: 'Done, rejected, pending', href: '#p/visits/collection' },
-    can.add('works') && { ico: NAV_ICONS.works, label: 'Add Work', sub: `${recs('works').length} works`, add: 'works' },
-    can.add('progressUpdates') && { ico: NAV_ICONS.progressUpdates, label: 'Add Progress Update', sub: 'Photos and stage', add: 'progressUpdates' },
-    can.add('citizenRequests') && { ico: NAV_ICONS.citizenRequests, label: 'Add Citizen Request', sub: `${recs('citizenRequests').filter(x => x.status === 'New').length} new`, add: 'citizenRequests' }
+    can.view('tasks') && { ico: NAV_ICONS['p:my/tasks'], c: 'indigo', grp: 'My work', label: 'Task', sub: me ? `${myTasks.length} open for you` : `${recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status)).length} open`, href: '#p/my/tasks' },
+    PAGES['visits/mine'].ok() && { ico: NAV_ICONS['p:visits/mine'], c: 'orange', grp: 'My work', label: 'Donor Visit', sub: me ? `${myVisits.length} for you today` : 'Visits given to you', href: '#p/visits/mine' },
+    can.add('receipts') && { ico: NAV_ICONS.receipts, c: 'green', grp: 'Accounts', label: 'Add Receipt', sub: `${recs('receipts').length} receipts`, add: 'receipts' },
+    can.add('receipts') && { ico: NAV_ICONS.receipts, c: 'teal', grp: 'Accounts', label: 'Add Qurbani Receipt', sub: 'Receipt Type: Qurbani', add: 'receipts', preset: { receiptType: 'Qurbani' } },
+    can.add('vouchers') && { ico: NAV_ICONS.vouchers, c: 'amber', grp: 'Accounts', label: 'Add Voucher', sub: `${recs('vouchers').length} vouchers`, add: 'vouchers' },
+    can.add('families') && { ico: NAV_ICONS.families, c: 'purple', grp: 'Welfare', label: 'Add Family', sub: `${recs('families').length} families`, add: 'families' },
+    can.add('donors') && { ico: NAV_ICONS.donors, c: 'rose', grp: 'Fundraising', label: 'Add Donor', sub: `${recs('donors').length} donors`, add: 'donors' },
+    can.add('applications') && { ico: NAV_ICONS.applications, c: 'blue', grp: 'Welfare', label: 'Add Application', sub: `${recs('applications').length} applications`, add: 'applications' },
+    can.view('referrals') && { ico: NAV_ICONS.referrals, c: 'rose', grp: 'Welfare', label: 'Referred', sub: `${recs('referrals').filter(x => ['New', 'Verifying'].includes(x.status)).length} to check`, href: '#m/referrals' },
+    PAGES['visits/manage'].ok() && { ico: NAV_ICONS['p:visits/manage'], c: 'orange', grp: 'Fundraising', label: 'Manage Donor Visit', sub: `${recs('donorVisits').filter(v => v.visitDate === t).length} today`, href: '#p/visits/manage' },
+    PAGES['visits/collection'].ok() && { ico: NAV_ICONS['p:visits/collection'], c: 'green', grp: 'Fundraising', label: 'Donor Collection', sub: 'Done, rejected, pending', href: '#p/visits/collection' },
+    can.add('works') && { ico: NAV_ICONS.works, c: 'teal', grp: 'Development', label: 'Add Work', sub: `${recs('works').length} works`, add: 'works' },
+    can.add('progressUpdates') && { ico: NAV_ICONS.progressUpdates, c: 'cyan', grp: 'Development', label: 'Add Progress Update', sub: 'Photos and stage', add: 'progressUpdates' },
+    can.add('citizenRequests') && { ico: NAV_ICONS.citizenRequests, c: 'indigo', grp: 'Development', label: 'Add Citizen Request', sub: `${recs('citizenRequests').filter(x => x.status === 'New').length} new`, add: 'citizenRequests' }
   ].filter(Boolean);
   homeTiles = tiles;
-  main.innerHTML = `${pageHead(`Welcome, ${state.me?.name || state.user?.name || ''}`, `${esc(appName())} · ${esc(fmtDate(t))}`)}
-    <div class="tiles">${tiles.map((x, i) => `<a class="tile" ${x.href ? `href="${x.href}"` : `href="#" data-tile="${i}"`}><span class="tile-ico">${svgI(x.ico, 26)}</span><span class="tile-t"><b>${esc(x.label)}</b><span class="small muted">${esc(x.sub)}</span><span class="tile-go">${x.add ? 'Open form' : 'View details'} →</span></span></a>`).join('')}</div>
+  const GRPS = [['My work', 'indigo'], ['Accounts', 'green'], ['Welfare', 'purple'], ['Fundraising', 'orange'], ['Development', 'teal']];
+  const tileHtml = (x, i) => `<a class="tile c-${x.c}" ${x.href ? `href="${x.href}"` : `href="#" data-tile="${i}"`}><span class="tile-ico">${svgI(x.ico, 26)}</span><span class="tile-t"><b>${esc(x.label)}</b><span class="small muted">${esc(x.sub)}</span><span class="tile-go">${x.add ? 'Open form' : 'View details'} →</span></span></a>`;
+  main.innerHTML = `<div class="home-hero">${pageHead(`Welcome, ${state.me?.name || state.user?.name || ''}`, `${esc(appName())} · ${esc(fmtDate(t))}`)}</div>
+    ${GRPS.map(([g, c]) => { const list = tiles.map((x, i) => [x, i]).filter(([x]) => x.grp === g); return list.length ? `<div class="tile-grp c-${c}">${esc(g)}</div><div class="tiles">${list.map(([x, i]) => tileHtml(x, i)).join('')}</div>` : ''; }).join('')}
     ${tiles.length ? '' : '<p class="empty">Your role has no pages to show here yet. Ask an Admin.</p>'}`;
   main.onclick = e => { const a = e.target.closest('[data-tile]'); if (!a) return; e.preventDefault(); const x = homeTiles[+a.dataset.tile]; openForm(x.add, null, x.preset); };
 }
