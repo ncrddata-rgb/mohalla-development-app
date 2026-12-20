@@ -427,6 +427,8 @@ dialog::backdrop { background: rgba(10,15,12,.45); }
 .pf-foot { position: sticky; bottom: 0; z-index: 5; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px 0; margin-top: 12px; background: var(--bg); border-top: 1px solid var(--line); }
 .pf-foot .spacer { flex: 1; }
 .pf-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pf-more-bar { display: flex; justify-content: flex-end; margin: 10px 0 2px; }
+.pf-more-bar .more-tog { font-weight: 600; color: var(--accent); }
 .pf-sec .sec-reset { font-weight: 500; padding: 2px 10px; }
 .form [hidden] { display: none !important; }
 .page-form [data-tog-body][hidden] { display: none !important; }
@@ -643,7 +645,7 @@ const fieldOf = (mod, key) => fieldsOf(mod).find(x => x.key === key);
 function titleOf(mod, r) {
   if (!r) return '';
   if (mod === 'members') return r.name || r.email;
-  const m = MODS[mod], t = r[m.title];
+  const m = MODS[mod], t = r[m.title] || (m.altTitle && r[m.altTitle]);
   return t || (m.fields.find(x => x.type === 'auto') ? `${m.one} ${codeOf(mod, r)}` : `(untitled ${m.one.toLowerCase()})`);
 }
 // Family and Beneficiary numbers are both counted from 9001, so each is shown with its module's code
@@ -737,6 +739,7 @@ function wireMsel(form) {
 // is split at commas and matched to the list, so the right boxes start ticked.
 const multiFromText = (mod, x, v) => { const ch = choicesOf(mod, x); return String(v).split(/[,;/]/).map(t => t.trim()).filter(Boolean).map(t => ch.find(c => c.toLowerCase() === t.toLowerCase()) || t); };
 const withAge = r => { const a = ageFrom(r.dateOfBirth); return a == null ? r : { ...r, age: a }; };
+const AGE_MODS = ['beneficiaries', 'applications'];
 const recHref = (mod, id) => `#m/${mod}/${encodeURIComponent(id)}`;
 
 /* ---------- permissions (keep in step with firestore.rules and the role text in schema.js) ---------- */
@@ -962,7 +965,7 @@ async function boot() {
     }
     state.me = me;
     store.subscribe(snap => {
-      if (snap.data?.beneficiaries) snap.data = { ...snap.data, beneficiaries: snap.data.beneficiaries.map(withAge) };
+      if (snap.data) snap.data = { ...snap.data, ...Object.fromEntries(AGE_MODS.filter(k => snap.data[k]).map(k => [k, snap.data[k].map(withAge)])) };
       Object.assign(state, snap, { ready: true });
       if (typeof dashUi !== 'undefined') dashUi.at = Date.now();
       showLogo(logoUrl());
@@ -1370,6 +1373,16 @@ function benPreset(famId) {
   const f = byId('families', famId) || {}, hasHead = !!famHead(famId);
   return { family: famId, mobileNo: f.phone || '', whatsAppOnMobile: !!f.whatsAppOnMobile, beneficiaryType: hasHead ? 'Family Member' : 'Head of the Family', ...(hasHead ? {} : { name: f.headOfFamily || '' }) };
 }
+// What a new application for this beneficiary starts with: the beneficiary, their family, name, date of birth
+// and mobile number, and the family's address. Only values that are there are filled in.
+const APP_ADDR = ['country', 'state', 'districtOrCity', 'pinCode', 'address', 'googleMapLocation'];
+function appPreset(benId, given) {
+  const b = byId('beneficiaries', benId) || given; if (!b) return benId ? { beneficiary: benId } : {};
+  const f = byId('families', b.family) || {};
+  const addr = Object.fromEntries(APP_ADDR.map(k => [k, k === 'address' ? [f.houseNo, f.address].filter(Boolean).join(', ') : f[k]]));
+  const p = { beneficiary: benId, family: b.family, applicantName: b.name, dateOfBirth: b.dateOfBirth, mobileNo: b.mobileNo || f.phone, whatsAppOnMobile: b.mobileNo ? b.whatsAppOnMobile : f.whatsAppOnMobile, ...addr };
+  return Object.fromEntries(Object.entries(p).filter(([, v]) => v !== '' && v != null));
+}
 const sirCheck = () => `<div class="sir-check"><a class="btn sm" href="${SIR_2002_URL}" target="_blank" rel="noopener">Check Name in SIR 2002 Voter List ↗</a><span class="small muted">Opens the Chief Electoral Officer, Telangana website in a new tab. Search there, then answer "In SIR 2002 Voter List" below.</span></div>`;
 const goTo = hash => { if (dlg.open) dlg.close(); location.hash = hash; };
 function membersDialog(famId) {
@@ -1390,11 +1403,11 @@ function membersDialog(famId) {
 function appsDialog(benId) {
   const b = byId('beneficiaries', benId); if (!b) return;
   const list = benApps(benId);
-  const rows = list.map(a => `<tr class="click" data-go="${recHref('applications', a.id)}"><td>${esc(titleOf('applications', a))}</td><td>${esc(a.aidType || '')}</td><td>${esc(fmtDate(a.appliedDate))}</td><td class="r">${a.amountRequested ? fmtMoney(a.amountRequested) : ''}</td><td class="r">${a.amountApproved ? fmtMoney(a.amountApproved) : ''}</td><td>${pill(a.status)}</td></tr>`).join('');
+  const rows = list.map(a => `<tr class="click" data-go="${recHref('applications', a.id)}"><td class="num">${esc(codeOf('applications', a))}</td><td>${esc(titleOf('applications', a))}</td><td>${esc(a.problem || a.aidType || '')}</td><td>${esc(fmtDate(a.appliedDate))}</td><td class="r">${a.amountRequested ? fmtMoney(a.amountRequested) : ''}</td><td class="r">${a.amountApproved ? fmtMoney(a.amountApproved) : ''}</td><td>${pill(a.status)}</td></tr>`).join('');
   openDialog(`<div class="dlg-head"><div><h2>Applications</h2><p class="small muted dlg-sub">${esc(titleOf('beneficiaries', b))}${b.beneficiaryId ? ` · Beneficiary ID ${esc(fmtCode('beneficiaries', b.beneficiaryId))}` : ''}${linkCode('families', b.family) ? ` · Family ID ${esc(linkCode('families', b.family))}` : ''}</p></div>
       <span class="row-actions">${can.add('applications') ? '<button type="button" class="btn sm primary" id="aAdd">+ Add Application</button>' : ''}<button type="button" class="btn sm" data-close>Close</button></span></div>
-    <div class="dlg-body">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Title</th><th>Aid Type</th><th>Applied</th><th class="r">Requested</th><th class="r">Approved</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No applications for this beneficiary yet.</p>'}</div>`);
-  $('#aAdd', dlg)?.addEventListener('click', () => { dlg.close(); openForm('applications', null, { beneficiary: benId, family: b.family || '' }); });
+    <div class="dlg-body">${list.length ? `<div class="tbl-wrap"><table><thead><tr><th>Application ID</th><th>Name</th><th>Problem</th><th>Applied</th><th class="r">Requested</th><th class="r">Approved</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="empty">No applications for this beneficiary yet.</p>'}</div>`);
+  $('#aAdd', dlg)?.addEventListener('click', () => { dlg.close(); openForm('applications', null, appPreset(benId)); });
   dlg.onclick = e => { const g = e.target.closest('[data-go]'); if (g) goTo(g.dataset.go); };
 }
 
@@ -1406,7 +1419,12 @@ function viewList(main, mod) {
   const m = MODS[mod];
   const ui = listUi[mod] = listUi[mod] || { q: '', f: {}, from: '', to: '', sort: m.sort || [m.list[0], 'asc'] };
   if (gsSeeAll?.mod === mod) { ui.q = gsSeeAll.q; gsSeeAll = null; }
-  if (listPreset?.mod === mod) { ui.f = { ...ui.f, ...listPreset.f }; listPreset = null; }
+  if (listPreset?.mod === mod) {
+    // A status picked elsewhere (a dashboard card) opens the matching tab, when the list has status tabs
+    const f = { ...listPreset.f }, tk = m.tabs?.key;
+    if (tk && tk in f) { ui.tab = f[tk]; delete f[tk]; }
+    ui.f = { ...ui.f, ...f }; listPreset = null;
+  }
   const cols = m.list.map(k => fieldOf(mod, k)).filter(Boolean);
   const extras = LIST_EXTRAS[mod] || [];
   const filters = (m.filters || []).map(k => fieldOf(mod, k)).filter(Boolean);
@@ -1419,6 +1437,7 @@ function viewList(main, mod) {
   main.innerHTML = `
     <div class="section-head"><div><h1>${esc(m.label)}</h1></div>
       <div class="row-actions no-print">${can.add(mod) ? `<button class="btn primary" id="add">+ Add ${esc(m.one)}</button>` : ''}${can.download(mod) ? '<button class="btn" id="xls">Download Excel</button>' : ''}</div></div>
+    ${m.tabs ? `<nav class="sub-tabs wrap no-print" aria-label="${esc(fieldOf(mod, m.tabs.key).label)}">${[['All', ''], ...m.tabs.items].map(([t, v]) => `<a href="#m/${mod}" data-tab="${esc(v)}" ${(ui.tab || '') === v ? 'aria-current="page"' : ''}>${esc(t)} <span class="num">${v ? recs(mod).filter(r => r[m.tabs.key] === v).length : recs(mod).length}</span></a>`).join('')}</nav>` : ''}
     <div class="filters no-print"><input type="search" id="q" placeholder="Search ${esc(m.label.toLowerCase())}" value="${esc(ui.q)}" aria-label="Search">
       ${filters.length || m.dateFilter ? `<button type="button" class="btn flt-tog" id="fltTog" aria-expanded="${!!ui.showF}" aria-controls="fltMore">Filters${nF ? ` <span class="flt-n num">${nF}</span>` : ''}</button>` : ''}
       <select class="sort-pick" id="sortPick" aria-label="Sort by">${cols.map(c => ['asc', 'desc'].map(d => `<option value="${c.key}|${d}" ${ui.sort[0] === c.key && ui.sort[1] === d ? 'selected' : ''}>Sort: ${esc(c.label)} ${d === 'asc' ? '↑' : '↓'}</option>`).join('')).join('')}</select>
@@ -1433,7 +1452,7 @@ function viewList(main, mod) {
     const all = filtered(mod, ui), rows = all.slice(0, ui.limit || LIST_PAGE), more = all.length - rows.length;
     // Each cell carries its column name, so on a phone the rows can be shown as cards
     const cell = (c, html, cls) => `<td class="${cls}${c.key === m.title ? ' c-title' : ''}${html === '' ? ' c-empty' : ''}" data-label="${esc(c.label)}">${html}</td>`;
-    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.id)}">${cols.map(c => cell(c, show(mod, c, r[c.key], { plain: true }), ['money', 'num'].includes(c.type) ? 'r' : '')).join('')}${extras.map(x => cell(x, esc(x.val(r)), 'r num')).join('')}
+    $('#rows', main).innerHTML = rows.length ? rows.map(r => `<tr data-id="${esc(r.id)}">${cols.map(c => cell(c, show(mod, c, c.key === m.title && !hasVal(r[c.key]) && m.altTitle ? r[m.altTitle] : r[c.key], { plain: true }), ['money', 'num'].includes(c.type) ? 'r' : '')).join('')}${extras.map(x => cell(x, esc(x.val(r)), 'r num')).join('')}
       <td class="acts no-print">${rowBtns(mod, r) ? `<span class="row-btns">${rowBtns(mod, r)}</span>` : ''}<a class="btn sm ghost" href="${recHref(mod, r.id)}" onclick="event.stopPropagation()">View</a>${can.edit(mod) ? `<button class="btn sm ghost" data-edit="${esc(r.id)}">Edit</button>` : ''}</td></tr>`).join('')
       + (more > 0 ? `<tr class="more-row no-print"><td colspan="${cols.length + extras.length + 1}"><button type="button" class="btn sm" id="more">Show ${Math.min(LIST_PAGE, more)} more</button> <span class="small muted">${more} more not shown yet. Search or filter to find one quickly.</span></td></tr>` : '')
       : `<tr><td colspan="${cols.length + extras.length + 1}" class="empty">${recs(mod).length ? 'Nothing matches these filters.' : `No ${esc(m.label.toLowerCase())} yet.`}</td></tr>`;
@@ -1444,6 +1463,7 @@ function viewList(main, mod) {
   // Long lists are drawn in pages; typing in the search box redraws once the typing pauses
   $('#q', main).oninput = e => { ui.q = e.target.value; ui.limit = 0; clearTimeout(draw.t); draw.t = setTimeout(draw, recs(mod).length > 500 ? 200 : 0); };
   $$('[data-f]', main).forEach(s => s.onchange = () => { ui.f[s.dataset.f] = s.value; ui.limit = 0; viewList(main, mod); });
+  $$('[data-tab]', main).forEach(a => a.onclick = e => { e.preventDefault(); ui.tab = a.dataset.tab; ui.limit = 0; viewList(main, mod); });
   $('#clr', main)?.addEventListener('click', () => { ui.q = ''; ui.f = {}; ui.from = ''; ui.to = ''; ui.limit = 0; viewList(main, mod); });
   $('#fltTog', main)?.addEventListener('click', e => { ui.showF = !ui.showF; $('#fltMore', main).classList.toggle('show', ui.showF); e.currentTarget.setAttribute('aria-expanded', String(ui.showF)); });
   $('#sortPick', main).onchange = e => { ui.sort = e.target.value.split('|'); viewList(main, mod); };
@@ -1462,7 +1482,8 @@ function viewList(main, mod) {
 function filtered(mod, ui) {
   const fl = fieldsOf(mod).filter(x => x.type !== 'files');
   const q = ui.q.trim().toLowerCase();
-  let rows = recs(mod).filter(r => Object.entries(ui.f).every(([k, v]) => !v || r[k] === v));
+  const tk = MODS[mod].tabs?.key;
+  let rows = recs(mod).filter(r => Object.entries(ui.f).every(([k, v]) => !v || r[k] === v) && (!tk || !ui.tab || r[tk] === ui.tab));
   const from = dayMs(ui.from), to = dayMs(ui.to, true);
   if (from != null || to != null) rows = rows.filter(r => { const t = Number(r.createdAt); return t > 0 && (from == null || t >= from) && (to == null || t < to); });
   if (q) rows = rows.filter(r => fl.some(x => String(x.type === 'link' ? linkLabel(x.to, r[x.key]) : plainVal(x, r[x.key], mod)).toLowerCase().includes(q)));
@@ -1508,7 +1529,7 @@ function viewRecord(main, mod, id) {
   $('#thermal', main)?.addEventListener('click', () => thermalPrint(r));
   main.onclick = e => {
     const qa = e.target.closest('[data-quick]'); if (qa) { const q = QUICK[mod].find(x => x.mod === qa.dataset.quick); return openForm(q.mod, null, q.preset(r)); }
-    const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, om === 'beneficiaries' && key === 'family' ? benPreset(id) : om === 'applications' && key === 'beneficiary' ? { beneficiary: id, family: r.family || '' } : { [key]: id }); }
+    const a = e.target.closest('[data-addrel]'); if (a) { const [om, key] = a.dataset.addrel.split('|'); return openForm(om, null, om === 'beneficiaries' && key === 'family' ? benPreset(id) : om === 'applications' && key === 'beneficiary' ? appPreset(id) : { [key]: id }); }
     const ed = e.target.closest('[data-editrel]'); if (ed) { const [om, rid] = ed.dataset.editrel.split('|'); return openForm(om, rid); }
   };
   if (fileFields.length) loadFiles(main, mod, id, fileFields);
@@ -1518,7 +1539,7 @@ function viewRecord(main, mod, id) {
 const QUICK = {
   works: [{ mod: 'progressUpdates', label: 'Progress update', preset: r => ({ work: r.id }) }, { mod: 'bills', label: 'Bill', preset: r => ({ work: r.id }) }],
   families: [{ mod: 'beneficiaries', label: 'Family member', preset: r => benPreset(r.id) }],
-  beneficiaries: [{ mod: 'applications', label: 'Application', preset: r => ({ beneficiary: r.id, family: r.family || '' }) }],
+  beneficiaries: [{ mod: 'applications', label: 'Application', preset: r => appPreset(r.id) }],
   donors: [{ mod: 'donorVisits', label: 'Visit', preset: r => ({ donor: r.id }) }, { mod: 'receipts', label: 'Receipt', preset: r => ({ donor: r.id }) }],
   citizenRequests: [{ mod: 'works', label: 'Work', preset: r => ({ mohalla: r.mohalla || '', workName: r.title || '' }) }],
   mohallas: [{ mod: 'works', label: 'Work', preset: r => ({ mohalla: r.id }) }, { mod: 'families', label: 'Family', preset: r => ({ mohalla: r.id }) }]
@@ -1813,7 +1834,7 @@ function nextStep(mod, step, id, data) {
   if (step === 'ben') return { mod: 'beneficiaries', preset: benPreset(id), msg: 'Family saved. Now add the head of the family.' };
   if (step === 'new') return { mod, preset: {}, msg: `${MODS[mod].one} saved. Add the next one.` };
   if (step === 'member') return { mod: 'beneficiaries', preset: data.family ? benPreset(data.family) : {}, msg: 'Beneficiary saved. Add the next family member.' };
-  if (step === 'app') return { mod: 'applications', preset: { beneficiary: id, family: data.family || '' }, msg: 'Beneficiary saved. Now add the application.' };
+  if (step === 'app') return { mod: 'applications', preset: appPreset(id, data), msg: 'Beneficiary saved. Now add the application.' };
   return null;
 }
 function openForm(mod, id, preset = {}) {
@@ -1833,7 +1854,7 @@ function viewForm(main, mod, id) {
   // Fields grouped by their section headings, each section in a wide grid
   const groups = []; let g = { label: '', html: [] };
   m.fields.forEach(x => {
-    if (x.section) { if (g.html.length || g.toggle) groups.push(g); g = { label: x.section, toggle: x.toggle, html: [] }; return; }
+    if (x.section) { if (g.html.length || g.toggle) groups.push(g); g = { label: x.section, toggle: x.toggle, more: x.more, html: [] }; return; }
     if (x.toggle) { g.togVal = !!val(x); return; }
     if (x.type === 'files' || x.inline || x.noForm || (x.legacy && !hasVal(val(x)))) return;
     // Asked only while it has no answer: a beneficiary added from a family's page already has its family,
@@ -1848,7 +1869,7 @@ function viewForm(main, mod, id) {
     <p class="crumbs"><a href="${back}">← ${r ? esc(titleOf(mod, r)) : esc(m.label)}</a></p>
     <form id="rf" class="page-form" novalidate>
       <fieldset class="pf-box"><legend>${r ? 'Edit' : 'Add'} ${esc(m.one)} Details</legend>
-        ${groups.map((gr, i) => `${gr.label ? `<h2 class="pf-sec" data-sec-label="${esc(gr.label)}">${gr.toggle ? `<label class="sec-tog"><input type="checkbox" name="${esc(gr.toggle)}" ${gr.togVal ? 'checked' : ''}>${esc(gr.label)}</label>` : `<span>${esc(gr.label)}</span>`}<button type="button" class="btn sm sec-reset" data-secreset="${i}" title="Clear the answers in ${esc(gr.label)}"${gr.toggle ? ` data-tog-body="${esc(gr.toggle)}"` : ''}>Reset</button></h2>` : ''}<div class="form pf-grid" data-sec="${i}"${gr.toggle ? ` data-tog-body="${esc(gr.toggle)}"` : ''}>${gr.html.join('')}</div>`).join('')}
+        ${groups.map((gr, i) => `${gr.more && !groups[i - 1]?.more ? '<div class="pf-more-bar"><button type="button" class="btn sm more-tog" aria-expanded="false" aria-controls="pfMore">More Details +</button></div><div class="pf-more" id="pfMore" hidden>' : ''}${gr.label ? `<h2 class="pf-sec" data-sec-label="${esc(gr.label)}">${gr.toggle ? `<label class="sec-tog"><input type="checkbox" name="${esc(gr.toggle)}" ${gr.togVal ? 'checked' : ''}>${esc(gr.label)}</label>` : `<span>${esc(gr.label)}</span>`}<button type="button" class="btn sm sec-reset" data-secreset="${i}" title="Clear the answers in ${esc(gr.label)}"${gr.toggle ? ` data-tog-body="${esc(gr.toggle)}"` : ''}>Reset</button></h2>` : ''}<div class="form pf-grid" data-sec="${i}"${gr.toggle ? ` data-tog-body="${esc(gr.toggle)}"` : ''}>${gr.html.join('')}</div>${gr.more && !groups[i + 1]?.more ? '</div>' : ''}`).join('')}
         ${hasFiles && !r ? '<p class="small muted">You can add photos and documents after saving, on the record page.</p>' : ''}
       </fieldset>
       <div class="pf-foot">${r && can.del(mod) ? '<button type="button" class="btn danger" id="fdel">Delete</button>' : ''}<span class="spacer"></span>
@@ -1863,6 +1884,23 @@ function viewForm(main, mod, id) {
   wireEmpInfo(form, m.fields);
   wireMsel(form);
   wireCalc(form, m.fields);
+  // "More Details +" opens the folded sections (they start folded each time the form opens)
+  $('.more-tog', form)?.addEventListener('click', e => {
+    const b = e.currentTarget, box = $('#pfMore', form), open = box.hidden;
+    box.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Fewer Details −' : 'More Details +';
+  });
+  // Choosing the beneficiary on an application fills in what their records already know, where still blank
+  const benSel = mod === 'applications' && form.elements.beneficiary?.tagName === 'SELECT' ? form.elements.beneficiary : null;
+  benSel?.addEventListener('change', () => {
+    if (!benSel.value) return;
+    const p = appPreset(benSel.value), el = form.elements;
+    Object.entries(p).forEach(([k, v]) => {
+      const e = el[k]; if (!e || k === 'beneficiary') return;
+      if (e.type === 'checkbox') { if (!el.mobileNo.value || el.mobileNo.value === p.mobileNo) e.checked = !!v; return; }
+      // Country, State and District start with a default, so the beneficiary's own answer replaces it
+      if (!e.value || ['country', 'state', 'districtOrCity'].includes(k)) { e.value = v; e.dispatchEvent(new Event('change')); }
+    });
+  });
   // Choosing the family on a new beneficiary fills in what the family already knows, where still blank
   const famSel = !r && mod === 'beneficiaries' && form.elements.family?.tagName === 'SELECT' ? form.elements.family : null;
   famSel?.addEventListener('change', () => {
@@ -3760,8 +3798,8 @@ function demoData() {
     { personName: 'Sample Person', mohalla: 'mh2', need: 'Medical', referredBy: 'Example Donor', referrerType: 'Donor', referredDate: d(-3), status: 'Verifying' }
   ]);
   data.applications = mk('ap', [
-    { title: 'School fees for the coming term', family: 'fm1', beneficiary: 'bn3', aidType: 'Education', appliedDate: d(-14), amountRequested: 12000, amountApproved: 10000, status: 'Disbursed', verifiedBy: 'em1' },
-    { title: 'Monthly ration kit', family: 'fm2', beneficiary: 'bn4', aidType: 'Ration Kit', appliedDate: d(-5), amountRequested: 2500, status: 'Under Verification', verifiedBy: 'em1', referral: 'rf1' }
+    { applicationId: 1, title: 'School fees for the coming term', family: 'fm1', beneficiary: 'bn3', aidType: 'Education', appliedDate: d(-14), amountRequested: 12000, amountApproved: 10000, status: 'Disbursed', verifiedBy: 'em1' },
+    { applicationId: 2, applicantName: 'Example Applicant', dateOfBirth: '1968-03-15', mobileNo: '+91 90000 00031', problem: 'Needs a monthly ration kit', fund: 'Zakat Fund', aidStatus: 'Aid', family: 'fm2', beneficiary: 'bn4', aidType: 'Ration Kit', appliedDate: d(-5), amountRequested: 2500, status: 'Under Verification', verifiedBy: 'em1', referral: 'rf1' }
   ]);
   data.donors = mk('dn', [
     { donorName: 'Example Donor', donorType: 'Individual', city: 'Hyderabad', relationshipManager: 'em2', status: 'Active', phone: '+91 90000 00021', address: 'House 1, Example Nagar', zone: 'North', amountDonation: true, collectionMode: 'As Per Week', collectionWeekdays: [['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][new Date().getDay()]], collectionType: 'Pickup at Location', wantDonationBox: 'Yes', donationBoxes: [{ boxNumber: 'B-12' }], assignExecutive: true },
