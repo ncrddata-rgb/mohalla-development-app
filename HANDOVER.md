@@ -35,9 +35,9 @@ Other collections:
 
 | Collection | Document ID | Contents |
 |---|---|---|
-| `members` | lower-case email | `name`, `role` (`admin`, `engineer`, `viewer`), `designation`, `district`, `phone`, `disabled`. Each person may change their own `name`, `phone`, `designation` and `district` (My Profile); everything else is Admin-only. |
+| `members` | lower-case email | `name`, `role` (`admin`, `engineer`, `viewer` or a custom role id), `designation`, `district`, `phone`, `disabled`, and `grant` / `deny` (`{ key: [actions] }`: what this person has on top of, or less than, their role; saved whole by `saveAccess`). Each person may change their own `name`, `phone`, `designation` and `district` (My Profile); everything else is Admin-only. |
 | `settings` | `main` | `projectName`, `subtitle`, `choices` (edited dropdown lists, keyed `module.field`; a list here replaces the default in `schema.js`), `gateways` (public EmailJS IDs, SMS and payment placeholders; never secrets), `masters` (Settings → Master lists keyed by the ids in `SCHEMA.masters`; State and District/City are keyed `state:<country>` and `district:<state>`; `null` means the default), `logo` (a data URL under 300 KB, shown in the top bar, tab icon and sign-in page), `org` (organisation settings from Master → Upload Logo: `receiptLogo`, `thermalLogo`, `applicantLogo` (data URLs under 100 KB), `whatsappNo`, `callingNo`, `note`, `cashOpening`, and the rules `receiptPanReq`, `benAadhaarReq`, `dupAadhaar` (Allow/Warn/Block), `mobile10`, `imageQuality` (Normal/HD), `qurbaniDays`), `benMasters` (Beneficiary Data Master lists, same shape as `masters`, plus `eligibility`: templates `{ id, name, mod, match: all/any, rules: [{ key, op, value }] }`), `templates` (`{ email: [], sms: [] }`, each `{ id, name, subject, body }` with `{{placeholders}}`), `campaigns` (WhatsApp campaigns `{ id, name, audience, body, status, sent: [record ids] }`) |
-| `roles` | role id (`role-…`) | `name`, `access` (custom, full, view), `perms` `{ module or set_<page>: [view, add, edit, delete, upload, download, print] }`. Saved whole. Members' `role` is admin, engineer, viewer or one of these ids. |
+| `roles` | role id (`role-…`) | `name`, `about` (display text), `active` (false: not offered to anyone new), `v` (2: the pages have their own ticks), `access` (custom, full, view), `perms` `{ module or set_<page>: [view, add, edit, delete, upload, download, print] }`. Saved whole. Members' `role` is admin, engineer, viewer or one of these ids. |
 | `files` | auto | `mod`, `recId`, `field`, `name`, `type`, `data` (data URL under 900 KB; photos are downscaled), `by`, `at` |
 
 ### Roles
@@ -87,6 +87,16 @@ Team and settings → **Import from file** takes a JSON file shaped `{ "works": 
 ## Roles and permissions
 
 Admin, Engineer and Viewer are built in. Admins add custom roles under Settings → User Role and Management → Role Assignment (the `roles` collection). `PERM_TREE` and `presetPerms()` in `src/app.html` define the module tree and the built-in roles' permissions; `can.*` reads them. `firestore.rules` mirrors this with `perm()`, `canView/canAdd/canEdit/canDelete/canUpload`, and `settingKeys()` (which parts of settings/main a custom role may change, by the Settings pages it may edit). People and roles always stay Admin-only. The live app only subscribes to modules the user may view. If roles can't be read (rules not yet published), the app carries on with the built-in roles.
+
+### Access Management (27 Dec 2026)
+
+Settings → Access Management (`#settings/access/roles/<id>`, `#settings/access/users/<email>`, Admins only) sets role permissions and per-person exceptions.
+
+- **The tree** (`accessTree()`) is built from `S.menu`, so new modules appear by themselves. A new page needs an entry in `ACCESS_PAGES` (actions, and `req`/`any`: the module permissions it depends on) and `can.page('<page>')` in its `ok()`. Page permissions are stored as `pg_<page>` with `/` as `_`. Settings pages store `edit`, shown under Manage.
+- **What someone may do** is `permsFor(member)`: the role, plus `grant`, less `deny`, with anything that cannot work removed (`trimPerms`). It is cached; call `resetPerms()` after changing `state.me` or `state.roles`.
+- **Roles saved before this** (no `v: 2`) and the built-in roles get their pages from their module permissions (`withPages`), so they behave as before. Role Assignment still works and keeps the page ticks.
+- **Live changes**: the `members` and `roles` listeners re-run `follow()`, which opens or closes module listeners, and `boot()` redraws when the person's permissions change. `store.save`, `remove`, `addFile` and `saveSettings` are also checked by `guard`.
+- **Database rules** check View, Add, Edit, Delete and Upload on modules and edit on settings, including `grant` and `deny`. Download, Print and pages are app-only. The app reads `rulesInfo/access` to see whether these rules are published and shows Admins a reminder if not.
 
 ## Beneficiary Data Master and gateways
 

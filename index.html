@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-build" content="20261220200645">
+<meta name="app-build" content="20261227095948">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#eef3fb">
@@ -108,6 +108,36 @@ a { color: var(--accent); }
 .pt-mod { font-weight: 600; display: inline-flex; gap: 8px; align-items: center; font-size: 14px; }
 .pt-acts { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 4px 0 0 24px; }
 .pt-acts label { display: inline-flex; gap: 5px; align-items: center; font-size: 13px; }
+.acc-top { display: flex; flex-wrap: wrap; gap: 12px 14px; align-items: end; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); padding: 12px 14px; }
+.acc-top label:not(.chk) { display: grid; gap: 4px; font-size: 13px; font-weight: 600; flex: 1 1 200px; min-width: 0; }
+.acc-top .acc-about { flex: 2 1 280px; }
+.acc-top .chk { padding-bottom: 8px; }
+.acc-form [hidden], .bulk[hidden], .upload-btn[hidden], .ccard[hidden] { display: none !important; }
+.acc-warn { background: var(--hold-soft); color: var(--fg); }
+.am-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 4px; }
+.am-tools .field { width: min(300px, 100%); }
+.am-tools .spacer { flex: 1; }
+.am-grp { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0; background: var(--surface); margin-top: 10px; overflow: hidden; }
+.am-head { display: flex; align-items: center; gap: 10px; padding: 0 12px; background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.am-tog { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding: 11px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
+.am-sh { margin-left: auto; color: var(--accent); font-weight: 600; }
+.am-row { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(8, 68px); align-items: center; padding: 0 12px; border-top: 1px solid var(--line); min-height: 38px; }
+.am-cols { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center; min-height: 30px; }
+.am-n { padding: 6px 8px 6px 24px; font-weight: 500; }
+.am-n > .small { display: block; font-weight: 400; }
+.am-c { display: grid; place-items: center; align-self: center; justify-self: center; width: 32px; height: 28px; border-radius: 7px; cursor: pointer; }
+.am-c > span { display: none; }
+.am-c input, .am-head input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+.am-c.plus, .am-key.plus { background: var(--done-soft); box-shadow: inset 0 0 0 1px var(--done); }
+.am-c.minus, .am-key.minus { background: var(--late-soft); box-shadow: inset 0 0 0 1px var(--late); }
+.am-key { padding: 1px 8px; border-radius: 6px; color: var(--fg); }
+@media (max-width: 1000px) {
+  .am-row { display: flex; flex-wrap: wrap; gap: 6px 8px; padding: 8px 12px 10px; }
+  .am-n { flex: 1 0 100%; padding: 0; }
+  .am-c { display: inline-flex; align-items: center; gap: 6px; width: auto; height: auto; padding: 5px 9px; font-size: 13px; background: var(--sunken); }
+  .am-c > span { display: inline; }
+  .am-c.none, .am-row.am-cols { display: none; }
+}
 .q-cat { font-weight: 600; color: var(--accent); margin-top: 4px; }
 .elig-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 8px; }
 @media (max-width: 560px) { .elig-row { grid-template-columns: 1fr 1fr; } }
@@ -800,8 +830,26 @@ function presetPerms(kind) {
   return out;
 }
 const roleDef = id => (state.roles || []).find(r => r.id === id);
-const permsOf = id => id === 'engineer' ? presetPerms('engineer') : id === 'viewer' ? presetPerms('view') : roleDef(id)?.perms || {};
-const has = (key, act) => role() === 'admin' || (permsOf(role())[key] || []).includes(act);
+// What a role allows, page by page (see ACCESS_PAGES). Roles saved before Access Management (no `v`) have no
+// ticks of their own for the pages, so those follow from the role's module permissions, exactly as before.
+function permsOf(id) {
+  const d = roleDef(id);
+  if (id === 'engineer' || id === 'viewer') return withPages(presetPerms(id === 'viewer' ? 'view' : id));
+  return d?.v >= 2 ? d.perms || {} : withPages(d?.perms || {});
+}
+// What one person may do: their role, plus what was given (`grant`) and less what was blocked (`deny`) for them
+// alone. An action never works without "view", and a page never works without the modules it reads.
+function permsFor(m) {
+  if (m?.role === 'admin') return Object.fromEntries(accessItems().map(it => [it.key, it.acts]));
+  const base = permsOf(m?.role || 'viewer'), out = {};
+  accessItems().forEach(it => { out[it.key] = it.acts.filter(a => ((base[it.key] || []).includes(a) || (m?.grant?.[it.key] || []).includes(a)) && !(m?.deny?.[it.key] || []).includes(a)); });
+  return trimPerms(out);
+}
+// Worked out once for each batch of data; resetPerms() is called whenever roles or people change
+let permCache = null;
+const resetPerms = () => { permCache = null; };
+const myPerms = () => permCache || (permCache = permsFor(state.me));
+const has = (key, act) => role() === 'admin' || (myPerms()[key] || []).includes(act);
 const can = {
   view: mod => has(mod, 'view'),
   add: mod => has(mod, 'add'),
@@ -812,9 +860,75 @@ const can = {
   print: key => has(key, 'print'),
   // People and roles stay with Admins, so nobody can give themselves more access.
   team: () => role() === 'admin',
-  set: (page, act = 'view') => page === 'users' ? role() === 'admin' : has('set_' + page, act)
+  set: (page, act = 'view') => ['users', 'access'].includes(page) ? role() === 'admin' : has('set_' + page, act),
+  // Pages that aren't module lists (keys of PAGES)
+  page: (key, act = 'view') => has(pageKey(key), act)
 };
 can.anySettings = () => SETTINGS.some(x => can.set(x.id));
+
+/* ---------- access tree: every module, page and settings page of this app with the actions that exist there ---------- */
+// The groups and modules come from S.menu, so a module added to schema.js appears here by itself.
+// Each page beyond the module lists says which module permissions it cannot work without (`req`, per action),
+// or that at least one module must allow an action (`any`).
+const ACT_LABELS = { view: 'View', add: 'Add', edit: 'Edit', delete: 'Delete', upload: 'Upload', download: 'Download', print: 'Print', manage: 'Manage' };
+const ALL_ACTS = Object.keys(ACT_LABELS);
+const pageKey = k => 'pg_' + k.replace('/', '_');
+const ACCESS_PAGES = {
+  attention: { label: 'Needs attention', acts: ['view'], about: 'the box on the Dashboard and the reminders under the bell' },
+  'visits/manage': { acts: ['view', 'manage'], about: 'Manage gives visits to staff, moves dates and approves rejects', req: { view: ['donorVisits:view', 'donors:view'], manage: ['donorVisits:edit'] }, main: 'manage' },
+  'visits/mine': { acts: ['view', 'edit'], about: 'Edit marks a visit collected, not interested or moved', req: { view: ['donorVisits:view', 'donors:view'], edit: ['donorVisits:edit'] } },
+  'visits/collection': { acts: ['view'], req: { view: ['donorVisits:view'] } },
+  'acc/daybook': { acts: ['view', 'download', 'print'], req: { view: ['receipts:view', 'vouchers:view'], download: ['receipts:download'] } },
+  'acc/ledger': { acts: ['view', 'print'], req: { view: ['receipts:view', 'vouchers:view'] } },
+  'acc/cash': { acts: ['view', 'print'], req: { view: ['receipts:view', 'vouchers:view'] } },
+  'my/tasks': { acts: ['view', 'edit'], about: 'Edit changes the status of a task', req: { view: ['tasks:view'], edit: ['tasks:edit'] } },
+  data: { acts: ['view', 'print'], about: 'counts only the modules the person may view', any: { view: 'view' } },
+  reports: { acts: ['view', 'download', 'print'], about: 'reports only on the modules the person may view', any: { view: 'view', download: 'download' } },
+  export: { acts: ['view', 'download', 'print'], about: 'only the modules the person may download', any: { view: 'download', download: 'download' } },
+  import: { acts: ['view', 'upload'], about: 'Upload adds records from an Excel or CSV file, only to modules the person may add to', any: { view: 'add', upload: 'add' } }
+};
+// Settings pages are saved as view and edit; edit is shown in the Manage column.
+const ACCESS_SETTINGS = [
+  { key: 'set_plan', label: 'Plan and Usage', acts: ['view', 'edit'], about: 'app name; backup and import stay with Admins' },
+  { key: 'set_users', label: 'User Role and Management', acts: [], lock: true },
+  { key: 'set_access', label: 'Access Management', acts: [], lock: true },
+  { key: 'set_master', label: 'Master', acts: ['view', 'edit'], about: 'all Master lists, logos and organisation settings' },
+  { key: 'set_beneficiary', label: 'Beneficiary Data Master', acts: ['view', 'edit'], about: 'its lists, other questions and eligibility templates' },
+  { key: 'set_gateways', label: 'Email, SMS & Payment Gateway', acts: ['view', 'edit'], about: 'templates, settings and WhatsApp campaigns' }
+];
+let accTree = null;
+function accessTree() {
+  if (accTree) return accTree;
+  const page = k => ({ key: pageKey(k), label: ACCESS_PAGES[k].label || PAGES[k].label, page: true, ...ACCESS_PAGES[k] });
+  // Upload is offered only where the module has photos or documents
+  const mod = m => ({ key: m, mod: true, label: MODS[m].label, acts: MOD_ACTS.filter(a => a !== 'upload' || MODS[m].fields.some(x => x.type === 'files')) });
+  return accTree = [
+    { id: 'dashboard', label: 'Dashboard', items: [{ key: 'dashboard', label: 'Dashboard', acts: ['view', 'print'] }, page('attention')] },
+    ...S.menu.map(g => ({ id: g.label.toLowerCase(), label: g.label, items: [...g.items.map(mod), ...(g.pages || []).filter(k => ACCESS_PAGES[k]).map(page)] })),
+    { id: 'settings', label: 'Settings', items: ACCESS_SETTINGS }
+  ];
+}
+let accItems = null;
+const accessItems = () => accItems || (accItems = accessTree().flatMap(g => g.items).filter(it => !it.lock));
+const accItem = key => accessItems().find(it => it.key === key);
+// Whether the modules a page reads allow this action of the page
+function pageMeets(perms, it, act) {
+  const on = (k, a) => (perms[k] || []).includes(a);
+  return (it.req?.[act] || []).every(x => on(...x.split(':'))) && (!it.any?.[act] || MOD_IDS.some(m => on(m, 'view') && on(m, it.any[act])));
+}
+// Page permissions that follow from module permissions alone
+function withPages(perms) {
+  const out = { ...perms };
+  accessItems().filter(it => it.page).forEach(it => { const ok = it.acts.filter(a => pageMeets(perms, it, a)); out[it.key] = ok.includes(it.main || 'view') && ok.includes('view') ? ok : []; });
+  return out;
+}
+// Drops anything that cannot work: actions without view, and page actions whose modules are not allowed
+function trimPerms(perms) {
+  const out = {};
+  accessItems().filter(it => !it.page).forEach(it => { const v = (perms[it.key] || []).filter(a => it.acts.includes(a)); if (v.includes('view')) out[it.key] = v; });
+  accessItems().filter(it => it.page).forEach(it => { const v = (perms[it.key] || []).filter(a => it.acts.includes(a) && pageMeets(out, it, a)); if (v.includes('view')) out[it.key] = v; });
+  return out;
+}
 
 /* ---------- demo store: everything in this browser's localStorage ---------- */
 function DemoStore() {
@@ -841,6 +955,8 @@ function DemoStore() {
     },
     async remove(mod, id) { db.data[mod] = (db.data[mod] || []).filter(r => r.id !== id); db.files = (db.files || []).filter(f => !(f.mod === mod && f.recId === id)); persist(); },
     async saveMember(email, data) { const m = db.members.find(x => x.email === email); if (m) Object.assign(m, data); else db.members.push({ email, ...data }); persist(); },
+    async saveAccess(email, data) { Object.assign(db.members.find(x => x.email === email), data); persist(); },
+    async rulesReady() { return true; },
     async deleteMember(email) { db.members = db.members.filter(m => m.email !== email); persist(); },
     async saveSettings(data) { Object.assign(db.settings, data); persist(); },
     async saveRole(id, data) { db.roles = (db.roles || []).filter(x => x.id !== id); db.roles.push({ id, ...data }); persist(); },
@@ -911,20 +1027,26 @@ async function FirebaseStore() {
         if (s.metadata.fromCache) return;
         if (!s.exists()) store.lockOut('denied', state.user.email); else if (s.data().disabled) store.lockOut('disabled', state.user.email);
       }, e => console.error(e)));
-      unsubs.push(fs.onSnapshot(col('members'), s => { snap.members = s.docs.map(d => ({ email: d.id, ...d.data() })); fire(); }, err));
+      unsubs.push(fs.onSnapshot(col('members'), s => {
+        snap.members = s.docs.map(d => ({ email: d.id, ...d.data() }));
+        // A change to this person's role or access applies at once: modules are opened or closed before the page is redrawn
+        const me = snap.members.find(m => m.email === state.user.email);
+        if (me) { state.me = me; resetPerms(); if (snap.roles) follow(); }
+        fire();
+      }, err));
       unsubs.push(fs.onSnapshot(fs.doc(db, 'settings', 'main'), s => { snap.settings = s.exists() ? s.data() : {}; fire(); }, err));
       // Only modules this person's role may view are read; the database refuses the others.
       const modSubs = {};
       const follow = () => MOD_IDS.forEach(m => {
         if (can.view(m) && !modSubs[m]) modSubs[m] = fs.onSnapshot(col(m), s => { state.unread.delete(m); snap.data[m] = s.docs.map(plain); fire(); },
           // A section the published database rules don't know yet (rules not re-published after an update) is shown empty, so the rest of the app still opens
-          e => { console.warn(m, e); if (e.code !== 'permission-denied') return err(e); state.unread.add(m); snap.data[m] = []; fire(); });
-        else if (!can.view(m)) { if (modSubs[m]) { modSubs[m](); delete modSubs[m]; } snap.data[m] = []; }
+          e => { console.warn(m, e); if (e.code !== 'permission-denied') return err(e); if (modSubs[m]) { modSubs[m](); delete modSubs[m]; } state.unread.add(m); snap.data[m] = []; fire(); });
+        else if (!can.view(m)) { if (modSubs[m]) { modSubs[m](); delete modSubs[m]; } state.unread.delete(m); snap.data[m] = []; }
       });
       unsubs.push(() => Object.values(modSubs).forEach(u => u()));
-      unsubs.push(fs.onSnapshot(col('roles'), s => { snap.roles = state.roles = s.docs.map(d => ({ id: d.id, ...d.data() })); follow(); fire(); },
+      unsubs.push(fs.onSnapshot(col('roles'), s => { snap.roles = state.roles = s.docs.map(d => ({ id: d.id, ...d.data() })); resetPerms(); follow(); fire(); },
         // Until the new database rules are published, roles cannot be read: carry on with the built-in roles.
-        e => { console.warn(e); snap.roles = state.roles = []; follow(); fire(); }));
+        e => { console.warn(e); snap.roles = state.roles = []; resetPerms(); follow(); fire(); }));
     },
     async save(mod, id, data) {
       const meta = { updatedBy: state.user.email, updatedAt: fs.serverTimestamp() };
@@ -939,6 +1061,10 @@ async function FirebaseStore() {
       await sent(fs.deleteDoc(fs.doc(db, mod, id)));
     },
     async saveMember(email, data) { await sent(fs.setDoc(fs.doc(db, 'members', email), { email, ...data }, { merge: true })); },
+    // Replaces the person's extra and blocked permissions whole (a merge would keep ones that were taken back)
+    async saveAccess(email, data) { await sent(fs.updateDoc(fs.doc(db, 'members', email), data)); },
+    // Whether the published database rules know about per-person access (the rules answer this address only then)
+    async rulesReady() { try { await fs.getDocFromServer(fs.doc(db, 'rulesInfo', 'access')); return true; } catch (e) { return e.code !== 'permission-denied'; } },
     async deleteMember(email) { await sent(fs.deleteDoc(fs.doc(db, 'members', email))); },
     async saveSettings(data) { await sent(fs.setDoc(fs.doc(db, 'settings', 'main'), data, { merge: true })); },
     // A role is saved whole, so permissions that were unticked are removed.
@@ -973,6 +1099,14 @@ document.addEventListener('input', e => { const t = e.target; if (!t.matches?.('
 async function boot() {
   try { store = LIVE ? await FirebaseStore() : DemoStore(); }
   catch (e) { console.error(e); return renderGate('error', 'Could not reach Google services. Check your internet connection and reload.'); }
+  // Every save is checked against the person's permissions as they are at that moment, whichever page it comes from
+  const guard = (name, ok) => { const run = store[name]; store[name] = async (...a) => { if (!ok(...a)) throw Object.assign(new Error('Your role does not allow this.'), { code: 'permission-denied' }); return run.apply(store, a); }; };
+  guard('save', (mod, id) => id ? can.edit(mod) : can.add(mod));
+  guard('remove', mod => can.del(mod));
+  guard('addFile', f => can.upload(f.mod));
+  const SET_OF = { projectName: ['plan'], subtitle: ['plan'], masters: ['master'], logo: ['master'], org: ['master'], choices: ['master', 'beneficiary'], benMasters: ['beneficiary'], gateways: ['gateways'], templates: ['gateways'], campaigns: ['gateways'] };
+  guard('saveSettings', data => role() === 'admin' || Object.keys(data).every(k => (SET_OF[k] || []).some(pg => can.set(pg, 'edit'))));
+  let accSig = '';
   store.start(async user => {
     state.user = user;
     if (!user) return renderGate('signin');
@@ -992,6 +1126,15 @@ async function boot() {
       showLogo(logoUrl());
       const fresh = state.members.find(m => m.email === user.email);
       if (fresh) state.me = fresh;
+      resetPerms();
+      // When an Admin changes this person's access, it applies straight away, even over an open form or box it no longer allows.
+      const sig = JSON.stringify([role(), myPerms()]), changed = accSig && sig !== accSig;
+      accSig = sig;
+      if (changed) {
+        toast('Your access was changed by an Admin. The app now shows what you can use.');
+        const rt = route(), keep = $('#rf') && rt.view === 'form' && (rt.id ? can.edit(rt.mod) : can.add(rt.mod));
+        if (!keep) { if ($('#dlg').open) $('#dlg').close(); return render(); }
+      }
       // Live updates redraw the page, except over a dialog or a form being filled in.
       if (!$('#dlg').open && !$('#rf, #mf, #rolef, form[data-dirty]')) render();
     });
@@ -2249,7 +2392,7 @@ function viewDashboard(main) {
       <p class="ov-sub">${esc(state.settings?.subtitle || 'Telangana')} · ${esc(fmtDate(t))} · updated ${esc(updated)}</p>
       ${dashFilterBar()}
       <div id="dBody" ${dashUi.hidden ? 'hidden' : ''}>
-        ${needsAttention(R, t)}
+        ${can.page('attention') ? needsAttention(R, t) : ''}
         ${kpis ? `<div class="kpis2">${kpis}</div>` : ''}
         ${charts ? `<div class="cgrid">${charts}</div>` : ''}
         ${lists ? `<div class="cgrid">${lists}</div>` : ''}
@@ -2271,6 +2414,7 @@ function viewDashboard(main) {
 const SETTINGS = [
   { id: 'plan', label: 'Plan and Usage' },
   { id: 'users', label: 'User Role and Management' },
+  { id: 'access', label: 'Access Management' },
   { id: 'master', label: 'Master' },
   { id: 'beneficiary', label: 'Beneficiary Data Master' },
   { id: 'gateways', label: 'Email, SMS & Payment Gateway' }
@@ -2283,7 +2427,7 @@ function viewSettings(main, sub, item, more) {
     <nav class="set-tabs">${SETTINGS.filter(x => can.set(x.id)).map(x => `<a href="#settings/${x.id}" ${x.id === sub ? 'aria-current="page"' : ''}>${esc(x.label)}</a>`).join('')}</nav>
     <div id="setBody" class="${ro ? 'ro' : ''}"></div>`;
   const body = $('#setBody', main);
-  ({ plan: setPlan, users: b => setUsers(b, item, more), master: b => setMasterPage(b, item), beneficiary: b => setMasterPage(b, item, true), gateways: b => setGatewayPage(b, item) })[page.id](body);
+  ({ plan: setPlan, users: b => setUsers(b, item, more), access: b => setAccess(b, item, more), master: b => setMasterPage(b, item), beneficiary: b => setMasterPage(b, item, true), gateways: b => setGatewayPage(b, item) })[page.id](body);
 }
 
 function setPlan(body) {
@@ -2772,8 +2916,11 @@ function editRole(body, roleId) {
     const out = {};
     PERM_ITEMS.forEach(it => { const acts = $$(`[data-k="${it.key}"]:checked`, form).map(b => b.dataset.a); if (acts.length) out[it.key] = acts; });
     if (!Object.keys(out).length) return toast('Tick at least one module for this role.');
-    const id = r?.id || 'role-' + uid();
-    try { await store.saveRole(id, { name, access: form.access.value, perms: out }); toast(r ? 'Role updated.' : 'Role saved.'); location.hash = '#settings/users/roles'; }
+    const id = r?.id || 'role-' + uid(), access = form.access.value;
+    // The pages, name shown and Active switch set in Access Management are kept
+    if (r?.v >= 2) { const pg = access === 'custom' ? r.perms || {} : withPages(presetPerms(access)); accessItems().filter(it => it.page && pg[it.key]?.length).forEach(it => { out[it.key] = pg[it.key]; }); }
+    const more = r ? Object.fromEntries(['about', 'active', 'v'].filter(k => r[k] !== undefined).map(k => [k, r[k]])) : {};
+    try { await store.saveRole(id, { ...more, name, access, perms: out }); toast(r ? 'Role updated.' : 'Role saved.'); location.hash = '#settings/users/roles'; }
     catch (err) { console.error(err); toast('Could not save. Only Admins can change roles.'); }
   };
   $('#roleDel')?.addEventListener('click', async () => {
@@ -2781,6 +2928,189 @@ function editRole(body, roleId) {
     if (!confirm(`Delete the role "${r.name}"?`)) return;
     try { await store.deleteRole(r.id); toast('Role deleted.'); location.hash = '#settings/users/roles'; } catch (err) { console.error(err); toast('Could not delete the role.'); }
   });
+}
+
+// Settings → Access Management (Admins only). #settings/access/roles[/<role id or new>] and #settings/access/users[/<email>]
+// Roles: what each role may do on every module, page and settings page. Users: which role a person has, and
+// permissions given to or blocked for that person alone (members `grant` and `deny`, { key: [actions] }).
+const accessUi = { q: '', copy: null };
+// Settings pages save "edit", shown in the Manage column
+const accSaved = (it, col) => col === 'manage' && it.key.startsWith('set_') ? 'edit' : col;
+const accActs = it => it.key.startsWith('set_') ? it.acts.map(a => a === 'edit' ? 'manage' : a) : it.acts;
+const rolesByName = () => [...(state.roles || [])].sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+// Custom roles that can be given to someone: active ones, and the one they already have
+const giveRoles = cur => rolesByName().filter(r => r.active !== false || r.id === cur);
+const copyPerms = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [k, [...v]]));
+// Ticks or unticks one action, with whatever it cannot work without: ticking Day Book also ticks "view" on Receipts
+// and Vouchers, and unticking "view" on Receipts unticks Day Book.
+function accSet(p, key, act, on) {
+  const it = accItem(key); if (!it || !it.acts.includes(act)) return;
+  const cur = p[key] = p[key] || [];
+  if (on === cur.includes(act)) return;
+  if (on) {
+    if (act !== 'view') accSet(p, key, 'view', true);
+    p[key].push(act);
+    (it.req?.[act] || []).forEach(x => accSet(p, ...x.split(':'), true));
+    return;
+  }
+  p[key] = act === 'view' ? [] : cur.filter(a => a !== act);
+  const gone = act === 'view' ? cur : [act];
+  accessItems().forEach(pg => pg.acts.forEach(a => { if ((pg.req?.[a] || []).some(x => gone.some(g => x === `${key}:${g}`))) accSet(p, pg.key, a, false); }));
+}
+// The table of modules and actions. `base` (the role's own permissions) marks what differs for one person.
+function accMatrix(box, p, { ro = false, base = null, changed = () => {} } = {}) {
+  const has1 = (o, k, a) => (o[k] || []).includes(a);
+  const draw = () => {
+    const q = accessUi.q.trim().toLowerCase();
+    const groups = accessTree().map(g => ({ ...g, shown: g.items.filter(it => !q || g.label.toLowerCase().includes(q) || it.label.toLowerCase().includes(q) || (it.about || '').toLowerCase().includes(q)) })).filter(g => g.shown.length);
+    const cell = (it, col) => {
+      if (!accActs(it).includes(col)) return '<span class="am-c none"></span>';
+      const a = accSaved(it, col), on = has1(p, it.key, a), was = base ? has1(base, it.key, a) : on;
+      const note = on === was ? '' : on ? 'Extra for this person' : 'Blocked for this person';
+      return `<label class="am-c ${on === was ? '' : on ? 'plus' : 'minus'}" title="${esc(`${it.label}: ${ACT_LABELS[col]}${note ? '. ' + note : ''}`)}"><input type="checkbox" data-k="${it.key}" data-a="${a}" aria-label="${esc(`${it.label}: ${ACT_LABELS[col]}`)}" ${on ? 'checked' : ''} ${ro ? 'disabled' : ''}><span>${ACT_LABELS[col]}</span></label>`;
+    };
+    box.innerHTML = groups.length ? groups.map(g => {
+      const its = g.items.filter(it => !it.lock), all = its.reduce((n, it) => n + it.acts.length, 0), on = its.reduce((n, it) => n + it.acts.filter(a => has1(p, it.key, a)).length, 0);
+      const open = !!q || openSecs.has('acc-' + g.id), diff = base ? its.reduce((n, it) => n + it.acts.filter(a => has1(p, it.key, a) !== has1(base, it.key, a)).length, 0) : 0;
+      return `<section class="am-grp"><div class="am-head"><input type="checkbox" data-g="${g.id}" aria-label="Everything in ${esc(g.label)}" ${on && on === all ? 'checked' : ''} ${on && on < all ? 'data-some' : ''} ${ro ? 'disabled' : ''}>
+        <button type="button" class="am-tog" data-open="${g.id}" aria-expanded="${open}"><b>${esc(g.label)}</b><span class="small muted">${on === all ? 'Everything allowed' : on ? `${on} of ${all} allowed` : 'Nothing allowed'}${diff ? ` · ${diff} different from the role` : ''}</span><span class="am-sh small">${open ? 'Hide' : 'Show'}</span></button></div>
+        ${open ? `<div class="am-rows"><div class="am-row am-cols" aria-hidden="true"><span></span>${ALL_ACTS.map(a => `<span>${ACT_LABELS[a]}</span>`).join('')}</div>
+          ${g.shown.map(it => it.lock ? `<div class="am-row"><span class="am-n">${esc(it.label)} <span class="pill">Admin only</span></span></div>`
+            : `<div class="am-row"><span class="am-n">${esc(it.label)}${it.about ? `<span class="small muted">${esc(it.about)}</span>` : ''}</span>${ALL_ACTS.map(a => cell(it, a)).join('')}</div>`).join('')}</div>` : ''}</section>`;
+    }).join('') : '<p class="empty">No module or page matches that search.</p>';
+    $$('[data-some]', box).forEach(x => { x.indeterminate = true; });
+  };
+  draw();
+  box.onclick = e => { const t = e.target.closest('[data-open]'); if (!t) return; const id = 'acc-' + t.dataset.open; if (openSecs.has(id)) openSecs.delete(id); else openSecs.add(id); draw(); $(`[data-open="${t.dataset.open}"]`, box)?.focus(); };
+  box.onchange = e => {
+    const t = e.target; if (ro) return;
+    if (t.dataset.k) accSet(p, t.dataset.k, t.dataset.a, t.checked);
+    else if (t.dataset.g) accessTree().find(g => g.id === t.dataset.g).items.filter(it => !it.lock).forEach(it => it.acts.forEach(a => accSet(p, it.key, a, t.checked)));
+    else return;
+    changed(); draw();
+    $(t.dataset.k ? `[data-k="${t.dataset.k}"][data-a="${t.dataset.a}"]` : `[data-g="${t.dataset.g}"]`, box)?.focus();
+  };
+  return draw;
+}
+const accFill = (p, next) => { Object.keys(p).forEach(k => delete p[k]); Object.assign(p, copyPerms(trimPerms(next))); };
+const accPeople = n => `${n} ${n === 1 ? 'person has' : 'people have'}`;
+function setAccess(body, tab, id) {
+  tab = tab === 'users' ? 'users' : 'roles';
+  body.innerHTML = `<nav class="sub-tabs"><a href="#settings/access/roles" ${tab === 'roles' ? 'aria-current="page"' : ''}>Roles</a><a href="#settings/access/users" ${tab === 'users' ? 'aria-current="page"' : ''}>Users</a></nav>
+    <div id="accRules"></div><div id="accBody"></div>`;
+  store.rulesReady().then(ok => { const el = $('#accRules'); if (!el || ok) return;
+    el.innerHTML = `<p class="note acc-warn"><b>One step left: publish the updated database rules.</b> Until then, extra access given to one person under Users is refused by the database, and access blocked for one person is hidden in the app only. Roles already work. Open <a href="https://console.firebase.google.com/project/${esc(CFG.firebase.projectId)}/firestore/rules" target="_blank" rel="noopener">Firestore → Rules</a>, replace everything with the new rules and press Publish.</p>`; }).catch(() => {});
+  if (tab === 'users') accUsers($('#accBody', body), id); else accRoles($('#accBody', body), id);
+}
+const accTools = ro => `<div class="am-tools"><input type="search" class="field" id="amQ" placeholder="Search modules and pages" aria-label="Search modules and pages" value="${esc(accessUi.q)}">
+    <button type="button" class="btn sm" id="amAll">Show all</button><button type="button" class="btn sm" id="amNone">Hide all</button>
+    ${ro ? '' : '<span class="spacer"></span><button type="button" class="btn sm" data-fill="full">Allow everything</button><button type="button" class="btn sm" data-fill="view">View only</button><button type="button" class="btn sm" data-fill="none">Clear</button>'}</div>`;
+function wireAccTools(form, p, draw, changed) {
+  $('#amQ', form).oninput = e => { accessUi.q = e.target.value; draw(); };
+  $('#amQ', form).onkeydown = e => { if (e.key === 'Enter') e.preventDefault(); };
+  $('#amAll', form).onclick = () => { accessTree().forEach(g => openSecs.add('acc-' + g.id)); draw(); };
+  $('#amNone', form).onclick = () => { accessTree().forEach(g => openSecs.delete('acc-' + g.id)); accessUi.q = $('#amQ', form).value = ''; draw(); };
+  $$('[data-fill]', form).forEach(b => b.onclick = () => { const k = b.dataset.fill; accFill(p, k === 'none' ? {} : withPages(presetPerms(k))); changed(); draw(); });
+}
+const ACC_FOOT = '<p class="small muted">View, Add, Edit, Delete and Upload on modules, and Manage on settings pages, are checked on screen and again by the database. Download, Print and the extra pages are checked by the app. Home and My Profile are open to everyone on the team. Changes reach people who have the app open straight away.</p>';
+// Leaving a changed form for another role or person asks first
+function accPick(sel, form, base) {
+  const was = sel.value;
+  sel.onchange = () => { if (form.dataset.dirty && !confirm('Leave without saving your changes?')) { sel.value = was; return; } form.removeAttribute('data-dirty'); location.hash = base + encodeURIComponent(sel.value); };
+}
+function accRoles(body, id) {
+  id = id || rolesByName()[0]?.id || 'engineer';
+  const isNew = id === 'new', built = ROLES.find(r => r.id === id), r = isNew ? null : roleDef(id), ro = !!built;
+  if (!isNew && !built && !r) { body.innerHTML = '<p class="empty">This role was not found. It may have been deleted. <a href="#settings/access/roles">Back to roles</a></p>'; return; }
+  const from = isNew ? accessUi.copy : null, users = state.members.filter(m => (m.role || 'viewer') === id);
+  const p = copyPerms(isNew ? from?.perms || {} : id === 'admin' ? permsFor({ role: 'admin' }) : trimPerms(permsOf(id)));
+  const name = isNew ? from?.name || '' : built?.label || r.name || '', about = isNew ? from?.about || '' : built?.about || r.about || '', active = isNew || built || r.active !== false;
+  body.innerHTML = `<form id="accf" class="acc-form" novalidate>
+    <div class="acc-top">
+      <label>Role<select class="field" name="pick"><optgroup label="Built in">${ROLES.map(x => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>
+        ${rolesByName().length ? `<optgroup label="Custom roles">${rolesByName().map(x => `<option value="${esc(x.id)}" ${x.id === id ? 'selected' : ''}>${esc(x.name)}${x.active === false ? ' (inactive)' : ''}</option>`).join('')}</optgroup>` : ''}<option value="new" ${isNew ? 'selected' : ''}>+ Add new role</option></select></label>
+      <label><span>Role name ${ro ? '' : '<span class="req">*</span>'}</span><input class="field" name="name" value="${esc(name)}" ${ro ? 'disabled' : ''}></label>
+      <label class="acc-about">Display text<input class="field" name="about" value="${esc(about)}" placeholder="What this role is for" ${ro ? 'disabled' : ''}></label>
+      <label class="chk"><input type="checkbox" name="active" ${active ? 'checked' : ''} ${ro ? 'disabled' : ''}>Active</label></div>
+    <p class="small muted">${isNew ? 'Tick what this role may do, save it, then give it to people under Users.' : built ? `${accPeople(users.length)} this role. Built-in roles stay as they are. Use Duplicate role to make a copy you can change.` : `${accPeople(users.length)} this role. An inactive role stays with the people who have it, but can't be given to anyone new.`}</p>
+    ${accTools(ro)}<div id="amBox"></div>${ACC_FOOT}
+    <div class="pf-foot">${r ? '<button type="button" class="btn danger" id="accDel">Delete role</button>' : ''}${isNew ? '' : '<button type="button" class="btn" id="accDup">Duplicate role</button>'}<span class="spacer"></span>${ro ? '' : `<button type="button" class="btn" id="accCancel">Cancel</button><button class="btn primary">${isNew ? 'Save role' : 'Update role'}</button>`}</div></form>`;
+  const form = $('#accf'), dirty = () => { form.dataset.dirty = '1'; };
+  accPick(form.elements.pick, form, '#settings/access/roles/');
+  wireAccTools(form, p, accMatrix($('#amBox', form), p, { ro, changed: dirty }), dirty);
+  ['name', 'about', 'active'].forEach(k => form.elements[k].addEventListener('input', dirty));
+  $('#accCancel')?.addEventListener('click', () => { form.removeAttribute('data-dirty'); accessUi.copy = null; if (isNew) location.hash = '#settings/access/roles'; else render(); });
+  $('#accDup')?.addEventListener('click', () => {
+    if (form.dataset.dirty && !confirm('Leave without saving your changes?')) return;
+    form.removeAttribute('data-dirty'); accessUi.copy = { name: `${name} copy`, about: built ? '' : about, perms: copyPerms(id === 'admin' ? trimPerms(withPages(presetPerms('full'))) : trimPerms(permsOf(id))) }; location.hash = '#settings/access/roles/new'; });
+  $('#accDel')?.addEventListener('click', async () => {
+    if (users.length) return toast(`${accPeople(users.length)} this role. Give them another role first.`);
+    if (!confirm(`Delete the role "${r.name}"?`)) return;
+    form.removeAttribute('data-dirty');
+    try { await store.deleteRole(r.id); toast('Role deleted.'); location.hash = '#settings/access/roles'; } catch (err) { console.error(err); toast('Could not delete the role.'); }
+  });
+  form.onsubmit = async e => {
+    e.preventDefault(); if (ro) return;
+    const nm = form.elements.name.value.trim(), perms = trimPerms(p);
+    if (!nm) { form.elements.name.focus(); return toast('Please fill in Role name.'); }
+    if ([...ROLES.map(x => x.label), ...rolesByName().filter(x => x.id !== r?.id).map(x => x.name || '')].some(n => n.toLowerCase() === nm.toLowerCase())) return toast('There is already a role with that name.');
+    if (!Object.keys(perms).length) return toast('Tick at least one module for this role.');
+    const rid = r?.id || 'role-' + uid(), data = { name: nm, about: form.elements.about.value.trim(), active: form.elements.active.checked, access: 'custom', v: 2, perms };
+    form.removeAttribute('data-dirty');
+    try {
+      await store.saveRole(rid, data); accessUi.copy = null;
+      toast(r ? `Role updated.${users.length ? ` It applies now to ${users.length} ${users.length === 1 ? 'person' : 'people'}.` : ''}` : 'Role saved. Give it to people under Users.');
+      if (isNew) location.hash = '#settings/access/roles/' + encodeURIComponent(rid);
+    } catch (err) { console.error(err); dirty(); toast('Could not save. Only Admins can change roles.'); }
+  };
+}
+// How a person's access differs from their role, as saved
+const accDiff = m => { if (m.role === 'admin') return [0, 0]; const b = trimPerms(permsOf(m.role || 'viewer')), e = permsFor(m); return [[e, b], [b, e]].map(([x, y]) => Object.entries(x).reduce((n, [k, v]) => n + v.filter(a => !(y[k] || []).includes(a)).length, 0)); };
+function accUsers(body, email) {
+  const people = [...state.members].sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email));
+  if (!email) {
+    body.innerHTML = `<p class="muted" style="margin:0 0 14px">Choose a person to give them a role, or to allow or block single actions for them alone. Add new people under <a href="#settings/users">User Role and Management</a>.</p>
+      <div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Compared with the role</th><th>Sign-in</th><th></th></tr></thead><tbody>${people.map(m => { const [plus, minus] = accDiff(m); return `<tr><td><b>${esc(m.name || '')}</b><br><span class="small muted">${esc(m.email)}</span></td><td>${esc(roleLabel(m.role))}</td>
+        <td>${plus || minus ? [plus && `<span class="pill t-done">${plus} extra</span>`, minus && `<span class="pill t-late">${minus} blocked</span>`].filter(Boolean).join(' ') : '<span class="muted">Same as the role</span>'}</td><td>${m.disabled ? '<span class="pill t-late">Off</span>' : '<span class="pill t-done">On</span>'}</td>
+        <td class="acts"><a class="btn sm" href="#settings/access/users/${encodeURIComponent(m.email)}">Set access</a></td></tr>`; }).join('')}</tbody></table></div>`;
+    return;
+  }
+  const m = state.members.find(x => x.email === email);
+  if (!m) { body.innerHTML = '<p class="empty">This person is not on the team list. <a href="#settings/access/users">Back to users</a></p>'; return; }
+  const self = m.email === state.user.email;
+  let rid = m.role || 'viewer';
+  const base = {}, p = {};
+  const load = own => { accFill(base, rid === 'admin' ? permsFor({ role: 'admin' }) : permsOf(rid)); accFill(p, own ? permsFor(m) : base); };
+  load(true);
+  body.innerHTML = `<p class="crumbs"><a href="#settings/access/users">← Users</a></p><form id="accf" class="acc-form" novalidate>
+    <div class="acc-top">
+      <label>Person<select class="field" name="pick">${people.map(x => `<option value="${esc(x.email)}" ${x.email === email ? 'selected' : ''}>${esc(x.name || x.email)}</option>`).join('')}</select></label>
+      <label>Role<select class="field" name="role" ${self ? 'disabled' : ''}><optgroup label="Built in">${ROLES.map(x => `<option value="${x.id}" ${x.id === rid ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>${giveRoles(rid).length ? `<optgroup label="Custom roles">${giveRoles(rid).map(x => `<option value="${esc(x.id)}" ${x.id === rid ? 'selected' : ''}>${esc(x.name)}${x.active === false ? ' (inactive)' : ''}</option>`).join('')}</optgroup>` : ''}${rid && !ROLES.some(x => x.id === rid) && !roleDef(rid) ? `<option value="${esc(rid)}" selected>Removed role</option>` : ''}</select></label>
+      <label class="chk"><input type="checkbox" name="on" ${m.disabled ? '' : 'checked'} ${self ? 'disabled' : ''}>Can sign in</label></div>
+    <p class="small muted">${esc(m.email)}${self ? '. You cannot change your own access.' : ''} <span id="accNote"></span></p>
+    <div id="amTools"></div><div id="amBox"></div>${ACC_FOOT}
+    <div class="pf-foot">${self ? '' : '<button type="button" class="btn" id="accBack">Same as the role</button>'}<span class="spacer"></span>${self ? '' : '<button type="button" class="btn" id="accCancel">Cancel</button><button class="btn primary">Update access</button>'}</div></form>`;
+  const form = $('#accf'); let draw;
+  const count = (x, y) => Object.entries(x).reduce((n, [k, v]) => n + v.filter(a => !(y[k] || []).includes(a)).length, 0);
+  const note = () => { const a = count(p, base), b = count(base, p); $('#accNote', form).innerHTML = rid === 'admin' ? 'Admins can do everything, so there is nothing to set for one person.' : a || b ? `Compared with the role: <span class="am-key plus">${a} extra</span> <span class="am-key minus">${b} blocked</span>` : 'Same as the role. Tick or untick an action to change it for this person alone.'; };
+  const changed = () => { form.dataset.dirty = '1'; note(); };
+  const paint = () => { const ro = self || rid === 'admin'; $('#amTools', form).innerHTML = accTools(ro); draw = accMatrix($('#amBox', form), p, { ro, base, changed }); wireAccTools(form, p, draw, changed); const bk = $('#accBack', form); if (bk) bk.hidden = rid === 'admin'; note(); };
+  paint();
+  accPick(form.elements.pick, form, '#settings/access/users/');
+  form.elements.role.onchange = () => { rid = form.elements.role.value; load(false); changed(); paint(); };
+  form.elements.on.onchange = () => { form.dataset.dirty = '1'; };
+  $('#accBack')?.addEventListener('click', () => { accFill(p, base); changed(); draw(); });
+  $('#accCancel')?.addEventListener('click', () => { form.removeAttribute('data-dirty'); render(); });
+  form.onsubmit = async e => {
+    e.preventDefault(); if (self) return;
+    const eff = trimPerms(p), pick = (x, y) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, v.filter(a => !(y[k] || []).includes(a))]).filter(([, v]) => v.length));
+    const adm = rid === 'admin', disabled = !form.elements.on.checked, who = m.name || m.email;
+    if (adm && m.role !== 'admin' && !confirm(`Make ${who} an Admin? They will be able to do everything, including changing other people's access.`)) return;
+    if (disabled && !m.disabled && !confirm(`Turn off sign-in for ${who}? They will be signed out until you turn it on again.`)) return;
+    form.removeAttribute('data-dirty');
+    try { await store.saveAccess(m.email, { role: rid, disabled, grant: adm ? {} : pick(eff, base), deny: adm ? {} : pick(base, eff) }); toast(`Access updated for ${who}. It applies now.`); }
+    catch (err) { console.error(err); form.dataset.dirty = '1'; toast('Could not save. Only Admins can change access.'); }
+  };
 }
 
 // Edit the options of dropdown fields. New options can be added and options can be removed or
@@ -2977,7 +3307,7 @@ function memberPage(body, email) {
     <div><div class="form pf-grid" style="margin-top:14px">
       <label><span>Name <span class="req">*</span></span><input class="field" name="name" value="${esc(p?.name)}" required></label>
       <label><span>Gmail address <span class="req">*</span></span><input class="field" type="email" name="email" value="${esc(p?.email)}" ${p ? 'disabled' : ''} required></label>
-      <label>Role<select class="field" name="role" ${self ? 'disabled' : ''}><optgroup label="Built in">${ROLES.map(r => `<option value="${r.id}" ${(p?.role || 'viewer') === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</optgroup>${(state.roles || []).length ? `<optgroup label="Custom roles">${state.roles.map(r => `<option value="${esc(r.id)}" ${p?.role === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</optgroup>` : ''}</select></label>
+      <label>Role<select class="field" name="role" ${self ? 'disabled' : ''}><optgroup label="Built in">${ROLES.map(r => `<option value="${r.id}" ${(p?.role || 'viewer') === r.id ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</optgroup>${giveRoles(p?.role).length ? `<optgroup label="Custom roles">${giveRoles(p?.role).map(r => `<option value="${esc(r.id)}" ${p?.role === r.id ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</optgroup>` : ''}</select></label>
       <label>Designation<input class="field" name="designation" value="${esc(p?.designation)}"></label>
       ${inputFor('members', fieldOf('members', 'district'), p?.district || '')}
       <label>Phone<input class="field" type="tel" inputmode="tel" data-m10 placeholder="10-digit mobile" name="phone" value="${esc(p?.phone)}"></label>
@@ -3003,20 +3333,19 @@ function memberPage(body, email) {
 /* ---------- pages beyond the module lists, as in the old software: Home, donor visits, accounts books,
    my tasks, data dashboard, reports, export, import and profile. Each is #p/<page>[/<arg>[/<extra>]]. ---------- */
 const anyMod = act => MOD_IDS.some(m => can[act](m));
-const accOk = () => can.view('receipts') && can.view('vouchers');
 const PAGES = {
   home: { label: 'Home', ok: () => true, view: viewHome },
-  'visits/manage': { label: 'Manage Donor Visits', ok: () => can.edit('donorVisits') && can.view('donors'), view: viewManageVisits },
-  'visits/mine': { label: 'My Donor Visits', ok: () => can.view('donorVisits') && can.view('donors'), view: viewMyVisits },
-  'visits/collection': { label: 'Donor Collection', ok: () => can.view('donorVisits'), view: viewCollection },
-  'acc/daybook': { label: 'Day Book', ok: accOk, view: viewDayBook },
-  'acc/ledger': { label: 'Ledger', ok: accOk, view: viewLedger },
-  'acc/cash': { label: 'Cash In Hand', ok: accOk, view: viewCashInHand },
-  'my/tasks': { label: 'My Tasks', ok: () => can.view('tasks'), view: viewMyTasks },
-  data: { label: 'Data Dashboard', ok: () => dataMods().length > 0, view: viewDataDash },
-  reports: { label: 'Reports', ok: () => anyMod('view'), view: viewReports },
-  export: { label: 'Export', ok: () => anyMod('download'), view: viewExport },
-  import: { label: 'Import', ok: () => anyMod('add'), view: viewImport },
+  'visits/manage': { label: 'Manage Donor Visits', ok: () => can.page('visits/manage'), view: viewManageVisits },
+  'visits/mine': { label: 'My Donor Visits', ok: () => can.page('visits/mine'), view: viewMyVisits },
+  'visits/collection': { label: 'Donor Collection', ok: () => can.page('visits/collection'), view: viewCollection },
+  'acc/daybook': { label: 'Day Book', ok: () => can.page('acc/daybook'), view: viewDayBook },
+  'acc/ledger': { label: 'Ledger', ok: () => can.page('acc/ledger'), view: viewLedger },
+  'acc/cash': { label: 'Cash In Hand', ok: () => can.page('acc/cash'), view: viewCashInHand },
+  'my/tasks': { label: 'My Tasks', ok: () => can.page('my/tasks'), view: viewMyTasks },
+  data: { label: 'Data Dashboard', ok: () => can.page('data') && dataMods().length > 0, view: viewDataDash },
+  reports: { label: 'Reports', ok: () => can.page('reports') && anyMod('view'), view: viewReports },
+  export: { label: 'Export', ok: () => can.page('export') && anyMod('download'), view: viewExport },
+  import: { label: 'Import', ok: () => can.page('import') && anyMod('add'), view: viewImport },
   profile: { label: 'My Profile', ok: () => true, view: viewProfile }
 };
 function pageOf(a, b, c) {
@@ -3052,7 +3381,7 @@ const myEmp = () => recs('employees').find(e => String(e.email || '').trim().toL
 const noEmpNote = () => `<p class="note">Your Gmail (${esc(state.user?.email || '')}) is not on any Employee record, so nothing can be listed as yours yet. ${can.edit('employees') ? 'Open your record under Team → Employees and put this Gmail in its Email field.' : 'Ask an Admin to put this Gmail in the Email field of your Employee record.'}</p>`;
 const empName = id => linkTitle('employees', id);
 // Lists from other pages open the Reports page already filtered (see viewReports)
-function openReport(mod, f) { repUi[mod] = { ...repDefault(mod), f }; location.hash = '#p/reports/' + mod; }
+function openReport(mod, f) { if (!PAGES.reports.ok()) return toast('Your role does not include Reports.'); repUi[mod] = { ...repDefault(mod), f }; location.hash = '#p/reports/' + mod; }
 const sMoney = v => v < 0 ? '−' + fmtMoney(-v) : fmtMoney(v);
 const isCash = mode => String(mode || '').trim().toLowerCase() === 'cash';
 
@@ -3062,7 +3391,7 @@ function viewHome(main) {
   const myTasks = me ? recs('tasks').filter(x => x.assignedTo === me.id && MODS.tasks.openWhen.includes(x.status)) : [];
   const myVisits = me ? recs('donorVisits').filter(v => v.visitedBy === me.id && v.visitDate === t) : [];
   const tiles = [
-    can.view('tasks') && { ico: NAV_ICONS['p:my/tasks'], c: 'indigo', grp: 'My work', label: 'Task', sub: me ? `${myTasks.length} open for you` : `${recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status)).length} open`, href: '#p/my/tasks' },
+    can.view('tasks') && { ico: NAV_ICONS['p:my/tasks'], c: 'indigo', grp: 'My work', label: 'Task', sub: me ? `${myTasks.length} open for you` : `${recs('tasks').filter(x => MODS.tasks.openWhen.includes(x.status)).length} open`, href: PAGES['my/tasks'].ok() ? '#p/my/tasks' : '#m/tasks' },
     PAGES['visits/mine'].ok() && { ico: NAV_ICONS['p:visits/mine'], c: 'orange', grp: 'My work', label: 'Donor Visit', sub: me ? `${myVisits.length} for you today` : 'Visits given to you', href: '#p/visits/mine' },
     can.add('receipts') && { ico: NAV_ICONS.receipts, c: 'green', grp: 'Accounts', label: 'Add Receipt', sub: `${recs('receipts').length} receipts`, add: 'receipts' },
     can.add('receipts') && { ico: NAV_ICONS.receipts, c: 'teal', grp: 'Accounts', label: 'Add Qurbani Receipt', sub: 'Receipt Type: Qurbani', add: 'receipts', preset: { receiptType: 'Qurbani' } },
@@ -3090,8 +3419,8 @@ let homeTiles = [];
 /* Notifications: the bell in the top bar lists what needs attention and what is due for this person */
 function bellItems() {
   const t = todayISO(), me = myEmp();
-  const items = attnItems(recs, t).map(x => ({ text: x.text, href: x.href, tone: x.tone, n: x.list.length }));
-  if (me && can.view('tasks')) { const n = recs('tasks').filter(x => x.assignedTo === me.id && MODS.tasks.openWhen.includes(x.status) && x.dueDate && x.dueDate <= t).length; if (n) items.unshift({ text: `${n} of your tasks ${n === 1 ? 'is' : 'are'} due today or earlier`, href: '#p/my/tasks', tone: 'late', n }); }
+  const items = (can.page('attention') ? attnItems(recs, t) : []).map(x => ({ text: x.text, href: x.href, tone: x.tone, n: x.list.length }));
+  if (me && PAGES['my/tasks'].ok()) { const n = recs('tasks').filter(x => x.assignedTo === me.id && MODS.tasks.openWhen.includes(x.status) && x.dueDate && x.dueDate <= t).length; if (n) items.unshift({ text: `${n} of your tasks ${n === 1 ? 'is' : 'are'} due today or earlier`, href: '#p/my/tasks', tone: 'late', n }); }
   if (me && PAGES['visits/mine'].ok()) { const n = recs('donorVisits').filter(v => v.visitedBy === me.id && v.visitDate === t && !v.outcome).length; if (n) items.unshift({ text: `${n} donor visit${n === 1 ? '' : 's'} for you today`, href: '#p/visits/mine', tone: 'progress', n }); }
   if (PAGES['visits/manage'].ok()) { const n = recs('donorVisits').filter(v => v.rejectReason && v.outcome !== 'Not Interested').length; if (n) items.push({ text: `${n} donor visit${n === 1 ? ' is' : 's are'} waiting for you to approve a reject`, href: '#p/visits/manage', tone: 'hold', n }); }
   if (role() === 'admin' && state.unread.size) items.unshift({ text: `${[...state.unread].map(m => MODS[m].label).join(', ')} can't be opened until the updated database rules are published`, href: '#settings/plan', tone: 'late', n: 1 });
@@ -3113,8 +3442,8 @@ function wireBell() {
 /* My Profile: who you are, what your role lets you do; name, phone, designation and district can be changed */
 function viewProfile(main) {
   const u = state.user, me = state.members.find(m => m.email === u.email) || state.me || {}, emp = myEmp();
-  const rows = PERM_ITEMS.filter(it => !it.key.startsWith('set_') || role() === 'admin' || (permsOf(role())[it.key] || []).length);
-  const tick = (it, a) => it.acts.includes(a) ? (has(it.key, a) ? '<span class="ok" aria-label="Yes">✓</span>' : '<span class="muted" aria-label="No">·</span>') : '';
+  const rows = accessItems().filter(it => !it.key.startsWith('set_') || has(it.key, 'view'));
+  const tick = (it, a) => accActs(it).includes(a) ? (has(it.key, accSaved(it, a)) ? '<span class="ok" aria-label="Yes">✓</span>' : '<span class="muted" aria-label="No">·</span>') : '';
   main.innerHTML = `${pageHead('My Profile', 'Your details on the team list and what your role can do.', `${store.mode === 'live' ? '<button class="btn" id="pOut">Sign out</button>' : ''}`)}
     <div class="grid2 prof">
       <section class="ccard"><div class="prof-top"><span class="avatar big">${u.photo ? `<img src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : initials(u.name)}</span><div><b>${esc(me.name || u.name)}</b><br><span class="small muted">${esc(u.email)}</span><br>${pill(roleLabel(role()))}</div></div>
@@ -3127,9 +3456,9 @@ function viewProfile(main) {
         </form>
         <p class="small muted">Employee record: ${emp ? `<a href="${recHref('employees', emp.id)}">${esc(titleOf('employees', emp))}</a>` : 'none linked to your Gmail yet'}.</p>
         <p class="small muted">Password: you sign in with your Google account, so there is no separate password here. To change it, use <a href="https://myaccount.google.com/security" target="_blank" rel="noopener">Google Account → Security</a>.</p></section>
-      <section class="ccard"><div class="cc-head"><h3>What your role can do</h3></div>${role() === 'admin' ? '<p>Admin: everything, including the team, settings and deleting records.</p>' : ''}
-        <div class="tbl-wrap"><table class="perm-tbl"><thead><tr><th>Section</th>${MOD_ACTS.map(a => `<th class="c">${esc(a[0].toUpperCase() + a.slice(1))}</th>`).join('')}</tr></thead><tbody>
-        ${rows.map(it => `<tr><td>${esc(it.label)}</td>${MOD_ACTS.map(a => `<td class="c">${tick(it, a)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
+      <section class="ccard"><div class="cc-head"><h3>What you can do</h3></div>${role() === 'admin' ? '<p>Admin: everything, including the team, settings and deleting records.</p>' : ''}
+        <div class="tbl-wrap"><table class="perm-tbl"><thead><tr><th>Section</th>${ALL_ACTS.map(a => `<th class="c">${ACT_LABELS[a]}</th>`).join('')}</tr></thead><tbody>
+        ${rows.map(it => `<tr><td>${esc(it.label)}</td>${ALL_ACTS.map(a => `<td class="c">${tick(it, a)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>
     </div>`;
   $('#pOut', main)?.addEventListener('click', () => store.signOut());
   $('#pf', main).onsubmit = async e => {
@@ -3155,7 +3484,7 @@ function viewMyTasks(main, tab = 'mine') {
     ${openFirst.length ? openFirst.map(x => `<tr><td class="c-title" data-label="Title"><a href="${recHref('tasks', x.id)}">${esc(titleOf('tasks', x))}</a>${x.notes ? `<br><span class="small muted ell">${esc(x.notes)}</span>` : ''}</td><td data-label="Type">${esc(x.type || '')}</td>
       <td data-label="${tab === 'given' ? 'Assignee' : 'Given by'}">${esc(tab === 'given' ? empName(x.assignedTo) || 'Unassigned' : memberName(x.createdBy) || '')}</td>
       <td data-label="Due">${esc(fmtDate(x.dueDate))}${x.dueDate && x.dueDate < t && MODS.tasks.openWhen.includes(x.status) ? ' ' + pill('Late') : ''}</td><td data-label="Priority">${pill(x.priority)}</td>
-      <td data-label="Status">${can.edit('tasks') ? `<select class="field sm" data-tst="${esc(x.id)}" aria-label="Status">${[...new Set([...stCh, x.status].filter(Boolean))].map(s => `<option ${s === x.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : pill(x.status)}</td>
+      <td data-label="Status">${can.page('my/tasks', 'edit') ? `<select class="field sm" data-tst="${esc(x.id)}" aria-label="Status">${[...new Set([...stCh, x.status].filter(Boolean))].map(s => `<option ${s === x.status ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>` : pill(x.status)}</td>
       <td class="acts no-print"><a class="btn sm ghost" href="${recHref('tasks', x.id)}">View</a></td></tr>`).join('') : `<tr><td colspan="7" class="empty">${tab === 'given' ? 'You have not given any tasks yet.' : 'No tasks for you.'}</td></tr>`}</tbody></table></div>`;
   $('#tAdd', main)?.addEventListener('click', () => openForm('tasks', null, tab === 'mine' && me ? { assignedTo: me.id } : {}));
   $$('[data-tst]', main).forEach(s => s.onchange = async () => { try { await store.save('tasks', s.dataset.tst, { status: s.value }); toast('Status changed to ' + s.value + '.'); } catch (e) { console.error(e); toast('Could not change the status.'); } });
@@ -3200,24 +3529,24 @@ function viewManageVisits(main, date) {
   const emps = recs('employees').filter(e => e.status !== 'Inactive').sort((a, b) => titleOf('employees', a).localeCompare(titleOf('employees', b)));
   const zones = [...new Set([...masterList('zone'), ...recs('donors').map(d => d.zone).filter(Boolean)])];
   [...visUi.sel].forEach(id => { if (!list.some(v => v.id === id)) visUi.sel.delete(id); });
-  const nSel = visUi.sel.size;
-  main.innerHTML = `${pageHead('Manage Donor Visits', 'Plan each day\'s collection visits, give them to staff, move them to another day, and approve rejects.', `${can.add('donorVisits') ? '<button class="btn" id="vAdd">+ Add Donor Visit</button>' : ''}<a class="btn" href="#p/visits/collection/${date}">Donor Collection</a>`)}
+  const nSel = visUi.sel.size, mg = can.page('visits/manage', 'manage');
+  main.innerHTML = `${pageHead('Manage Donor Visits', 'Plan each day\'s collection visits, give them to staff, move them to another day, and approve rejects.', `${can.add('donorVisits') ? '<button class="btn" id="vAdd">+ Add Donor Visit</button>' : ''}${PAGES['visits/collection'].ok() ? `<a class="btn" href="#p/visits/collection/${date}">Donor Collection</a>` : ''}`)}
     ${dateBar(date)}
     <div class="vstates">${VISIT_STATES.map(s => `<button type="button" class="vstate ${visUi.st === s ? 'on' : ''}" data-vst="${esc(s)}">${statePill(s)}<b class="num">${counts[s]}</b></button>`).join('')}<span class="vstate ro"><span class="pill">Moved to another day</span><b class="num">${moved}</b></span></div>
-    ${due.length && can.add('donorVisits') ? `<div class="note due-note"><b>${due.length} donor${due.length === 1 ? '' : 's'} due for collection on this day</b> have no visit yet (from their Amount Donation schedule): ${due.slice(0, 8).map(d => esc(titleOf('donors', d))).join(', ')}${due.length > 8 ? ` and ${due.length - 8} more` : ''}. <button class="btn sm primary" id="vMake">Create ${due.length} visit${due.length === 1 ? '' : 's'}</button></div>` : ''}
+    ${due.length && mg && can.add('donorVisits') ? `<div class="note due-note"><b>${due.length} donor${due.length === 1 ? '' : 's'} due for collection on this day</b> have no visit yet (from their Amount Donation schedule): ${due.slice(0, 8).map(d => esc(titleOf('donors', d))).join(', ')}${due.length > 8 ? ` and ${due.length - 8} more` : ''}. <button class="btn sm primary" id="vMake">Create ${due.length} visit${due.length === 1 ? '' : 's'}</button></div>` : ''}
     <div class="filters no-print">
       <select class="field" id="vEmp" aria-label="Assignee"><option value="">All assignees</option>${emps.map(e => `<option value="${esc(e.id)}" ${visUi.emp === e.id ? 'selected' : ''}>${esc(titleOf('employees', e))}</option>`).join('')}</select>
       <select class="field" id="vZone" aria-label="Zone"><option value="">All zones</option>${zones.map(z => `<option ${visUi.zone === z ? 'selected' : ''}>${esc(z)}</option>`).join('')}</select>
       ${visUi.emp || visUi.zone || visUi.st ? '<button class="btn sm ghost" id="vClr">Clear</button>' : ''}
     </div>
-    <div class="bulk no-print ${nSel ? '' : 'off'}"><b>${nSel} selected</b>
+    <div class="bulk no-print ${nSel ? '' : 'off'}" ${mg ? '' : 'hidden'}><b>${nSel} selected</b>
       <select class="field" id="bEmp" aria-label="Give to"><option value="">Give to…</option>${emps.map(e => `<option value="${esc(e.id)}">${esc(titleOf('employees', e))}</option>`).join('')}</select><button class="btn sm" data-bulk="assign" ${nSel ? '' : 'disabled'}>Assign</button>
       <button class="btn sm" data-bulk="remove" ${nSel ? '' : 'disabled'}>Remove assignee</button>
       <span class="bsep"></span><input type="date" class="field" id="bDate" aria-label="New date" min="${todayISO()}"><select class="field" id="bWhy" aria-label="Reason"><option value="">Reason…</option>${masterList('donorDateChange').map(x => `<option>${esc(x)}</option>`).join('')}</select><button class="btn sm" data-bulk="date" ${nSel ? '' : 'disabled'}>Change date</button>
       <span class="bsep"></span><button class="btn sm" data-bulk="reject" ${nSel ? '' : 'disabled'} title="Marks the visits Not Interested">Approve reject</button><button class="btn sm" data-bulk="undo" ${nSel ? '' : 'disabled'} title="Clears the reject reason and the outcome">Back to pending</button></div>
-    <div class="tbl-wrap as-cards"><table><thead><tr><th class="no-print"><input type="checkbox" id="vAll" aria-label="Select all" ${list.length && nSel === list.length ? 'checked' : ''}></th><th>Donor</th><th>Mobile No.</th><th>Address / Zone</th><th>Box Numbers</th><th>Purpose</th><th>Assignee</th><th>Status</th><th>Reasons</th><th>Last Completed</th><th class="no-print"></th></tr></thead><tbody>
+    <div class="tbl-wrap as-cards"><table><thead><tr><th class="no-print"><input type="checkbox" id="vAll" ${mg ? '' : 'hidden'} aria-label="Select all" ${list.length && nSel === list.length ? 'checked' : ''}></th><th>Donor</th><th>Mobile No.</th><th>Address / Zone</th><th>Box Numbers</th><th>Purpose</th><th>Assignee</th><th>Status</th><th>Reasons</th><th>Last Completed</th><th class="no-print"></th></tr></thead><tbody>
     ${list.length ? list.map(v => { const d = byId('donors', v.donor) || {}, lc = lastCollected(v.donor), s = visitState(v); return `<tr>
-      <td class="no-print"><input type="checkbox" data-vsel="${esc(v.id)}" ${visUi.sel.has(v.id) ? 'checked' : ''} aria-label="Select"></td>
+      <td class="no-print"><input type="checkbox" ${mg ? '' : 'hidden'} data-vsel="${esc(v.id)}" ${visUi.sel.has(v.id) ? 'checked' : ''} aria-label="Select"></td>
       <td class="c-title" data-label="Donor">${v.donor ? `<a href="${recHref('donors', v.donor)}">${esc(titleOf('donors', d))}</a>` : '—'}${d.preferredTime ? `<br><span class="small muted">Preferred ${esc(d.preferredTime)}</span>` : ''}</td>
       <td data-label="Mobile No.">${[d.phone, d.mobile2, d.mobile3, d.mobile4].filter(Boolean).map(p => show('donors', { type: 'phone' }, p)).join('<br>')}</td>
       <td data-label="Address / Zone">${esc(d.address || '')}${d.zone ? `<br><span class="small muted">${esc(d.zone)}</span>` : ''}${d.googleMapLocation ? ` ${show('donors', { type: 'url' }, d.googleMapLocation)}` : ''}</td>
@@ -3241,6 +3570,7 @@ function viewManageVisits(main, date) {
     catch (err) { console.error(err); toast('Could not create all the visits. Check your connection and role.'); }
   });
   $$('[data-bulk]', main).forEach(b => b.onclick = async () => {
+    if (!can.page('visits/manage', 'manage')) return toast('Your role can view this but not change it.');
     const ids = [...visUi.sel], k = b.dataset.bulk; let data;
     if (k === 'assign') { const e = $('#bEmp', main).value; if (!e) return toast('Choose who to give the visits to.'); data = () => ({ visitedBy: e }); }
     if (k === 'remove') data = () => ({ visitedBy: '' });
@@ -3256,7 +3586,7 @@ function viewManageVisits(main, date) {
 function viewMyVisits(main, date) {
   date = /^\d{4}-\d{2}-\d{2}$/.test(date || '') ? date : todayISO();
   const me = myEmp(), list = me ? recs('donorVisits').filter(v => v.visitedBy === me.id && v.visitDate === date) : [];
-  const ed = can.edit('donorVisits');
+  const ed = can.page('visits/mine', 'edit');
   main.innerHTML = `${pageHead('My Donor Visits', 'The donors you are to visit on this day. Mark each one when you are done.')}${dateBar(date)}${me ? '' : noEmpNote()}
     <div class="vcards">${list.length ? list.map(v => { const d = byId('donors', v.donor) || {}, s = visitState(v), wa = onlyDigits(d.phone); return `<section class="ccard vcard">
       <div class="cc-head"><h3><a href="${recHref('donors', v.donor)}">${esc(titleOf('donors', d))}</a></h3>${statePill(s)}</div>
@@ -3359,7 +3689,7 @@ function viewDayBook(main) {
   const rows = legs.filter(l => inRange(l) && (ui.showContra || !l.contra)).sort((a, b) => (a.date || '').localeCompare(b.date || '') || String(a.no || '').localeCompare(String(b.no || ''), undefined, { numeric: true }));
   const fm = v => v ? fmtMoney(v) : '';
   dayRows = rows;
-  main.innerHTML = `${pageHead('Day Book', 'Opening balance, money received, money paid and closing balance, for cash and bank.', `<button class="btn" onclick="print()">Print</button>${can.download('receipts') ? '<button class="btn" id="dbXls">Download Excel</button>' : ''}`)}
+  main.innerHTML = `${pageHead('Day Book', 'Opening balance, money received, money paid and closing balance, for cash and bank.', `${can.page('acc/daybook', 'print') ? '<button class="btn" onclick="print()">Print</button>' : ''}${can.page('acc/daybook', 'download') && can.download('receipts') ? '<button class="btn" id="dbXls">Download Excel</button>' : ''}`)}
     ${periodBar(ui, { acct: true, extra: `<label class="small chk"><input type="checkbox" id="pContra" ${ui.showContra ? 'checked' : ''}> Include contra entries in the list</label>` })}
     ${org().cashOpening === '' || org().cashOpening == null ? `<p class="note">No cash opening balance is set, so cash starts from 0. ${can.set('master', 'edit') ? 'Set it in <a href="#settings/master/logo">Settings → Master → Upload Logo</a>, and each bank\'s opening balance in <a href="#settings/master/bankBranch">Bank Branch</a>.' : ''}</p>` : ''}
     <div class="acc-cards">${Object.entries(B).map(([k, x]) => `<section class="ccard acc-card"><div class="cc-head"><h3>${k}</h3></div>
@@ -3394,7 +3724,7 @@ function viewLedger(main) {
       ${ui.graph && rows.length ? `<div class="hbars">${rows.map((x, i) => `<div class="hbar click" data-led="${mod}|${esc(key)}|${esc(x.k)}"><span class="hb-l" title="${esc(x.label)}">${esc(x.label)}</span><span class="hb-t"><i style="width:${Math.max(1.5, x.n / max * 100)}%;background:${CHART_COLORS[i % CHART_COLORS.length]}"></i></span><b class="num">${fmtMoney(x.n)}</b></div>`).join('')}</div>` : ''}
       <div class="tbl-wrap"><table><thead><tr><th>Sl No</th><th>${esc(groups.find(g => g[0] === key)[1])}</th><th class="r">Amount</th></tr></thead><tbody>${rows.length ? rows.map((x, i) => `<tr class="click" data-led="${mod}|${esc(key)}|${esc(x.k)}"><td class="num">${i + 1}</td><td>${esc(x.label)}</td><td class="r num">${fmtMoney(x.n)}</td></tr>`).join('') + `<tr class="tot-row"><td colspan="2">Total Amount</td><td class="r num">${fmtMoney(tot)}</td></tr>` : '<tr><td colspan="3" class="empty">Nothing in this period.</td></tr>'}</tbody></table></div></section>`; };
   const tr = rec.reduce((s, r) => s + num(r.amount), 0), tp = pay.reduce((s, r) => s + num(r.amount), 0);
-  main.innerHTML = `${pageHead('Ledger', 'Money received by receipt type and money paid by expense head. Click a line to see its records.', `<button class="btn ${ui.graph ? 'soft' : ''}" id="lGraph" aria-pressed="${ui.graph}">Graph</button><button class="btn" onclick="print()">Print</button>`)}
+  main.innerHTML = `${pageHead('Ledger', 'Money received by receipt type and money paid by expense head. Click a line to see its records.', `<button class="btn ${ui.graph ? 'soft' : ''}" id="lGraph" aria-pressed="${ui.graph}">Graph</button>${can.page('acc/ledger', 'print') ? '<button class="btn" onclick="print()">Print</button>' : ''}`)}
     ${periodBar(ui)}
     <div class="sums"><div><span class="small muted">Receipts</span><b class="num">${fmtMoney(tr)}</b></div><div><span class="small muted">Payments</span><b class="num">${fmtMoney(tp)}</b></div><div><span class="small muted">Surplus</span><b class="num">${fmtMoney(tr - tp)}</b></div></div>
     <div class="grid2">${side('Receipts', 'receipts', ui.rGroup, R_GROUPS, rec, 'lR')}${side('Payments', 'vouchers', ui.pGroup, P_GROUPS, pay, 'lP')}</div>`;
@@ -3415,7 +3745,7 @@ function viewCashInHand(main) {
   const me = myEmp(), rows = Object.entries(people).map(([k, x]) => ({ k, ...x, hand: x.rec - x.pay, e: byId('employees', k) })).sort((a, b) => b.hand - a.hand);
   const cashLegs = moneyLegs().filter(l => l.side === 'cash' && upto(l)), orgCash = num(org().cashOpening) + cashLegs.reduce((s, l) => s + l.amt, 0);
   const mine = me && people[me.id] ? people[me.id].rec - people[me.id].pay : 0;
-  main.innerHTML = `${pageHead('Cash In Hand', 'Cash each person has collected on receipts, less the cash vouchers they paid. Deposits into the bank are shown under Contra.', '<button class="btn" onclick="print()">Print</button>')}
+  main.innerHTML = `${pageHead('Cash In Hand', 'Cash each person has collected on receipts, less the cash vouchers they paid. Deposits into the bank are shown under Contra.', can.page('acc/cash', 'print') ? '<button class="btn" onclick="print()">Print</button>' : '')}
     <div class="dash-filters no-print"><label class="small">As of <input type="date" class="field" id="cAsOf" value="${esc(asOf)}" max="${todayISO()}"></label><button class="btn sm ghost" id="cToday">Today</button><button class="btn sm ghost" id="cYest">Yesterday</button></div>
     <div class="kpis2">${me ? `<div class="kpi2" style="--k:#2f9465"><span class="k-txt"><span class="label">My cash in hand</span><span class="value num">${fmtMoney(mine)}</span><span class="sub">${esc(titleOf('employees', me))}</span></span></div>` : ''}
       <div class="kpi2" style="--k:#3b6fd6"><span class="k-txt"><span class="label">Organisation cash</span><span class="value num">${sMoney(orgCash)}</span><span class="sub">Opening ${fmtMoney(num(org().cashOpening))}, plus cash received, less cash paid and deposited</span></span></div></div>
@@ -3456,7 +3786,7 @@ function viewDataDash(main, mod, secIx) {
     return `<div class="dd-block"><h3 class="dd-h">${esc(x.label)} <span class="small muted">${applies.length} ${applies.length === 1 ? 'record' : 'records'}${x.show ? ' it applies to' : ''}</span></h3>
       <div class="dgrid">${cards.map(([v, n]) => `<button type="button" class="dcard ${n ? '' : 'zero'}" data-dd="${esc(x.key)}" data-v="${esc(v)}"><span class="dc-l">${esc(v === '' ? 'Empty' : x.labels?.[v] ?? v)}</span><b class="num">${fmtNum(n)}</b><span class="small muted">${applies.length ? Math.round(n / applies.length * 100) : 0}%</span></button>`).join('')}</div></div>`;
   };
-  main.innerHTML = `${pageHead('Data Dashboard', 'How many records give each answer. Click a number to see those records in Reports.', '<button class="btn" onclick="print()">Print</button>')}
+  main.innerHTML = `${pageHead('Data Dashboard', 'How many records give each answer. Click a number to see those records in Reports.', can.page('data', 'print') ? '<button class="btn" onclick="print()">Print</button>' : '')}
     <div class="dash-filters no-print"><select class="field" id="ddMod" aria-label="Module">${mods.map(m => `<option value="${m}" ${m === mod ? 'selected' : ''}>${esc(MODS[m].label)}</option>`).join('')}</select>
       <select class="field" id="ddNk" aria-label="Narrow by"><option value="">All ${esc(MODS[mod].label.toLowerCase())} (${recs(mod).length})</option>${narrowF.map(x => `<option value="${x.key}" ${x.key === dataUi.narrowKey ? 'selected' : ''}>Only one ${esc(x.label)}</option>`).join('')}</select>
       ${nf ? `<select class="field" id="ddNv" aria-label="${esc(nf.label)}"><option value="">Choose ${esc(nf.label)}</option>${nOpts.map(([v, l]) => `<option value="${esc(v)}" ${v === dataUi.narrowVal ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>` : ''}
@@ -3522,7 +3852,7 @@ function viewReports(main, mod, enc) {
   const fSummary = active.map(k => { const c = ui.f[k], x = k === '_added' ? { label: 'Date added', type: 'date' } : fieldOf(mod, k); if (!x) return '';
     const val = c.in ? c.in.map(v => v === '' ? '(Empty)' : x.type === 'link' ? linkLabel(x.to, v) || v : v).join(', ') : c.q ? `contains "${c.q}"` : [c.from && `from ${x.type === 'date' ? fmtDate(c.from) : c.from}`, c.to && `to ${x.type === 'date' ? fmtDate(c.to) : c.to}`].filter(Boolean).join(' ');
     return val ? `${x.label}: ${val}` : ''; }).filter(Boolean);
-  main.innerHTML = `${pageHead('Reports', 'Pick the records with filters, choose the columns, then print, download or share the report.', `<button class="btn" onclick="print()">Print Statement</button>${can.download(mod) ? '<button class="btn" id="rXls">Download Excel</button>' : ''}<button class="btn" id="rShare">Share</button>`)}
+  main.innerHTML = `${pageHead('Reports', 'Pick the records with filters, choose the columns, then print, download or share the report.', `${can.page('reports', 'print') ? '<button class="btn" onclick="print()">Print Statement</button>' : ''}${can.page('reports', 'download') && can.download(mod) ? '<button class="btn" id="rXls">Download Excel</button>' : ''}<button class="btn" id="rShare">Share</button>`)}
     <div class="dash-filters no-print"><select class="field" id="rMod" aria-label="Report on">${mods.map(x => `<option value="${x}" ${x === mod ? 'selected' : ''}>${esc(MODS[x].label)}</option>`).join('')}</select>
       <select class="field" id="rAdd" aria-label="Add a filter"><option value="">+ Add a filter…</option><option value="_added" ${active.includes('_added') ? 'disabled' : ''}>Date added</option>${secs.map(s => `<optgroup label="${esc(s.label)}">${s.fields.map(x => `<option value="${x.key}" ${active.includes(x.key) ? 'disabled' : ''}>${esc(x.label)}</option>`).join('')}</optgroup>`).join('')}</select>
       <button class="btn sm ghost" id="rReset">Reset</button></div>
@@ -3562,12 +3892,12 @@ function viewReports(main, mod, enc) {
 const expUi = { from: '', to: '', pmod: 'receipts', pFrom: '', pTo: '', pdFrom: '', pdTo: '' };
 const recDate = (mod, r) => { const k = DASH_DATE[mod]; return (k && r[k]) || isoOf(r.createdAt); };
 function viewExport(main) {
-  const ui = expUi, mods = MOD_IDS.filter(m => can.download(m));
+  const ui = expUi, mods = can.page('export', 'download') ? MOD_IDS.filter(m => can.download(m)) : [];
   const inR = (mod, r) => { const d = recDate(mod, r); return (!ui.from || (d && d >= ui.from)) && (!ui.to || (d && d <= ui.to)); };
-  const pm = ['receipts', 'vouchers'].filter(m => can.print(m) || can.download(m));
+  const pm = can.page('export', 'print') ? ['receipts', 'vouchers'].filter(m => can.print(m) || can.download(m)) : [];
   if (!pm.includes(ui.pmod)) ui.pmod = pm[0];
   main.innerHTML = `${pageHead('Export', 'Download any section as an Excel file, or print many receipts or vouchers at once.')}
-    <section class="ccard"><div class="cc-head"><h3>Download Excel</h3><button class="btn sm primary" id="xAll">Download all in one file</button></div>
+    <section class="ccard" ${mods.length ? '' : 'hidden'}><div class="cc-head"><h3>Download Excel</h3><button class="btn sm primary" id="xAll">Download all in one file</button></div>
       <div class="dash-filters"><label class="small">Dated from <input type="date" class="field" id="xFrom" value="${esc(ui.from)}"></label><label class="small">to <input type="date" class="field" id="xTo" value="${esc(ui.to)}"></label>${ui.from || ui.to ? '<button class="btn sm ghost" id="xClr">All dates</button>' : ''}
         <span class="small muted">Uses each record's main date (receipt date, voucher date, visit date…) or the date it was added.</span></div>
       <div class="tbl-wrap"><table><thead><tr><th>Section</th><th class="r">Records</th><th></th></tr></thead><tbody>${mods.map(m => `<tr><td>${esc(MODS[m].label)}</td><td class="r num">${fmtNum(recs(m).filter(r => inR(m, r)).length)}</td><td class="acts"><button class="btn sm" data-xmod="${m}">Download Excel</button></td></tr>`).join('')}</tbody></table></div></section>
@@ -3671,7 +4001,7 @@ function viewImport(main, mod) {
   const mappedKeys = Object.values(impUi.map).filter(Boolean), missingReq = MODS[mod].fields.filter(x => x.req && x.key && !x.show && !mappedKeys.includes(x.key));
   main.innerHTML = `${pageHead('Import', 'Add many records at once from an Excel or CSV file. Nothing already in the app is changed or deleted.', `<button class="btn" id="iTpl">Download a blank template</button>`)}
     <div class="dash-filters no-print"><select class="field" id="iMod" aria-label="Import into" ${impUi.busy ? 'disabled' : ''}>${mods.map(m => `<option value="${m}" ${m === mod ? 'selected' : ''}>${esc(MODS[m].label)}</option>`).join('')}</select>
-      <label class="btn primary upload-btn">Choose Excel or CSV file<input type="file" id="iFile" accept=".xlsx,.xls,.csv" hidden ${impUi.busy ? 'disabled' : ''}></label>${impUi.name ? `<span class="small">${esc(impUi.name)}: ${impUi.raw.length} rows</span>` : '<span class="small muted">The first row must hold the column names. The template has the right ones.</span>'}</div>
+      <label class="btn primary upload-btn" ${can.page('import', 'upload') ? '' : 'hidden'}>Choose Excel or CSV file<input type="file" id="iFile" accept=".xlsx,.xls,.csv" hidden ${impUi.busy || !can.page('import', 'upload') ? 'disabled' : ''}></label>${impUi.name ? `<span class="small">${esc(impUi.name)}: ${impUi.raw.length} rows</span>` : '<span class="small muted">The first row must hold the column names. The template has the right ones.</span>'}</div>
     ${impUi.result ? `<p class="note ok-note">${esc(impUi.result)} <a href="#m/${mod}">Open ${esc(MODS[mod].label)}</a></p>` : ''}
     ${impUi.head.length ? `<section class="ccard"><div class="cc-head"><h3>1. Match the columns</h3><span class="small muted">${mappedKeys.length} of ${impUi.head.length} columns used</span></div>
       <div class="map-grid">${impUi.head.map(h => `<label><span class="small">${esc(h)}</span><select class="field" data-map="${esc(h)}"><option value="">Skip this column</option>${flds.map(x => `<option value="${x.key}" ${impUi.map[h] === x.key ? 'selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>`).join('')}</div>
@@ -3680,7 +4010,7 @@ function viewImport(main, mod) {
       <div class="tbl-wrap"><table><thead><tr><th>Row</th><th>${esc(fieldOf(mod, MODS[mod].title)?.label || 'Title')}</th><th>Result</th></tr></thead><tbody>
       ${checked.slice(0, 200).map(r => `<tr><td class="num">${r.i}</td><td>${esc(plainVal(fieldOf(mod, MODS[mod].title) || { type: 'text' }, r.data[MODS[mod].title], mod) || '')}</td><td>${r.errors.length ? `<span class="pill t-late">Will be skipped</span> <span class="small">${r.errors.map(esc).join('; ')}</span>` : r.warns.length ? `<span class="pill t-hold">Ready</span> <span class="small muted">${r.warns.map(esc).join('; ')}</span>` : '<span class="pill t-done">Ready</span>'}</td></tr>`).join('')}
       ${checked.length > 200 ? `<tr><td colspan="3" class="small muted">The first 200 rows are shown; all ${checked.length} are checked.</td></tr>` : ''}</tbody></table></div></section>
-    <div class="row-actions"><button class="btn primary" id="iGo" ${good.length && !impUi.busy && can.add(mod) ? '' : 'disabled'}>${impUi.busy ? `Importing… <span id="iProg">${impUi.done}</span> of ${good.length}` : `Import ${good.length} ${good.length === 1 ? 'record' : 'records'}`}</button>${bad.length ? '<button class="btn" id="iBad">Download the rows with problems</button>' : ''}<button class="btn ghost" id="iClr" ${impUi.busy ? 'disabled' : ''}>Start again</button></div>` : ''}`;
+    <div class="row-actions"><button class="btn primary" id="iGo" ${good.length && !impUi.busy && can.add(mod) && can.page('import', 'upload') ? '' : 'disabled'}>${impUi.busy ? `Importing… <span id="iProg">${impUi.done}</span> of ${good.length}` : `Import ${good.length} ${good.length === 1 ? 'record' : 'records'}`}</button>${bad.length ? '<button class="btn" id="iBad">Download the rows with problems</button>' : ''}<button class="btn ghost" id="iClr" ${impUi.busy ? 'disabled' : ''}>Start again</button></div>` : ''}`;
   const redo = () => render();
   $('#iMod', main).onchange = e => { location.hash = '#p/import/' + e.target.value; };
   $('#iTpl', main).onclick = () => xlsRows(`${mod}-import-template`, MODS[mod].label, [Object.fromEntries(flds.filter(x => x.type !== 'auto').map(x => [x.label, '']))]);

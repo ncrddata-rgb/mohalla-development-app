@@ -13,7 +13,6 @@ service cloud.firestore {
     function isMember() { return isFirstAdmin() || (signedIn() && exists(memberDoc()) && get(memberDoc()).data.get('disabled', false) != true); }
     function role() { return isFirstAdmin() ? 'admin' : get(memberDoc()).data.role; }
     function isAdmin() { return isMember() && role() == 'admin'; }
-    function isEngineer() { return isMember() && role() == 'engineer'; }
     // Receipts, vouchers, vendors and contra are finance: Admins only. Engineers add and edit everything else.
     function known(mod) {
       return mod in ['mohallas', 'contractors', 'works', 'progressUpdates', 'bills', 'citizenRequests',
@@ -21,26 +20,35 @@ service cloud.firestore {
                      'tasks', 'employees', 'receipts', 'vouchers', 'projects', 'vendors', 'contra'];
     }
     function finance(mod) { return mod in ['receipts', 'vouchers', 'vendors', 'contra']; }
-    // Custom roles (Settings → Role Assignment) are documents in `roles`: perms { module: [actions] }.
+    // Custom roles (Settings → Access Management) are documents in `roles`: perms { module: [actions] }.
+    // One person can also have actions given (`grant`) or blocked (`deny`) for them alone, on their own
+    // `members` record, in the same shape. Blocked wins over given, and given adds to the role.
     function builtin() { return role() in ['admin', 'engineer', 'viewer']; }
     function roleDoc() { return /databases/$(database)/documents/roles/$(role()); }
-    function perm(key, act) { return isMember() && !builtin() && exists(roleDoc()) && act in get(roleDoc()).data.perms.get(key, []); }
-    function canView(mod) { return known(mod) && ((isMember() && builtin()) || perm(mod, 'view')); }
-    function canAdd(mod) { return known(mod) && (isAdmin() || (isEngineer() && !finance(mod)) || perm(mod, 'add')); }
-    function canEdit(mod) { return known(mod) && (isAdmin() || (isEngineer() && !finance(mod)) || perm(mod, 'edit')); }
-    function canDelete(mod) { return known(mod) && (isAdmin() || perm(mod, 'delete')); }
-    function canUpload(mod) { return known(mod) && (isAdmin() || (isEngineer() && !finance(mod)) || perm(mod, 'upload')); }
-    function stamped() { return request.resource.data.updatedBy == email(); }
-    // Settings parts a custom role may change, by the Settings pages it was given "edit" on.
-    // The role is read once here: checking each page separately went over the database's limit
-    // on look-ups per request, which refused every settings change by a custom role.
-    function settingKeysOf(p) {
-      return ('edit' in p.get('set_plan', []) ? ['projectName', 'subtitle'] : [])
-        .concat('edit' in p.get('set_master', []) ? ['masters', 'logo', 'choices', 'org'] : [])
-        .concat('edit' in p.get('set_beneficiary', []) ? ['choices', 'benMasters'] : [])
-        .concat('edit' in p.get('set_gateways', []) ? ['gateways', 'templates', 'campaigns'] : []);
+    function rolePerms() { return !builtin() && exists(roleDoc()) ? get(roleDoc()).data.get('perms', {}) : {}; }
+    function own(kind) { return get(memberDoc()).data.get(kind, {}); }
+    // `base` is whether the person's built-in role allows it
+    function may(mod, act, base) {
+      return known(mod) && isMember() && (role() == 'admin'
+        || (!(act in own('deny').get(mod, [])) && (base || act in own('grant').get(mod, []) || act in rolePerms().get(mod, []))));
     }
-    function settingKeys() { return !builtin() && exists(roleDoc()) ? settingKeysOf(get(roleDoc()).data.get('perms', {})) : []; }
+    function worker(mod) { return role() == 'engineer' && !finance(mod); }
+    function canView(mod) { return may(mod, 'view', builtin()); }
+    function canAdd(mod) { return may(mod, 'add', worker(mod)); }
+    function canEdit(mod) { return may(mod, 'edit', worker(mod)); }
+    function canDelete(mod) { return may(mod, 'delete', false); }
+    function canUpload(mod) { return may(mod, 'upload', worker(mod)); }
+    function stamped() { return request.resource.data.updatedBy == email(); }
+    // Settings parts a person who isn't an Admin may change, by the Settings pages they were given "edit" on
+    // (the Manage column). The role and the person are read once here, to stay within the database's limits.
+    function setOn(p, g, d, key) { return !('edit' in d.get(key, [])) && ('edit' in p.get(key, []) || 'edit' in g.get(key, [])); }
+    function settingKeysOf(p, g, d) {
+      return (setOn(p, g, d, 'set_plan') ? ['projectName', 'subtitle'] : [])
+        .concat(setOn(p, g, d, 'set_master') ? ['masters', 'logo', 'choices', 'org'] : [])
+        .concat(setOn(p, g, d, 'set_beneficiary') ? ['choices', 'benMasters'] : [])
+        .concat(setOn(p, g, d, 'set_gateways') ? ['gateways', 'templates', 'campaigns'] : []);
+    }
+    function settingKeys() { return settingKeysOf(rolePerms(), own('grant'), own('deny')); }
     function changedKeys() { return request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys(); }
 
     match /members/{memberId} {
@@ -63,11 +71,15 @@ service cloud.firestore {
       allow write: if isAdmin() || (isMember() && changedKeys().size() > 0 && changedKeys().hasOnly(settingKeys()));
     }
     match /files/{id} {
-      allow read: if (isMember() && builtin()) || canView(resource.data.mod);
+      allow read: if isAdmin() || canView(resource.data.mod);
       allow create: if canUpload(request.resource.data.mod) && request.resource.data.by == email()
                     && request.resource.data.data.size() < 900000;
       // Deleting a record also deletes its photos, so a role that may delete records may delete them too.
       allow delete: if canUpload(resource.data.mod) || canDelete(resource.data.mod);
+    }
+    // Nothing is stored here. The app reads this address to tell an Admin whether these rules are the published ones.
+    match /rulesInfo/{id} {
+      allow get: if isMember();
     }
     match /{mod}/{id} {
       allow read: if canView(mod);

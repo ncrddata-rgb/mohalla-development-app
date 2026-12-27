@@ -204,3 +204,10 @@ The owner shared a screen recording of the old software's Applications pages and
 ## 20 Dec 2026: Pages fill the screen at any browser zoom
 
 The owner's recording showed that zooming the browser out left the page in a fixed-width box with empty space on the right, and at 75–90% the Families table was cut off while space sat unused. The main content area had a 1240px width cap; it now fills the space beside the side menu at every zoom level (`main` in `src/app.html`). Forms keep their own width limit, and phone layout is unchanged.
+
+## 27 Dec 2026: Access Management
+
+- New Settings page for Admins, modelled on the role page of the owner's Telangana Survey App but built from this app's own menu: every module, extra page and settings page, with View, Add, Edit, Delete, Upload, Download, Print and Manage where they exist.
+- Roles tab: create, duplicate, rename, make inactive and delete roles. Built-in roles stay fixed and can be duplicated. Users tab: give a role, allow or block single actions for one person, turn sign-in on or off.
+- Changes apply at once to people who have the app open. Existing roles keep exactly what they had.
+- `firestore.rules` changed (per-person extra and blocked permissions) and must be published by hand.
