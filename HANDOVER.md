@@ -117,6 +117,10 @@ Organisation rules are checked in `orgBlocks()` when a form is saved, and `isReq
 - **Needs attention** (`needsAttention`): late works, works in progress with no update for 30 days, overdue tasks, applications and bills waiting over 15 days, citizen requests still New after 7 days, donor follow-ups due. Each line starts hidden.
 - **Offline**: Firestore already keeps data on the device. Writes go through `sent()` in `FirebaseStore`, which stops waiting for the server after 0.3 s offline (10 s online), so forms finish offline and the change uploads later; a later refusal shows a message. New records get their id on the device (`fs.doc(col(mod))`). A blue bar shows while offline, and an "Install" button appears where the browser offers it (Android, desktop Chrome and Edge; iPhone uses Share → Add to Home Screen).
 
+## Other apps as tabs
+
+`apps` in `schema.js` lists other web apps, each shown as a main tab under `menuRoot` and opened in an iframe at `#p/<id>` (icon: `p:<id>` in `NAV_ICONS`). The iframe is kept outside `#app` and laid over `#embedSlot` by `placeEmbed()`, because `render()` rewrites `#app` on every live update and would reload it. It is hidden, not removed, on other pages, and removed on sign-out. The other app has its own sign-in and access list; browsers may keep its sign-in inside this app separate from its own tab, so people may sign in once more here. The tab is not part of Access Management. The other site must allow being shown in a frame (no `X-Frame-Options` or `frame-ancestors`).
+
 ## Pages from the NCRD reference app (19 Dec 2026)
 
 Pages that aren't a module list live in `PAGES` in `src/app.html` and open at `#p/<page>[/<arg>[/<extra>]]`. `S.menu[].pages` in `schema.js` puts them in the side menu after the group's modules; each page's `ok()` decides who sees it, from the module permissions it needs.

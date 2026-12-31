@@ -215,3 +215,7 @@ The owner's recording showed that zooming the browser out left the page in a fix
 ## 31 Dec 2026: One Mohalla Development tab in the left menu
 
 The owner asked for the whole left-menu list to sit under a single tab. The menu now shows only **Mohalla Development**; clicking it opens Home, Dashboard and all the groups, and clicking again hides them. It starts closed each time the app is opened and stays as left while moving between pages. Folded to icons, it is one icon, with the group icons below it while the tab is open. The name is `menuRoot` in `schema.js`; `rootOpen` in `src/app.html` holds the open state.
+
+## 31 Dec 2026: Telangana Survey tab
+
+The owner asked for one more tab with their Telangana Survey App (https://telangana-survey.web.app) in it. The left menu now has a second main tab, **Telangana Survey**, below Mohalla Development. It opens the survey app inside this app at `#p/survey`, with an "Open in a new tab" button. The survey app itself was not changed: it keeps its own data, invited people and sign-in. Everyone signed in here sees the tab. Listed under `apps` in `schema.js`.

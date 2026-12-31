@@ -51,6 +51,10 @@ window.SCHEMA = {
 
   // The one tab at the top of the left menu; Home, Dashboard and every group below open inside it.
   menuRoot: 'Mohalla Development',
+  // Other apps shown as their own main tab below it, opened inside this app at #p/<id>. Each keeps its own sign-in and data.
+  apps: [
+    { id: 'survey', label: 'Telangana Survey', url: 'https://telangana-survey.web.app' }
+  ],
   // Menu groups, in order. Each module id must appear in `modules` below.
   // A group lists modules (`items`) and, after them, pages that aren't modules (`pages`, keys of PAGES in src/app.html).
   menu: [
