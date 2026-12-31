@@ -121,6 +121,8 @@ Organisation rules are checked in `orgBlocks()` when a form is saved, and `isReq
 
 `apps` in `schema.js` lists other web apps, each shown as a main tab under `menuRoot` and opened in an iframe at `#p/<id>` (icon: `p:<id>` in `NAV_ICONS`). The iframe is kept outside `#app` and laid over `#embedSlot` by `placeEmbed()`, because `render()` rewrites `#app` on every live update and would reload it. It is hidden, not removed, on other pages, and removed on sign-out. The other app has its own sign-in and access list; browsers may keep its sign-in inside this app separate from its own tab, so people may sign in once more here. The tab is not part of Access Management. The other site must allow being shown in a frame (no `X-Frame-Options` or `frame-ancestors`).
 
+**Its tabs in our menu.** The survey app's `public/embed.js` posts `{ type: 'survey-tabs', signedIn, tabs: [{ id, label }], cur }` to `https://mohalla-development-app.web.app` only, whenever its tabs change. We check the sender, list the tabs under the main tab (`appTabs`, `appNav`), answer `survey-menu` (it then hides its own menu) and send `{ type: 'survey-open', tab }` when one is picked (`#p/survey/<tab>`). `paintAppNav` redraws only that part of the menu, never a page being filled in. Tab icons are `survey:<tab id>` in `NAV_ICONS`; an unknown tab gets a plain dot. If this app's address changes, change `HOST` in `embed.js`.
+
 ## Pages from the NCRD reference app (19 Dec 2026)
 
 Pages that aren't a module list live in `PAGES` in `src/app.html` and open at `#p/<page>[/<arg>[/<extra>]]`. `S.menu[].pages` in `schema.js` puts them in the side menu after the group's modules; each page's `ok()` decides who sees it, from the module permissions it needs.
