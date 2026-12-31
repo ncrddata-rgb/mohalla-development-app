@@ -219,3 +219,7 @@ The owner asked for the whole left-menu list to sit under a single tab. The menu
 ## 31 Dec 2026: Telangana Survey tab
 
 The owner asked for one more tab with their Telangana Survey App (https://telangana-survey.web.app) in it. The left menu now has a second main tab, **Telangana Survey**, below Mohalla Development. It opens the survey app inside this app at `#p/survey`, with an "Open in a new tab" button. The survey app itself was not changed: it keeps its own data, invited people and sign-in. Everyone signed in here sees the tab. Listed under `apps` in `schema.js`.
+
+## 31 Dec 2026: Survey tabs in the left menu
+
+The owner asked for the survey app's tabs to show on the left like the Mohalla Development list, instead of a second menu column. **Telangana Survey** now opens and closes a list of the survey app's tabs, and picking one opens it. The list comes from the survey app itself, so each person sees only the tabs they may use there, with its live names (such as the Pending count). This needs the small `public/embed.js` file in the survey app's repository; without it the survey app shows its own menu as before.
