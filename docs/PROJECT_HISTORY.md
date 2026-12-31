@@ -211,3 +211,7 @@ The owner's recording showed that zooming the browser out left the page in a fix
 - Roles tab: create, duplicate, rename, make inactive and delete roles. Built-in roles stay fixed and can be duplicated. Users tab: give a role, allow or block single actions for one person, turn sign-in on or off.
 - Changes apply at once to people who have the app open. Existing roles keep exactly what they had.
 - `firestore.rules` changed (per-person extra and blocked permissions) and must be published by hand.
+
+## 31 Dec 2026: One Mohalla Development tab in the left menu
+
+The owner asked for the whole left-menu list to sit under a single tab. The menu now shows only **Mohalla Development**; clicking it opens Home, Dashboard and all the groups, and clicking again hides them. It starts closed each time the app is opened and stays as left while moving between pages. Folded to icons, it is one icon, with the group icons below it while the tab is open. The name is `menuRoot` in `schema.js`; `rootOpen` in `src/app.html` holds the open state.

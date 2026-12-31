@@ -217,12 +217,18 @@ a { color: var(--accent); }
 .side a.grp-link { display: flex; margin-top: 4px; text-decoration: none; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
 .side a.grp-link[aria-current="page"] { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .side .grp-tog:hover { background: var(--sunken); }
-/* The menu button folds the side menu to a strip of icons on a wide screen: one icon per group.
+/* The one main tab that holds the whole menu */
+.side .root-tog { margin-top: 0; padding: 10px 8px 10px 10px; font-size: 13.5px; text-transform: none; letter-spacing: 0; background: var(--accent-soft); }
+.side .root-items { margin: 6px 0 0 8px; }
+.side .root-items > :first-child { margin-top: 0; }
+/* The menu button folds the side menu to a strip of icons on a wide screen: the main tab's icon and,
+   while that tab is open, one icon per group.
    Hovering an icon opens a small panel beside it with the group's name and its pages. */
 .side .gico { display: none; }
 @media (min-width: 861px) {
   .shell.side-off { grid-template-columns: 60px minmax(0, 1fr); }
   .shell.side-off .side { padding: 14px 8px 40px; overflow-x: hidden; }
+  .shell.side-off .side .root-items { margin-left: 0; }
   .shell.side-off .side .lbl > span, .shell.side-off .side .n, .shell.side-off .side .grp-items { display: none; }
   .shell.side-off .side a.grp-link, .shell.side-off .side button.grp-tog { display: flex; justify-content: center; align-items: center; width: 100%; padding: 9px 0; margin: 0 0 6px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
   .shell.side-off .side button.grp-tog > span:not(.gico), .shell.side-off .side button.grp-tog > svg { display: none; }
@@ -1204,6 +1210,8 @@ const NAV_ICONS = {
 const navIcon = id => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICONS[id] || '<circle cx="12" cy="12" r="4"/>'}</svg>`;
 // Left-menu groups the person has hidden. Kept only until the page is reloaded.
 const closedGrps = new Set();
+// The one main tab that holds the whole left menu (S.menuRoot). Starts closed each time the app is opened.
+let rootOpen = false;
 // Side menu folded to icons with the menu button on a wide screen. Kept only until the page is reloaded.
 let sideOff = false;
 // A live update from someone else does not redraw a page while this person is typing in one of its boxes;
@@ -1238,9 +1246,12 @@ function render() {
     <div class="banner net-off" id="netOff" role="status" ${navigator.onLine ? 'hidden' : ''}><b>You are offline.</b> You can keep working: changes are kept on this device and upload by themselves when the connection is back.</div>
     <div class="shell ${sideOff ? 'side-off' : ''}">
       <nav class="side" id="side" aria-label="Sections">
+        <button type="button" class="grp grp-tog root-tog has-cur" data-root aria-expanded="${rootOpen}" aria-controls="sideRoot" title="Show or hide the menu list"><span class="gico">${navIcon('grp:development')}</span><span>${esc(S.menuRoot)}</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        <div class="root-items" id="sideRoot" ${rootOpen ? '' : 'hidden'}>
         <a href="#p/home" aria-label="Home" class="grp grp-tog grp-link ${cur === 'p:home' ? 'has-cur' : ''}" ${cur === 'p:home' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('p:home')}<span>Home</span></span></a>
         ${can.view('dashboard') ? `<a href="#dashboard" aria-label="Dashboard" class="grp grp-tog grp-link ${cur === 'dashboard' ? 'has-cur' : ''}" ${cur === 'dashboard' ? 'aria-current="page"' : ''}><span class="lbl">${navIcon('dashboard')}<span>Dashboard</span></span></a>` : ''}
         ${S.menu.map(g => [...g.items.filter(m => can.view(m)), ...(g.pages || []).filter(k => PAGES[k]?.ok()).map(k => 'p:' + k)]).map((items, i) => items.length ? `<button type="button" class="grp grp-tog ${items.includes(cur) ? 'has-cur' : ''}" data-grp="${i}" aria-expanded="${!closedGrps.has(i)}" title="Show or hide ${esc(S.menu[i].label)}"><span class="gico">${navIcon(NAV_ICONS['grp:' + S.menu[i].label.toLowerCase()] ? 'grp:' + S.menu[i].label.toLowerCase() : items[0])}</span><span>${esc(S.menu[i].label)}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="grp-items" ${closedGrps.has(i) ? 'hidden' : ''}>${S.menu[i].label === 'Team' && can.team() ? nav('team', 'Team access', '#team', state.members.filter(x => !x.disabled).length) : ''}${items.map(m => m.startsWith('p:') ? nav(m, PAGES[m.slice(2)].label, '#p/' + m.slice(2)) : nav(m, MODS[m].label, '#m/' + m, recs(m).length)).join('')}</div>` : '').join('')}
+        </div>
       </nav>
       <main id="main"></main>
     </div>`;
@@ -1290,6 +1301,7 @@ function render() {
     closeFly();
     const f = document.createElement('div'); f.className = 'side-fly';
     if (el.dataset.grp != null) f.innerHTML = `<div class="fly-h">${esc(S.menu[+el.dataset.grp].label)}</div>` + [...el.nextElementSibling.querySelectorAll('a')].map(a => a.outerHTML).join('');
+    else if (el.dataset.root != null) f.innerHTML = `<div class="fly-h">${esc(S.menuRoot)}</div>`;
     else f.innerHTML = `<a class="fly-h" href="${esc(el.getAttribute('href'))}">${esc(el.querySelector('.lbl > span')?.textContent || '')}</a>`;
     const r = el.getBoundingClientRect(); f.style.left = (r.right + 6) + 'px'; f.style.top = r.top + 'px';
     f.onmouseenter = () => clearTimeout(flyT);
@@ -1300,11 +1312,13 @@ function render() {
   };
   side.onmouseover = e => {
     if (!folded()) return;
-    const el = e.target.closest('a, [data-grp]'); clearTimeout(flyT);
+    const el = e.target.closest('a, [data-grp], [data-root]'); clearTimeout(flyT);
     if (el && !el.classList.contains('fly-on')) openFly(el);
   };
   side.onmouseleave = () => { flyT = setTimeout(closeFly, 250); };
   side.onclick = e => {
+    const rt = e.target.closest('[data-root]');
+    if (rt) { rootOpen = !rootOpen; $('#sideRoot').hidden = !rootOpen; rt.setAttribute('aria-expanded', String(rootOpen)); return; }
     const t = e.target.closest('[data-grp]');
     if (t && folded()) { if (t.classList.contains('fly-on')) closeFly(); else openFly(t); return; }
     if (t) { const i = +t.dataset.grp, box = t.nextElementSibling; if (closedGrps.has(i)) closedGrps.delete(i); else closedGrps.add(i); box.hidden = closedGrps.has(i); t.setAttribute('aria-expanded', String(!box.hidden)); return; }
